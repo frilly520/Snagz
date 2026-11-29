@@ -148,67 +148,6 @@ export function getCVSEcosystemDeals(): Deal[] {
     };
   };
 
-  // 1. CREST 3D WHITE TOOTHPASTE (MONEY MAKER!)
-  const crestRecipe = computeDealSavingsRecipe({
-    whatToBuy: '1x Crest 3D White Advanced Stain Protection Toothpaste (3.8 oz)',
-    quantityRequired: 1,
-    regularUnitPrice: 5.49,
-    saleUnitPrice: 3.99,
-    salePromotionType: 'SALE_PRICE',
-    coupons: [
-      {
-        title: '$2.00 Crest Toothpaste Digital Manufacturer Coupon',
-        type: 'MANUFACTURER',
-        discountAmount: 2.00,
-        clipRequired: true,
-        source: 'CVS App Send to Card',
-        restrictions: 'Limit 1 per ExtraCare account'
-      }
-    ],
-    rewards: [
-      {
-        name: '$3.00 CVS ExtraBucks Rewards',
-        type: 'EXTRABUCKS',
-        amount: 3.00,
-        timing: 'EARNED_FOR_NEXT_TRANSACTION',
-        expirationDays: 14,
-        rollingAllowed: true
-      }
-    ],
-    cashbackRebates: [
-      {
-        provider: 'Ibotta',
-        amount: 1.50,
-        type: 'RECEIPT_SCAN',
-        submissionRequirement: 'Scan CVS paper receipt or link ExtraCare account in Ibotta app within 7 days',
-        verificationStatus: 'ACTIVE'
-      }
-    ],
-    storeName: 'CVS Pharmacy'
-  });
-
-  deals.push(makeCVSDeal({
-    id: 'deal-cvs-crest-moneymaker',
-    title: 'Crest 3D White Toothpaste: $0.49 MONEY MAKER ($1.99 Out-of-Pocket, Earn $3 ExtraBucks + $1.50 Ibotta)',
-    description: 'Buy 1 Crest 3D White Toothpaste on sale for $3.99 (Reg $5.49). Clip the $2.00 digital manufacturer coupon in your CVS app to pay just $1.99 out of pocket at checkout. Receive $3.00 ExtraBucks back, plus claim a $1.50 Ibotta rebate, turning this into a 49¢ profit!',
-    dealType: 'EXTRABUCKS',
-    category: 'Health & Pharmacy',
-    subcategory: 'Oral Care',
-    targetUrl: 'https://www.cvs.com/shop/personal-care/oral-care',
-    recipe: crestRecipe,
-    weeklyAd: {
-      circularName: 'CVS Weekly Circular (Page 1)',
-      startDate: '2026-08-30',
-      endDate: '2026-09-05',
-      pageNumber: 1,
-      featuredCategory: 'Oral Care Event',
-      inStoreOnly: false,
-      unitPriceComparison: 'Free + $0.49 profit vs $5.49 regular price'
-    },
-    tags: ['cvs', 'moneymaker', 'crest', 'toothpaste', 'extrabucks', 'ibotta', 'digital coupon', 'free'],
-    isFeatured: true
-  }));
-
   // 2. COVERGIRL EYE COSMETICS (MONEY MAKER!)
   const covergirlRecipe = computeDealSavingsRecipe({
     whatToBuy: '2x CoverGirl Perfect Blend Eyeliner Pencils',
@@ -283,19 +222,19 @@ export function getCVSEcosystemDeals(): Deal[] {
 
   // 3. COLGATE OPTIC WHITE & TOTAL (Buy 2 Get $5 ExtraBucks)
   const colgateRecipe = computeDealSavingsRecipe({
-    whatToBuy: '2x Colgate Optic White or Total Whitening Toothpastes (4.2 oz)',
+    whatToBuy: '2x Colgate Optic White Stain Fighter (3.8-4.2 oz), Max (6.3 oz), Total (3.3 oz) or 2in1 (4.6 oz)',
     quantityRequired: 2,
-    regularUnitPrice: 5.99,
-    saleUnitPrice: 4.49,
+    regularUnitPrice: 4.99,
+    saleUnitPrice: 4.00,
     salePromotionType: 'SALE_PRICE',
     coupons: [
       {
-        title: '$4.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon',
+        title: '$2.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon',
         type: 'MANUFACTURER',
-        discountAmount: 4.00,
+        discountAmount: 2.00,
         clipRequired: true,
         source: 'CVS App Send to Card',
-        restrictions: 'Limit 1 coupon per 2 items'
+        restrictions: 'Limit 1 coupon per 2 items; expires Dec 13, 2026'
       }
     ],
     rewards: [
@@ -316,27 +255,53 @@ export function getCVSEcosystemDeals(): Deal[] {
     }
   });
 
-  deals.push(makeCVSDeal({
+  const colgateDeal = makeCVSDeal({
     id: 'deal-cvs-colgate-optic-white-stack',
-    title: 'Colgate Total & Optic White Toothpaste (2-Pack): 2 for FREE (-$0.02 Net) after $4 Coupon & $5 ExtraBucks',
-    description: 'Sale $4.49 each when you buy 2 ($8.98 total, regular $11.98). Clip the $4.00 off 2 digital manufacturer coupon in your CVS app to pay $4.98 at register. You immediately earn $5.00 ExtraBucks on your receipt, making both tubes 100% FREE (effective 2¢ money maker)!',
+    title: 'Colgate Optic White / Total Toothpaste (2-Pack): $1.00 total ($0.50 each) after $2 Coupon & $5 ExtraBucks',
+    description: 'Sale 2 for $8.00 (regular $9.98). Clip the $2.00 off 2 digital manufacturer coupon in your CVS app (expires Dec 13, 2026) to pay $6.00 at register. You earn $5.00 ExtraBucks on your receipt (limit 1) — net $1.00 total, $0.50 per tube. NOT a moneymaker.',
     dealType: 'EXTRABUCKS',
     category: 'Health & Pharmacy',
     subcategory: 'Oral Care',
     targetUrl: 'https://www.cvs.com/shop/personal-care/oral-care',
     recipe: colgateRecipe,
     weeklyAd: {
-      circularName: 'CVS Weekly Ad Front Cover',
-      startDate: '2026-08-30',
-      endDate: '2026-09-05',
+      circularName: 'CVS Weekly Ad (Nov 29–Dec 5, 2026)',
+      startDate: '2026-11-29',
+      endDate: '2026-12-05',
       pageNumber: 1,
       featuredCategory: 'Oral Care Extravaganza',
       inStoreOnly: false,
-      unitPriceComparison: '$0.00 vs $5.99 regular price'
+      unitPriceComparison: '$0.50 each vs $4.99 regular price'
     },
-    tags: ['cvs', 'colgate', 'toothpaste', 'extrabucks', 'oral care', 'free', 'moneymaker'],
+    tags: ['cvs', 'colgate', 'toothpaste', 'extrabucks', 'oral care', 'digital coupon'],
     isFeatured: true
-  }));
+  });
+  // Corrected Nov 29, 2026: makeCVSDeal stamps verification/createdAt with
+  // new Date() and a hardcoded 2026-09-05 expiry. Override with the verified
+  // Nov 29–Dec 5 dates so this deal survives the /api/deals expiry filter.
+  colgateDeal.expiration = {
+    expirationDate: '2026-12-05T23:59:59Z',
+    expirationSource: 'retailer_terms',
+    expirationConfidence: 98,
+    label: 'Weekly Ad (Ends Dec 5, 2026)',
+    isExpiringSoon: false,
+    isExpired: false,
+    daysRemaining: 6
+  };
+  colgateDeal.verification = {
+    ...colgateDeal.verification,
+    lastChecked: '2026-11-29T00:00:00Z',
+    lastSuccessful: '2026-11-29T00:00:00Z',
+    source: 'Southern Savers / Hip2Save — CVS ad Nov 29–Dec 5, 2026'
+  };
+  colgateDeal.createdAt = '2026-11-29T00:00:00Z';
+  if (colgateDeal.priceAnalysis) {
+    colgateDeal.priceAnalysis.verdict = 'EXCELLENT_DEAL';
+    colgateDeal.priceAnalysis.history = colgateDeal.priceAnalysis.history.map((h: any) =>
+      h.date === '2026-08-30' ? { ...h, date: '2026-11-29' } : h
+    );
+  }
+  deals.push(colgateDeal);
 
   // 4. L'OREAL ELVIVE HAIR CARE (Store CRT + Manufacturer Coupon + ExtraBucks = FREE)
   const lorealRecipe = computeDealSavingsRecipe({
