@@ -1,0 +1,13 @@
+# Krazy Coupon Lady benchmark (2026-11-29)
+- Free browsing, no signup/API key. Account only for My List, alerts, 1-Clip.
+- Every deal: sale price, struck regular price, % off, relative timestamp, dated weekly ad range.
+- Standard math card: Pay $X, get $Y ExtraBucks, $ per each. Colgate example matches corrected Snagz math: Pay $6, get $5 ECB, $0.50 each.
+- Coupon database by brand/category/type, value, exact product/size, "Included in N Deals", clip-by/use-by dates.
+- Stack layers itemised with limit/expiry/source. Expired coupons labelled Expired.
+- Faceted browsing by store/price/discount, sort by savings %.
+- My List / trip planner, deal alerts by store/brand/category, beginner First Trip Checklist + per-store guides, Stock-Up Price List.
+- Haul/scenario posts with whole-trip math. DG Penny List weekly with UPCs. Clearance-event schedule.
+- Freebies / birthday / restaurant hacks. Black Friday ad scans ranked by actual savings.
+- Weakness to beat: recent beta reviews complain search won't load and deals no longer accurate/current. Snagz opening = reliability: math validator, auto-expiry, direct product links, no signup to browse/save locally.
+- 1-Clip needs store-loyalty linking — do NOT copy literally; use clip checklist + deep links to Target Circle, CVS ExtraCare, myWalgreens, DG app.
+- No public KCL API.
