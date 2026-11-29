@@ -1,259 +1,51 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Snagz — Deals with the math shown | Find it. Save it. Snag it.</title>
-<meta name="description" content="Snagz: coupon stacks with every layer shown, real expiry dates, and a math check on every deal. No signup, no API key, no fake verified claims.">
-<link rel="stylesheet" href="styles.css">
-</head>
-<body>
-<header class="site">
-  <div class="wrap">
-    <div class="header-row">
-      <a class="logo" href="#deals">SNAGZ<span>.</span></a>
-      <div class="searchbar" role="search">
-        <input id="search" type="search" placeholder="Search deals, stores, or products…" aria-label="Search deals">
-        <button class="btn" id="searchBtn">Search</button>
-      </div>
-      <button class="btn ghost" id="myListBtn" type="button">My List (<span id="myListCount">0</span>)</button>
-    </div>
-    <p class="tagline">Every deal shows its math, its expiry, and its source. If we can't verify it, we don't list it as active.</p>
-    <nav class="tabs" role="tablist" aria-label="Sections">
-      <button role="tab" data-view="deals" aria-selected="true">Deals</button>
-      <button role="tab" data-view="free" aria-selected="false">Free ($0 net)</button>
-      <button role="tab" data-view="moneymakers" aria-selected="false">Moneymakers</button>
-      <button role="tab" data-view="codes" aria-selected="false">Promo Codes</button>
-      <button role="tab" data-view="finder" aria-selected="false">Price Finder</button>
-      <button role="tab" data-view="weekly" aria-selected="false">Weekly Ads</button>
-      <button role="tab" data-view="guides" aria-selected="false">Guides</button>
-      <button role="tab" data-view="mylist" aria-selected="false">My List</button>
-    </nav>
-  </div>
-</header>
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>SNAGZ — Find it. Save it. Snag it.</title>
+    <meta name="description" content="SNAGZ — Find it. Save it. Snag it. Real-time verified coupon aggregator, weekly circulars, digital coupons, and price drop intelligence." />
+    
+    <!-- PWA & Theme Configuration -->
+    <meta name="theme-color" content="#0b0d13" />
+    <meta name="application-name" content="SNAGZ" />
+    <meta name="apple-mobile-web-app-title" content="SNAGZ" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/manifest.json" />
 
-<div class="countbar"><div class="wrap" id="countbar">Loading deals…</div></div>
+    <!-- Favicons & App Icons -->
+    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+    <link rel="icon" type="image/svg+xml" href="/brand/snagz-symbol.svg" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="mask-icon" href="/brand/snagz-symbol.svg" color="#3b82f6" />
 
-<main class="wrap">
+    <!-- Open Graph Metadata -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SNAGZ" />
+    <meta property="og:title" content="SNAGZ — Find it. Save it. Snag it." />
+    <meta property="og:description" content="Real-time verified coupon aggregator, weekly circulars, digital coupons, and price drop intelligence." />
+    <meta property="og:image" content="/social/snagz-og-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
 
-  <section class="view active" id="view-deals" aria-label="Deals">
-    <h1>Deals this week</h1>
-    <p class="lede">Math-checked deals first, then fresh posts from free deal feeds
-      (Slickdeals, Hip2Save, Southern Savers, OzBargain — Australia only).
-      Feed posts are <b>not</b> math-checked: open the source page and check the
-      price and expiry before you buy.</p>
-    <div class="pill-row" id="storeFilters" aria-label="Filter by store"></div>
-    <h2>Math-checked deals</h2>
-    <div class="grid" id="checkedDeals"></div>
-    <h2>Fresh from free deal feeds</h2>
-    <p class="rss-note">These are community and blog posts pulled from free RSS
-      feeds — no API key, no signup. Titles and dates come straight from the
-      source. We do not re-check their prices.</p>
-    <div class="grid" id="rssDeals"></div>
-  </section>
+    <!-- Twitter / X Cards -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="SNAGZ — Find it. Save it. Snag it." />
+    <meta name="twitter:description" content="Real-time verified coupon aggregator, weekly circulars, digital coupons, and price drop intelligence." />
+    <meta name="twitter:image" content="/social/snagz-og-1200x630.png" />
 
-  <section class="view" id="view-free" aria-label="Free deals">
-    <h1>Free deals — $0 net only</h1>
-    <p class="lede">A deal is listed here only when its net cost is exactly
-      $0.00 after coupons, rewards, and cashback — not "free with a $45
-      purchase", not "free after a trade-in".</p>
-    <div class="grid" id="freeDeals"></div>
-  </section>
-
-  <section class="view" id="view-moneymakers" aria-label="Moneymakers">
-    <h1>Moneymakers — net below $0</h1>
-    <p class="lede">Net is shown as a negative number (for example −$0.52).
-      We never round a moneymaker up to $0 — that would hide the profit.</p>
-    <div class="grid" id="mmDeals"></div>
-  </section>
-
-  <section class="view" id="view-codes" aria-label="Promo codes">
-    <h1>Promo codes</h1>
-    <p class="lede">Every code shows its expiry and its first-time-only terms.
-      Codes are <b>not</b> live-tested at checkout — try the code, and use
-      Report on the card if it fails.</p>
-    <div class="grid" id="promoCodes"></div>
-  </section>
-
-  <section class="view" id="view-finder" aria-label="Price finder">
-    <h1>Price Finder</h1>
-    <p class="lede">Searches our math-checked deals and today's free-feed posts.
-      We do <b>not</b> fetch live retailer prices — the old Price Finder
-      depended on a Google API key that ran out of quota, so it returned
-      nothing for real products. If there's no match here, use the Slickdeals
-      search link below instead of trusting a made-up price.</p>
-    <div class="searchbar">
-      <input id="finderQuery" type="search" placeholder="Try: Colgate, toothpaste, paper towels…" aria-label="Price Finder search">
-      <button class="btn" id="finderBtn">Find it</button>
-    </div>
-    <div id="finderResults" style="margin-top:16px"></div>
-  </section>
-
-  <section class="view" id="view-weekly" aria-label="Weekly ads">
-    <h1>Weekly ads</h1>
-    <h2>CVS — Nov 29 to Dec 5, 2026</h2>
-    <div class="grid" id="weeklyDeals"></div>
-    <div class="empty" style="margin-top:14px">
-      <b>Other deals for this week are unverified.</b>
-      We will not list them until the sale price, digital coupon, ExtraBucks
-      reward, limit, and expiry have all been checked for the Nov 29–Dec 5 ad.
-      Last week's numbers (for example the Nov 22–28 Colgate $5/2 digital and
-      $6 ExtraBucks) expired Nov 28 — do not use them.
-    </div>
-    <h2>How weekly ads work here</h2>
-    <p class="lede">A weekly deal is published only when it passes the math
-      validator (<code>scripts/validate_deals.py</code>): sale total, coupons,
-      rewards, cashback, net, per-unit, start date, end date, coupon expiry,
-      reward expiry, limit, store, and source link. Expired deals are removed
-      automatically by date — expired deals are never left up as if they were still current.</p>
-  </section>
-
-  <section class="view" id="view-guides" aria-label="Guides">
-    <h1>Guides</h1>
-    <p class="lede">Beginner-first, store by store. No signup needed for any of
-      this — your checklist is saved on your own device only.</p>
-
-    <div class="guide">
-      <h3>First Trip Checklist</h3>
-      <ul class="checklist">
-        <li><input type="checkbox" id="ck1"><label for="ck1">Pick <b>one</b> store and <b>one</b> deal. Do not try to roll five deals on trip one.</label></li>
-        <li><input type="checkbox" id="ck2"><label for="ck2">Clip the digital coupon in the store app <b>before</b> you leave, and screenshot it.</label></li>
-        <li><input type="checkbox" id="ck3"><label for="ck3">Check the deal math on paper: sale − coupons = pay at register; pay − rewards − cashback = net.</label></li>
-        <li><input type="checkbox" id="ck4"><label for="ck4">Check the limit (usually limit 1) and the expiry date — both are on the deal card.</label></li>
-        <li><input type="checkbox" id="ck5"><label for="ck5">At the register, check the receipt before you leave: did the coupon come off? Did the reward print?</label></li>
-        <li><input type="checkbox" id="ck6"><label for="ck6">Submit any Ibotta / rebate receipt the same day — rebates expire.</label></li>
-      </ul>
-    </div>
-
-    <div class="guide">
-      <h3>How to coupon at CVS</h3>
-      <p><b>ExtraBucks (ECB)</b> are store rewards printed on your receipt.
-        They pay for your next trip — that's "rolling". A deal that says
-        "pay $6, get $5 ECB" costs $1 net, not $6. <b>Digital coupons</b> live
-        in the CVS app under ExtraCare; clip before shopping. <b>CRTs</b>
-        (Cash Register Tapes) are store coupons printed at the register or in
-        the app. Limits are usually 1 per household — the deal card says so.</p>
-    </div>
-    <div class="guide">
-      <h3>How to coupon at Walgreens</h3>
-      <p><b>Register Rewards (RR)</b> work like ExtraBucks: they print on the
-        receipt and pay for a later trip. myWalgreens digital coupons clip in
-        the app. Watch the wording — a "$4 RR when you buy 2" reward needs
-        both items in the same transaction.</p>
-    </div>
-    <div class="guide">
-      <h3>How to coupon at Target</h3>
-      <p><b>Target Circle</b> offers are the digital coupons — clip them in
-        the app. <b>Gift card deals</b> ("spend $50, get a $15 gift card")
-        count the gift card as money back in the net math, but you still pay
-        the full amount at the register. Ibotta rebates submit after purchase.</p>
-    </div>
-    <div class="guide">
-      <h3>How to coupon at Walmart</h3>
-      <p><b>Walmart Cash</b> is an in-app offer you check on the product page
-        before buying. Ibotta rebates need a receipt submitted after purchase.
-        Rollback prices change by store — check the shelf price, not just the
-        website. Note: some offers say "cannot be combined with coupons for
-        the same product" — read that line before stacking.</p>
-    </div>
-
-    <div class="guide">
-      <h3>Stock-Up Prices</h3>
-      <p>Buy extra only when the net hits your stock-up target. The only
-        verified target on the site right now is from this week's checked deal:</p>
-      <ul>
-        <li><b>Toothpaste (Colgate Optic White / Total): $0.50 per tube</b> — verified Nov 29–Dec 5, 2026 at CVS (2 for $8, $2/2 digital, $5 ECB). At that price, stock up. Above $1.00 a tube, wait for the next cycle.</li>
-      </ul>
-      <p>We add a new stock-up target only when a deal is math-checked for a
-        current week. We do not publish a price list from old or expired deals.</p>
-    </div>
-
-    <div class="guide">
-      <h3>Stacking Calculator</h3>
-      <p>Check any deal's math yourself before you shop. Net is never rounded
-        up to $0 — a negative net is a moneymaker.</p>
-      <div class="calc">
-        <label for="cSale">Sale total ($)</label>
-        <input id="cSale" type="number" step="0.01" min="0" value="8.00">
-        <label for="cCoupons">Coupons off ($)</label>
-        <input id="cCoupons" type="number" step="0.01" min="0" value="2.00">
-        <label for="cRewards">Rewards back — ExtraBucks / gift card / Register Rewards ($)</label>
-        <input id="cRewards" type="number" step="0.01" min="0" value="5.00">
-        <label for="cCashback">Cashback — Ibotta / Walmart Cash ($)</label>
-        <input id="cCashback" type="number" step="0.01" min="0" value="0">
-        <label for="cQty">Quantity</label>
-        <input id="cQty" type="number" step="1" min="1" value="2">
-        <label for="cOrig">Regular total ($, optional)</label>
-        <input id="cOrig" type="number" step="0.01" min="0" value="9.98">
-        <button class="btn" id="calcBtn" type="button" style="margin-top:14px">Calculate</button>
-        <div class="out" id="calcOut">Pay at register, net, per-unit, and savings will show here.</div>
-      </div>
-    </div>
-  </section>
-
-  <section class="view" id="view-mylist" aria-label="My list">
-    <h1>My List</h1>
-    <p class="lede">Saved on <b>your device only</b> (localStorage). No account,
-      no signup, nothing sent to a server. Print this page for a paper checklist.</p>
-    <div id="myListView"></div>
-    <button class="btn ghost" id="printList" type="button">Print checklist</button>
-    <button class="btn ghost" id="clearList" type="button">Clear list</button>
-  </section>
-
-</main>
-
-<div class="modal-back" id="modalBack" role="dialog" aria-modal="true">
-  <div class="modal">
-    <button class="btn ghost small close" id="modalClose" type="button">Close</button>
-    <div id="modalBody"></div>
-  </div>
-</div>
-
-<footer class="site">
-  <div class="wrap">
-    <h3>About Snagz</h3>
-    <p>Snagz is a coupon and deal finder built around one rule: show the math,
-      show the dates, show the source — or don't list the deal. It is run by
-      Brice Alday. Contact: use the Report button on any deal card, or reach
-      out through the site's contact form when one is added. (No email address
-      is published here yet.)</p>
-    <h3>How We Verify — honestly</h3>
-    <ul>
-      <li><b>Math-checked:</b> every math-checked deal passes an automated
-        validator — net = sale total − coupons − rewards − cashback, per-unit
-        rounded correctly, savings = regular price − net. Moneymaker nets are
-        never clamped to $0.</li>
-      <li><b>Dated:</b> every deal shows a start date, end date, coupon expiry,
-        reward expiry, limit, store, and source link. If a date is unknown,
-        the deal is labelled "Unverified — date unknown" and is not shown as active.</li>
-      <li><b>Auto-expired:</b> deals whose end date has passed are removed
-        from the live feed automatically. Nothing stays up with a vague "verified" label and no date.</li>
-      <li><b>Sources linked:</b> each deal links to its source (weekly ad,
-        coupon database, or retailer page) so you can check it yourself.</li>
-      <li><b>What we do NOT do:</b> we do <b>not</b> do live checkout testing,
-        we do <b>not</b> test promo codes at checkout, and we do <b>not</b>
-        fetch live retailer prices. RSS feed posts are community/blog posts,
-        not verified deals, and are labelled as such.</li>
-    </ul>
-    <h3>Affiliate disclosure</h3>
-    <p>Some links on Snagz go to retailers and may earn the site a small
-      commission if you buy — at no extra cost to you. That never changes
-      which deals are listed or how the math is shown. Snagz is not affiliated
-      with, endorsed by, or sponsored by CVS, Walgreens, Target, Walmart,
-      Dollar General, or any retailer named on this site. "Dollar General" and
-      other store names are used only to identify where a deal is available.</p>
-    <h3>Sources</h3>
-    <p>Free RSS feeds, no API keys: Slickdeals, Hip2Save, Southern Savers,
-      OzBargain (Australia only). Weekly ad math checked against Southern
-      Savers and Hip2Save. See <a href="AUDIT.md">AUDIT.md</a> for the full
-      42-deal audit of the old site (FIX 29 / PULL 13).</p>
-    <p class="small">Last updated: <b>2026-11-29</b>. Deal data:
-      <code>data/deals.json</code> · <code>data/promo-codes.json</code> ·
-      <code>data/live-deals.json</code> (refreshed by
-      <code>scripts/fetch_rss.py</code>).</p>
-  </div>
-</footer>
-
-<script src="app.js"></script>
-</body>
+    <!-- Web Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  </head>
+  <body class="bg-[#0b0f19] text-neutral-100 antialiased selection:bg-blue-500/30 selection:text-blue-200">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
 </html>
+
