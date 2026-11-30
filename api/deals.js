@@ -1688,64 +1688,6 @@ function getCVSEcosystemDeals() {
       isFeatured: params.isFeatured
     };
   };
-  const crestRecipe = computeDealSavingsRecipe({
-    whatToBuy: "1x Crest 3D White Advanced Stain Protection Toothpaste (3.8 oz)",
-    quantityRequired: 1,
-    regularUnitPrice: 5.49,
-    saleUnitPrice: 3.99,
-    salePromotionType: "SALE_PRICE",
-    coupons: [
-      {
-        title: "$2.00 Crest Toothpaste Digital Manufacturer Coupon",
-        type: "MANUFACTURER",
-        discountAmount: 2,
-        clipRequired: true,
-        source: "CVS App Send to Card",
-        restrictions: "Limit 1 per ExtraCare account"
-      }
-    ],
-    rewards: [
-      {
-        name: "$3.00 CVS ExtraBucks Rewards",
-        type: "EXTRABUCKS",
-        amount: 3,
-        timing: "EARNED_FOR_NEXT_TRANSACTION",
-        expirationDays: 14,
-        rollingAllowed: true
-      }
-    ],
-    cashbackRebates: [
-      {
-        provider: "Ibotta",
-        amount: 1.5,
-        type: "RECEIPT_SCAN",
-        submissionRequirement: "Scan CVS paper receipt or link ExtraCare account in Ibotta app within 7 days",
-        verificationStatus: "ACTIVE"
-      }
-    ],
-    storeName: "CVS Pharmacy"
-  });
-  deals.push(makeCVSDeal({
-    id: "deal-cvs-crest-moneymaker",
-    title: "Crest 3D White Toothpaste: $0.49 MONEY MAKER ($1.99 Out-of-Pocket, Earn $3 ExtraBucks + $1.50 Ibotta)",
-    description: "Buy 1 Crest 3D White Toothpaste on sale for $3.99 (Reg $5.49). Clip the $2.00 digital manufacturer coupon in your CVS app to pay just $1.99 out of pocket at checkout. Receive $3.00 ExtraBucks back, plus claim a $1.50 Ibotta rebate, turning this into a 49\xA2 profit!",
-    dealType: "EXTRABUCKS",
-    category: "Health & Pharmacy",
-    subcategory: "Oral Care",
-    targetUrl: "https://www.cvs.com/shop/personal-care/oral-care",
-    recipe: crestRecipe,
-    weeklyAd: {
-      circularName: "CVS Weekly Circular (Page 1)",
-      startDate: "2026-08-30",
-      endDate: "2026-09-05",
-      pageNumber: 1,
-      featuredCategory: "Oral Care Event",
-      inStoreOnly: false,
-      unitPriceComparison: "Free + $0.49 profit vs $5.49 regular price"
-    },
-    tags: ["cvs", "moneymaker", "crest", "toothpaste", "extrabucks", "ibotta", "digital coupon", "free"],
-    isFeatured: true
-  }));
   const covergirlRecipe = computeDealSavingsRecipe({
     whatToBuy: "2x CoverGirl Perfect Blend Eyeliner Pencils",
     quantityRequired: 2,
@@ -1816,19 +1758,19 @@ function getCVSEcosystemDeals() {
     isFeatured: true
   }));
   const colgateRecipe = computeDealSavingsRecipe({
-    whatToBuy: "2x Colgate Optic White or Total Whitening Toothpastes (4.2 oz)",
+    whatToBuy: "2x Colgate Optic White Stain Fighter (3.8-4.2 oz), Max (6.3 oz), Total (3.3 oz) or 2in1 (4.6 oz)",
     quantityRequired: 2,
-    regularUnitPrice: 5.99,
-    saleUnitPrice: 4.49,
+    regularUnitPrice: 4.99,
+    saleUnitPrice: 4,
     salePromotionType: "SALE_PRICE",
     coupons: [
       {
-        title: "$4.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon",
+        title: "$2.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon",
         type: "MANUFACTURER",
-        discountAmount: 4,
+        discountAmount: 2,
         clipRequired: true,
         source: "CVS App Send to Card",
-        restrictions: "Limit 1 coupon per 2 items"
+        restrictions: "Limit 1 coupon per 2 items; expires Dec 13, 2026"
       }
     ],
     rewards: [
@@ -1848,27 +1790,50 @@ function getCVSEcosystemDeals() {
       thresholdAmount: 2
     }
   });
-  deals.push(makeCVSDeal({
+  const colgateDeal = makeCVSDeal({
     id: "deal-cvs-colgate-optic-white-stack",
-    title: "Colgate Total & Optic White Toothpaste (2-Pack): 2 for FREE (-$0.02 Net) after $4 Coupon & $5 ExtraBucks",
-    description: "Sale $4.49 each when you buy 2 ($8.98 total, regular $11.98). Clip the $4.00 off 2 digital manufacturer coupon in your CVS app to pay $4.98 at register. You immediately earn $5.00 ExtraBucks on your receipt, making both tubes 100% FREE (effective 2\xA2 money maker)!",
+    title: "Colgate Optic White / Total Toothpaste (2-Pack): $1.00 total ($0.50 each) after $2 Coupon & $5 ExtraBucks",
+    description: "Sale 2 for $8.00 (regular $9.98). Clip the $2.00 off 2 digital manufacturer coupon in your CVS app (expires Dec 13, 2026) to pay $6.00 at register. You earn $5.00 ExtraBucks on your receipt (limit 1) \u2014 net $1.00 total, $0.50 per tube. NOT a moneymaker.",
     dealType: "EXTRABUCKS",
     category: "Health & Pharmacy",
     subcategory: "Oral Care",
     targetUrl: "https://www.cvs.com/shop/personal-care/oral-care",
     recipe: colgateRecipe,
     weeklyAd: {
-      circularName: "CVS Weekly Ad Front Cover",
-      startDate: "2026-08-30",
-      endDate: "2026-09-05",
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
       pageNumber: 1,
       featuredCategory: "Oral Care Extravaganza",
       inStoreOnly: false,
-      unitPriceComparison: "$0.00 vs $5.99 regular price"
+      unitPriceComparison: "$0.50 each vs $4.99 regular price"
     },
-    tags: ["cvs", "colgate", "toothpaste", "extrabucks", "oral care", "free", "moneymaker"],
+    tags: ["cvs", "colgate", "toothpaste", "extrabucks", "oral care", "digital coupon"],
     isFeatured: true
-  }));
+  });
+  colgateDeal.expiration = {
+    expirationDate: "2026-12-05T23:59:59Z",
+    expirationSource: "retailer_terms",
+    expirationConfidence: 98,
+    label: "Weekly Ad (Ends Dec 5, 2026)",
+    isExpiringSoon: false,
+    isExpired: false,
+    daysRemaining: 6
+  };
+  colgateDeal.verification = {
+    ...colgateDeal.verification,
+    lastChecked: "2026-11-29T00:00:00Z",
+    lastSuccessful: "2026-11-29T00:00:00Z",
+    source: "Southern Savers / Hip2Save \u2014 CVS ad Nov 29\u2013Dec 5, 2026"
+  };
+  colgateDeal.createdAt = "2026-11-29T00:00:00Z";
+  if (colgateDeal.priceAnalysis) {
+    colgateDeal.priceAnalysis.verdict = "EXCELLENT_DEAL";
+    colgateDeal.priceAnalysis.history = colgateDeal.priceAnalysis.history.map(
+      (h) => h.date === "2026-08-30" ? { ...h, date: "2026-11-29" } : h
+    );
+  }
+  deals.push(colgateDeal);
   const lorealRecipe = computeDealSavingsRecipe({
     whatToBuy: "2x L\u2019Oreal Elvive Shampoo or Conditioner (12.6 oz)",
     quantityRequired: 2,
@@ -2365,6 +2330,1366 @@ function getCVSEcosystemDeals() {
     recipe: clearanceRecipe,
     tags: ["cvs", "clearance", "suncare", "summer", "banana boat", "in store", "digital coupon"]
   }));
+  const applyNov29Dates = (deal) => {
+    deal.expiration = {
+      expirationDate: "2026-12-05T23:59:59Z",
+      expirationSource: "retailer_terms",
+      expirationConfidence: 98,
+      label: "Weekly Ad (Ends Dec 5, 2026)",
+      isExpiringSoon: false,
+      isExpired: false,
+      daysRemaining: 6
+    };
+    deal.verification = {
+      ...deal.verification,
+      lastChecked: "2026-11-29T00:00:00Z",
+      lastSuccessful: "2026-11-29T00:00:00Z",
+      source: "Krazy Coupon Lady / Southern Savers \u2014 CVS ad Nov 29\u2013Dec 5, 2026"
+    };
+    deal.createdAt = "2026-11-29T00:00:00Z";
+    if (deal.priceAnalysis) {
+      deal.priceAnalysis.verdict = "EXCELLENT_DEAL";
+      deal.priceAnalysis.history = deal.priceAnalysis.history.map(
+        (h) => h.date === "2026-08-30" ? { ...h, date: "2026-11-29" } : h
+      );
+    }
+    return deal;
+  };
+  const gain4prodRecipe = computeDealSavingsRecipe({
+    whatToBuy: "Gain Fireworks In-Wash Scent Beads (10.7-12.2 oz) + Gain Flings (31 ct) + 2x Gain Liquid Laundry Detergent (60 oz)",
+    quantityRequired: 4,
+    regularUnitPrice: 9.99,
+    saleUnitPrice: 9.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$5.00 off Gain Fireworks In-Wash Scent Beads Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 5,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      },
+      {
+        title: "$3.00 off Gain Flings Laundry Detergent 60 ct Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 3,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      },
+      {
+        title: "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 2,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      }
+    ],
+    rewards: [
+      {
+        name: "$10.00 CVS ExtraBucks Rewards (Spend $30 Get $10)",
+        type: "EXTRABUCKS",
+        amount: 10,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "SPEND",
+      thresholdAmount: 30
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-gain-4prod-nov29",
+    title: "Gain Laundry Bundle (4 Items): $19.96 total ($4.99 each) after $10 Coupons & $10 ExtraBucks",
+    description: "Buy 4 Gain laundry items at $9.99 each ($39.96 total): Fireworks Beads, Flings and 2x Liquid. Clip the $5 beads, $3 flings and $2 liquid digitals ($10 off) to pay $29.96 at register. You earn $10 ExtraBucks (Spend $30 Get $10, limit 1) \u2014 net $19.96 total, $4.99 each.",
+    dealType: "SPEND_X_GET_Y",
+    category: "Household & Cleaning",
+    subcategory: "Laundry & Dish",
+    targetUrl: "https://www.cvs.com/shop/household/laundry",
+    recipe: gain4prodRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "P&G Household Event: Spend $30 Get $10 ExtraBucks",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "gain",
+      "laundry",
+      "extrabucks",
+      "spend 30 get 10",
+      "household",
+      "digital coupon"
+    ],
+    isFeatured: true
+  })));
+  const softsoapBodywashRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x Softsoap or Irish Spring Body Wash (20 oz)",
+    quantityRequired: 2,
+    regularUnitPrice: 5,
+    saleUnitPrice: 5,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$3.50 off 2 Softsoap or Irish Spring Body Wash Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 3.5,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per 2 items"
+      }
+    ],
+    rewards: [
+      {
+        name: "$3.00 CVS ExtraBucks Rewards (Buy 2 Get $3)",
+        type: "EXTRABUCKS",
+        amount: 3,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 2
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-softsoap-bodywash-nov29",
+    title: "Softsoap Body Wash (2-Pack): $3.50 total ($1.75 each) after $3.50 Coupon & $3 ExtraBucks",
+    description: "Buy 2 Softsoap or Irish Spring Body Wash (20 oz) at 2 for $10.00. Clip the $3.50/2 digital manufacturer coupon to pay $6.50 at register. You earn $3.00 ExtraBucks (limit 1) \u2014 net $3.50 total, $1.75 each.",
+    dealType: "EXTRABUCKS",
+    category: "Health & Pharmacy",
+    subcategory: "Bath & Body",
+    targetUrl: "https://www.cvs.com/shop/personal-care/bath-body",
+    recipe: softsoapBodywashRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Personal Care: Buy 2 Get $3 ExtraBucks",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "softsoap",
+      "body wash",
+      "extrabucks",
+      "digital coupon"
+    ]
+  })));
+  const niveaBodywashRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x Nivea Men Sensitive Body Wash (16.9 oz)",
+    quantityRequired: 2,
+    regularUnitPrice: 5.99,
+    saleUnitPrice: 5.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$2.00 off Nivea Women\u2019s or Men\u2019s Body Wash Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 2,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      },
+      {
+        title: "$2.00 off Nivea Women\u2019s or Men\u2019s Body Wash Printable Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 2,
+        clipRequired: true,
+        source: "Coupons.com Printable",
+        restrictions: "Limit 1 coupon per purchase"
+      }
+    ],
+    rewards: [
+      {
+        name: "$5.00 CVS ExtraBucks Rewards (WYB $10 Nivea Body Wash)",
+        type: "EXTRABUCKS",
+        amount: 5,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "SPEND",
+      thresholdAmount: 10
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-nivea-bodywash-nov29",
+    title: "Nivea Body Wash (2-Pack): $2.98 total ($1.49 each) after Coupons & $5 ExtraBucks",
+    description: "Buy 2 Nivea Men Sensitive Body Wash (16.9 oz) at $5.99 each ($11.98 total). Clip two $2.00 digital coupons to pay $7.98 at register. You earn $5.00 ExtraBucks (WYB $10, limit 1) \u2014 net $2.98 total, $1.49 each.",
+    dealType: "EXTRABUCKS",
+    category: "Health & Pharmacy",
+    subcategory: "Bath & Body",
+    targetUrl: "https://www.cvs.com/shop/personal-care/bath-body",
+    recipe: niveaBodywashRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Personal Care: $5 ExtraBucks WYB $10",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "nivea",
+      "body wash",
+      "extrabucks",
+      "digital coupon"
+    ]
+  })));
+  const crest3dwhite3packRecipe = computeDealSavingsRecipe({
+    whatToBuy: "3x Crest 3D White, Scope, Pro-Health or Clean Breath Toothpaste (3-3.3 oz)",
+    quantityRequired: 3,
+    regularUnitPrice: 5.59,
+    saleUnitPrice: 4.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$5.00 off 3 Crest Toothpaste Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 5,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per 3 items"
+      }
+    ],
+    rewards: [
+      {
+        name: "$5.00 CVS ExtraBucks Rewards (WYB 3 Crest Toothpaste)",
+        type: "EXTRABUCKS",
+        amount: 5,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 3
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-crest-3dwhite-3pack-nov29",
+    title: "Crest 3D White Toothpaste (3-Pack): $4.97 total ($1.66 each) after $5 Coupon & $5 ExtraBucks",
+    description: "Buy 3 Crest 3D White, Scope, Pro-Health or Clean Breath Toothpaste at $4.99 each ($14.97 total). Clip the $5.00/3 digital manufacturer coupon to pay $9.97 at register. You earn $5.00 ExtraBucks (limit 1) \u2014 net $4.97 total, $1.66 each.",
+    dealType: "EXTRABUCKS",
+    category: "Health & Pharmacy",
+    subcategory: "Oral Care",
+    targetUrl: "https://www.cvs.com/shop/personal-care/oral-care",
+    recipe: crest3dwhite3packRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Oral Care: $5 ExtraBucks WYB 3",
+      inStoreOnly: false,
+      unitPriceComparison: "$1.66 each vs $5.59 regular price"
+    },
+    tags: [
+      "cvs",
+      "crest",
+      "toothpaste",
+      "extrabucks",
+      "oral care",
+      "digital coupon"
+    ],
+    isFeatured: true
+  })));
+  const bountyCharminRecipe = computeDealSavingsRecipe({
+    whatToBuy: "Charmin Ultra 12 Mega Rolls Toilet Paper + Bounty 6 Double Rolls Paper Towels",
+    quantityRequired: 2,
+    regularUnitPrice: 14.99,
+    saleUnitPrice: 14.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$2.00 off Charmin Ultra Toilet Paper Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 2,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      },
+      {
+        title: "$2.00 off Bounty Paper Towel Product Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 2,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      }
+    ],
+    rewards: [
+      {
+        name: "$10.00 CVS ExtraBucks Rewards (Spend $30 Get $10)",
+        type: "EXTRABUCKS",
+        amount: 10,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "SPEND",
+      thresholdAmount: 30
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-bounty-charmin-nov29",
+    title: "Bounty Paper Towels + Charmin Toilet Paper: $15.98 total ($7.99 each) after $4 Coupons & $10 ExtraBucks",
+    description: "Buy Charmin Ultra 12 Mega Rolls and Bounty 6 Double Rolls at $14.99 each ($29.98 total). Clip the $2.00 Charmin and $2.00 Bounty digitals to pay $25.98 at register. You earn $10.00 ExtraBucks (Spend $30 Get $10 P&G, limit 1) \u2014 net $15.98 total, $7.99 each.",
+    dealType: "SPEND_X_GET_Y",
+    category: "Household & Cleaning",
+    subcategory: "Paper Products",
+    targetUrl: "https://www.cvs.com/shop/household/paper-plastic",
+    recipe: bountyCharminRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "P&G Household Event: Spend $30 Get $10 ExtraBucks",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "bounty",
+      "charmin",
+      "paper towels",
+      "toilet paper",
+      "extrabucks",
+      "spend 30 get 10",
+      "household",
+      "digital coupon"
+    ]
+  })));
+  const quakerCerealRecipe = computeDealSavingsRecipe({
+    whatToBuy: "1x Quaker Ready to Eat Cereal (Cap'n Crunch, Life or Oatmeal Squares)",
+    quantityRequired: 1,
+    regularUnitPrice: 1.99,
+    saleUnitPrice: 1.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy"
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-quaker-cereal-nov29",
+    title: "Quaker Ready to Eat Cereal: $1.99 (Weekly Sale)",
+    description: "Quaker Ready to Eat Cereals on sale for $1.99 in the CVS weekly ad (Nov 29\u2013Dec 5, 2026). No coupon or ExtraBucks on this one \u2014 just the shelf sale price.",
+    dealType: "WEEKLY_AD",
+    category: "Groceries & Food",
+    subcategory: "Breakfast & Cereal",
+    targetUrl: "https://www.cvs.com/shop/grocery/breakfast-cereal",
+    recipe: quakerCerealRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Grocery: $1.99 Cereal Sale",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "cereal",
+      "quaker",
+      "breakfast",
+      "grocery",
+      "weekly ad"
+    ]
+  })));
+  const cottonelleRecipe = computeDealSavingsRecipe({
+    whatToBuy: "3x Cottonelle 9 Mega Rolls Bath Tissue",
+    quantityRequired: 3,
+    regularUnitPrice: 9.99,
+    saleUnitPrice: 9.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [
+      {
+        name: "$8.00 CVS ExtraBucks Rewards (WYB $25 Kimberly-Clark Paper Products)",
+        type: "EXTRABUCKS",
+        amount: 8,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "SPEND",
+      thresholdAmount: 25
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-cottonelle-nov29",
+    title: "Cottonelle Bath Tissue (3-Pack): $21.97 total ($7.32 each) after $8 ExtraBucks",
+    description: "Buy 3 Cottonelle 9 Mega Rolls Bath Tissue at $9.99 each ($29.97 total). No coupon needed \u2014 you earn $8.00 ExtraBucks (WYB $25 Kimberly-Clark Paper Products, limit 1), so the net is $21.97 total, $7.32 each.",
+    dealType: "SPEND_X_GET_Y",
+    category: "Household & Cleaning",
+    subcategory: "Paper Products",
+    targetUrl: "https://www.cvs.com/shop/household/paper-plastic",
+    recipe: cottonelleRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Paper Essentials: $8 ExtraBucks WYB $25",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "cottonelle",
+      "toilet paper",
+      "bath tissue",
+      "extrabucks",
+      "household"
+    ]
+  })));
+  const neutrogenaMascaraRecipe = computeDealSavingsRecipe({
+    whatToBuy: "1x Neutrogena Healthy Volume Mascara",
+    quantityRequired: 1,
+    regularUnitPrice: 10.99,
+    saleUnitPrice: 10.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$3.00 off Neutrogena Cosmetics Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 3,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      }
+    ],
+    rewards: [
+      {
+        name: "$3.00 CVS ExtraBucks Rewards (WYB $10 Neutrogena Cosmetics)",
+        type: "EXTRABUCKS",
+        amount: 3,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "SPEND",
+      thresholdAmount: 10
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-neutrogena-mascara-nov29",
+    title: "Neutrogena Healthy Volume Mascara: $4.99 after $3 Coupon & $3 ExtraBucks",
+    description: "Buy 1 Neutrogena Healthy Volume Mascara at $10.99. Clip the $3.00 Neutrogena Cosmetics digital coupon to pay $7.99 at register. You earn $3.00 ExtraBucks (WYB $10 Neutrogena Cosmetics, limit 1) \u2014 net $4.99.",
+    dealType: "EXTRABUCKS",
+    category: "Beauty",
+    subcategory: "Cosmetics",
+    targetUrl: "https://www.cvs.com/shop/beauty/makeup",
+    recipe: neutrogenaMascaraRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Beauty: $3 ExtraBucks WYB $10",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "neutrogena",
+      "mascara",
+      "extrabucks",
+      "beauty",
+      "digital coupon"
+    ]
+  })));
+  const venusComfortglideRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x Gillette Venus ComfortGlide Freesia Razors",
+    quantityRequired: 2,
+    regularUnitPrice: 9.99,
+    saleUnitPrice: 9.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [
+      {
+        name: "$6.00 CVS ExtraBucks Rewards (Buy 2 Get $6)",
+        type: "EXTRABUCKS",
+        amount: 6,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 2
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-venus-comfortglide-nov29",
+    title: "Gillette Venus ComfortGlide Razors (2-Pack): $13.98 total ($6.99 each) after $6 ExtraBucks",
+    description: "Buy 2 Gillette Venus ComfortGlide Freesia Razors at $9.99 each ($19.98 total). No coupon needed \u2014 you earn $6.00 ExtraBucks (Buy 2 Get $6, limit 1), so the net is $13.98 total, $6.99 each.",
+    dealType: "EXTRABUCKS",
+    category: "Health & Pharmacy",
+    subcategory: "Shaving & Hair Removal",
+    targetUrl: "https://www.cvs.com/shop/personal-care/shaving",
+    recipe: venusComfortglideRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Shave: $6 ExtraBucks WYB 2",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "venus",
+      "gillette",
+      "razors",
+      "extrabucks"
+    ],
+    isFeatured: true
+  })));
+  const honeyBunchesRecipe = computeDealSavingsRecipe({
+    whatToBuy: "1x Post Honey Bunches of Oats Cereal (11-16 oz)",
+    quantityRequired: 1,
+    regularUnitPrice: 1.99,
+    saleUnitPrice: 1.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [],
+    cashbackRebates: [
+      {
+        provider: "Ibotta",
+        amount: 1,
+        type: "RECEIPT_SCAN",
+        submissionRequirement: "$1.00 back on Post Honey Bunches of Oats in Ibotta app (limit 5)",
+        verificationStatus: "ACTIVE"
+      }
+    ],
+    storeName: "CVS Pharmacy"
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-honey-bunches-nov29",
+    title: "Post Honey Bunches of Oats Cereal: $0.99 after $1 Ibotta Rebate",
+    description: "Post Honey Bunches of Oats Cereal (11-16 oz) on sale for $1.99 in the CVS weekly ad. Submit your receipt to Ibotta for $1.00 back (limit 5) \u2014 net $0.99.",
+    dealType: "WEEKLY_AD",
+    category: "Groceries & Food",
+    subcategory: "Breakfast & Cereal",
+    targetUrl: "https://www.cvs.com/shop/grocery/breakfast-cereal",
+    recipe: honeyBunchesRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Grocery: $1.99 Cereal Sale",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "cereal",
+      "honey bunches of oats",
+      "breakfast",
+      "grocery",
+      "ibotta",
+      "weekly ad"
+    ]
+  })));
+  const softsoapRefillRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x Softsoap Hand Soap Refill (50 oz)",
+    quantityRequired: 2,
+    regularUnitPrice: 7.99,
+    saleUnitPrice: 6.39,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [
+      {
+        name: "$3.00 CVS ExtraBucks Rewards (Buy 2 Get $3)",
+        type: "EXTRABUCKS",
+        amount: 3,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 2
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-softsoap-refill-nov29",
+    title: "Softsoap Hand Soap Refill (2-Pack): $9.78 total ($4.89 each) after $3 ExtraBucks",
+    description: "Buy 2 Softsoap Hand Soap Refills (50 oz) at $7.99 each with Buy 1 Get 1 40% Off ($12.78 for both). You earn $3.00 ExtraBucks (limit 1) \u2014 net $9.78 total, $4.89 each.",
+    dealType: "EXTRABUCKS",
+    category: "Health & Pharmacy",
+    subcategory: "Bath & Body",
+    targetUrl: "https://www.cvs.com/shop/personal-care/bath-body",
+    recipe: softsoapRefillRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Personal Care: Buy 2 Get $3 ExtraBucks",
+      inStoreOnly: false,
+      unitPriceComparison: "$4.89 each vs $7.99 regular price"
+    },
+    tags: [
+      "cvs",
+      "softsoap",
+      "hand soap",
+      "extrabucks"
+    ]
+  })));
+  const neutrogenaWipesRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x Neutrogena Makeup Remover Facial Cleansing Towelettes (25 ct)",
+    quantityRequired: 2,
+    regularUnitPrice: 6.99,
+    saleUnitPrice: 6.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$4.00 off 2 Neutrogena Makeup Remover Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 4,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per 2 items; excludes 7 and 21 ct"
+      }
+    ],
+    rewards: [
+      {
+        name: "$4.00 CVS ExtraBucks Rewards (Buy 2 Get $4)",
+        type: "EXTRABUCKS",
+        amount: 4,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 2
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-neutrogena-wipes-nov29",
+    title: "Neutrogena Makeup Remover Wipes (2-Pack): $5.98 total ($2.99 each) after $4 Coupon & $4 ExtraBucks",
+    description: "Buy 2 Neutrogena Makeup Remover Facial Cleansing Towelettes (25 ct) at $6.99 each ($13.98 total). Clip the $4.00/2 digital manufacturer coupon to pay $9.98 at register. You earn $4.00 ExtraBucks (limit 1) \u2014 net $5.98 total, $2.99 each.",
+    dealType: "EXTRABUCKS",
+    category: "Beauty",
+    subcategory: "Skin Care",
+    targetUrl: "https://www.cvs.com/shop/beauty/skin-care",
+    recipe: neutrogenaWipesRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Skin Care: $4 ExtraBucks WYB 2",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "neutrogena",
+      "makeup remover",
+      "wipes",
+      "extrabucks",
+      "beauty",
+      "digital coupon"
+    ]
+  })));
+  const natureValleyRecipe = computeDealSavingsRecipe({
+    whatToBuy: "1x Nature Valley Biscuits or Granola Bars (5-6 ct)",
+    quantityRequired: 1,
+    regularUnitPrice: 1.99,
+    saleUnitPrice: 1.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy"
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-nature-valley-nov29",
+    title: "Nature Valley Granola Bars: $1.99 (Weekly Sale)",
+    description: "Nature Valley Biscuits or Granola Bars (5-6 ct) on sale for $1.99 in the CVS weekly ad (Nov 29\u2013Dec 5, 2026). No coupon or ExtraBucks on this one \u2014 just the shelf sale price.",
+    dealType: "WEEKLY_AD",
+    category: "Groceries & Food",
+    subcategory: "Snacks",
+    targetUrl: "https://www.cvs.com/shop/grocery/snacks-candy",
+    recipe: natureValleyRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Grocery: $1.99 Snack Sale",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "nature valley",
+      "granola bars",
+      "snacks",
+      "grocery",
+      "weekly ad"
+    ]
+  })));
+  const therabreathRecipe = computeDealSavingsRecipe({
+    whatToBuy: "1x TheraBreath Whitening Toothpaste (4 oz)",
+    quantityRequired: 1,
+    regularUnitPrice: 6.99,
+    saleUnitPrice: 6.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [
+      {
+        name: "$4.00 CVS ExtraBucks Rewards (WYB 1 TheraBreath)",
+        type: "EXTRABUCKS",
+        amount: 4,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy"
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-therabreath-nov29",
+    title: "TheraBreath Whitening Toothpaste: $2.99 after $4 ExtraBucks",
+    description: "Buy 1 TheraBreath Whitening Toothpaste (4 oz) at $6.99. No coupon needed \u2014 you earn $4.00 ExtraBucks (limit 1), so the net is $2.99.",
+    dealType: "EXTRABUCKS",
+    category: "Health & Pharmacy",
+    subcategory: "Oral Care",
+    targetUrl: "https://www.cvs.com/shop/personal-care/oral-care",
+    recipe: therabreathRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Oral Care: $4 ExtraBucks",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "therabreath",
+      "toothpaste",
+      "extrabucks",
+      "oral care"
+    ]
+  })));
+  const revlonNailRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x Revlon Nail Color",
+    quantityRequired: 2,
+    regularUnitPrice: 6.49,
+    saleUnitPrice: 6.49,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$3.00 off Revlon Cosmetics Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 3,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per 2 items; excludes holiday gift sets"
+      }
+    ],
+    rewards: [
+      {
+        name: "$5.00 CVS ExtraBucks Rewards (Buy 2 Get $5)",
+        type: "EXTRABUCKS",
+        amount: 5,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 2
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-revlon-nail-nov29",
+    title: "Revlon Nail Color (2-Pack): $4.98 total ($2.49 each) after $3 Coupon & $5 ExtraBucks",
+    description: "Buy 2 Revlon Nail Color at $6.49 each ($12.98 total). Clip the $3.00 Revlon Cosmetics digital coupon to pay $9.98 at register. You earn $5.00 ExtraBucks (Buy 2 Get $5, limit 1) \u2014 net $4.98 total, $2.49 each.",
+    dealType: "EXTRABUCKS",
+    category: "Beauty",
+    subcategory: "Cosmetics",
+    targetUrl: "https://www.cvs.com/shop/beauty/makeup",
+    recipe: revlonNailRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Beauty: $5 ExtraBucks WYB 2",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "revlon",
+      "nail polish",
+      "extrabucks",
+      "beauty",
+      "digital coupon"
+    ]
+  })));
+  const gilletteDeo3xRecipe = computeDealSavingsRecipe({
+    whatToBuy: "3x Gillette Clear Gel Antiperspirant & Deodorant (3.8 oz)",
+    quantityRequired: 3,
+    regularUnitPrice: 6.99,
+    saleUnitPrice: 6.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$5.00 off 3 Gillette Deodorant Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 5,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per 3 items"
+      }
+    ],
+    rewards: [
+      {
+        name: "$3.00 CVS ExtraBucks Rewards (WYB 2 Gillette or Old Spice Deodorant)",
+        type: "EXTRABUCKS",
+        amount: 3,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 3
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-gillette-deo-3x-nov29",
+    title: "Gillette Antiperspirant & Deodorant (3-Pack): $12.97 total ($4.32 each) after $5 Coupon & $3 ExtraBucks",
+    description: "Buy 3 Gillette Clear Gel Antiperspirant & Deodorant at $6.99 each ($20.97 total). Clip the $5.00/3 digital manufacturer coupon to pay $15.97 at register. You earn $3.00 ExtraBucks (WYB 2, limit 1) \u2014 net $12.97 total, $4.32 each.",
+    dealType: "EXTRABUCKS",
+    category: "Health & Pharmacy",
+    subcategory: "Deodorant",
+    targetUrl: "https://www.cvs.com/shop/personal-care/deodorant-antiperspirant",
+    recipe: gilletteDeo3xRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Personal Care: $3 ExtraBucks WYB 2",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "gillette",
+      "deodorant",
+      "extrabucks",
+      "digital coupon"
+    ]
+  })));
+  const digiornoRecipe = computeDealSavingsRecipe({
+    whatToBuy: "1x DiGiorno Rising Crust Pepperoni Pizza",
+    quantityRequired: 1,
+    regularUnitPrice: 4.99,
+    saleUnitPrice: 4.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy"
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-digiorno-nov29",
+    title: "DiGiorno Rising Crust Pizza: $4.99 (Weekly Sale)",
+    description: "DiGiorno Rising Crust Pepperoni Pizza on sale for $4.99 in the CVS weekly ad (Nov 29\u2013Dec 5, 2026). No coupon or ExtraBucks on this one \u2014 just the shelf sale price.",
+    dealType: "WEEKLY_AD",
+    category: "Groceries & Food",
+    subcategory: "Frozen Foods",
+    targetUrl: "https://www.cvs.com/shop/grocery/frozen-foods",
+    recipe: digiornoRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Grocery: $4.99 Pizza Sale",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "digiorno",
+      "pizza",
+      "frozen",
+      "grocery",
+      "weekly ad"
+    ]
+  })));
+  const drPepperRecipe = computeDealSavingsRecipe({
+    whatToBuy: "3x Dr Pepper 10 pk 7.5 oz Mini Cans (Buy 2 Get 3rd FREE)",
+    quantityRequired: 3,
+    regularUnitPrice: 9.59,
+    saleUnitPrice: 9.59,
+    salePromotionType: "BOGO",
+    coupons: [],
+    rewards: [
+      {
+        name: "$3.00 CVS ExtraBucks Rewards (WYB 2 Soda 10-Packs)",
+        type: "EXTRABUCKS",
+        amount: 3,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 2
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-dr-pepper-nov29",
+    title: "Dr Pepper 10-Pack Mini Cans (3-Pack): $16.18 total ($5.39 each) after $3 ExtraBucks",
+    description: "Buy 3 Dr Pepper 10 pk 7.5 oz Mini Cans at $9.59 each with Buy 2 Get 3rd FREE \u2014 you only pay for 2 ($19.18). You earn $3.00 ExtraBucks (WYB 2, limit 1) \u2014 net $16.18 total, $5.39 each.",
+    dealType: "BOGO",
+    category: "Groceries & Food",
+    subcategory: "Beverages",
+    targetUrl: "https://www.cvs.com/shop/grocery/beverages",
+    recipe: drPepperRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Grocery: Buy 2 Get 3rd FREE + $3 ExtraBucks",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "dr pepper",
+      "soda",
+      "bogo",
+      "extrabucks",
+      "grocery"
+    ]
+  })));
+  const specialKRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x Kellogg's Special K Cereal (9.6-13.3 oz) (Buy 1 Get 1 FREE)",
+    quantityRequired: 2,
+    regularUnitPrice: 7.69,
+    saleUnitPrice: 7.69,
+    salePromotionType: "BOGO",
+    coupons: [
+      {
+        title: "$1.00 off 2 Kellogg's or Kashi Cereals Printable Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 1,
+        clipRequired: true,
+        source: "WK Kellogg Printable",
+        restrictions: "Limit 1 coupon per 2 items"
+      }
+    ],
+    rewards: [],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy"
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-special-k-nov29",
+    title: "Kellogg's Special K Cereal (2-Pack): $6.69 total ($3.35 each) after $1 Coupon",
+    description: "Buy 2 Kellogg's Special K Cereal (9.6-13.3 oz) with Buy 1 Get 1 FREE \u2014 you only pay for 1 ($7.69). Clip the $1.00/2 Kellogg's printable coupon to pay $6.69 at register \u2014 net $6.69 total, $3.35 each.",
+    dealType: "BOGO",
+    category: "Groceries & Food",
+    subcategory: "Breakfast & Cereal",
+    targetUrl: "https://www.cvs.com/shop/grocery/breakfast-cereal",
+    recipe: specialKRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Grocery: Buy 1 Get 1 FREE Cereal",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "special k",
+      "cereal",
+      "bogo",
+      "breakfast",
+      "grocery"
+    ]
+  })));
+  const conairDryerRecipe = computeDealSavingsRecipe({
+    whatToBuy: "1x Conair InfinitiPRO Hair Dryer",
+    quantityRequired: 1,
+    regularUnitPrice: 40.69,
+    saleUnitPrice: 40.69,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [
+      {
+        name: "$15.00 CVS ExtraBucks Rewards (WYB $40 Conair Hair Appliances)",
+        type: "EXTRABUCKS",
+        amount: 15,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "SPEND",
+      thresholdAmount: 40
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-conair-dryer-nov29",
+    title: "Conair InfinitiPRO Hair Dryer: $25.69 after $15 ExtraBucks",
+    description: "Buy 1 Conair InfinitiPRO Hair Dryer at $40.69. No coupon needed \u2014 you earn $15.00 ExtraBucks (WYB $40 Conair Hair Appliances, limit 1), so the net is $25.69.",
+    dealType: "SPEND_X_GET_Y",
+    category: "Beauty",
+    subcategory: "Hair Care",
+    targetUrl: "https://www.cvs.com/shop/beauty/hair-care",
+    recipe: conairDryerRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Beauty Tools: $15 ExtraBucks WYB $40",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "conair",
+      "hair dryer",
+      "extrabucks",
+      "beauty"
+    ]
+  })));
+  const pampersRecipe = computeDealSavingsRecipe({
+    whatToBuy: "3x Pampers Swaddlers Diapers (Jumbo Bag)",
+    quantityRequired: 3,
+    regularUnitPrice: 11,
+    saleUnitPrice: 11,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$1.00 off Pampers Jumbo Bag Swaddlers Diapers Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 1,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase; excludes Swaddlers 360"
+      }
+    ],
+    rewards: [
+      {
+        name: "$10.00 CVS ExtraBucks Rewards (WYB $30 Pampers)",
+        type: "EXTRABUCKS",
+        amount: 10,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "SPEND",
+      thresholdAmount: 30
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-pampers-nov29",
+    title: "Pampers Swaddlers Diapers (3-Pack): $22.00 total ($7.33 each) after $1 Coupon & $10 ExtraBucks",
+    description: "Buy 3 Pampers Swaddlers Diapers (Jumbo Bag) at 3 for $33.00. Clip the $1.00 Pampers digital coupon to pay $32.00 at register. You earn $10.00 ExtraBucks (WYB $30 Pampers, limit 1) \u2014 net $22.00 total, $7.33 each.",
+    dealType: "SPEND_X_GET_Y",
+    category: "Baby",
+    subcategory: "Diapers",
+    targetUrl: "https://www.cvs.com/shop/baby/diapers",
+    recipe: pampersRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Baby: $10 ExtraBucks WYB $30",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "pampers",
+      "diapers",
+      "baby",
+      "extrabucks",
+      "spend 30 get 10",
+      "digital coupon"
+    ],
+    isFeatured: true
+  })));
+  const poiseLinersRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x Poise Liners (24 ct)",
+    quantityRequired: 2,
+    regularUnitPrice: 5.49,
+    saleUnitPrice: 5.49,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$2.50 off Depend or Poise Adult Care Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 2.5,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per 2 items"
+      }
+    ],
+    rewards: [
+      {
+        name: "$7.00 CVS ExtraBucks Rewards (Buy 2 Get $7)",
+        type: "EXTRABUCKS",
+        amount: 7,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 2
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-poise-liners-nov29",
+    title: "Poise Liners 24 ct (2-Pack): $1.48 total ($0.74 each) after $2.50 Coupon & $7 ExtraBucks",
+    description: "Buy 2 Poise Liners (24 ct) at $5.49 each ($10.98 total). Clip the $2.50 digital manufacturer coupon to pay $8.48 at register. You earn $7.00 ExtraBucks (Buy 2 Get $7, limit 1) \u2014 net $1.48 total, $0.74 each.",
+    dealType: "EXTRABUCKS",
+    category: "Health & Pharmacy",
+    subcategory: "Feminine Care",
+    targetUrl: "https://www.cvs.com/shop/personal-care/feminine-care",
+    recipe: poiseLinersRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Personal Care: $7 ExtraBucks WYB 2",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "poise",
+      "liners",
+      "extrabucks",
+      "digital coupon"
+    ],
+    isFeatured: true
+  })));
+  const lorealElviveRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x L'Oreal Elvive Shampoo or Conditioner (12.6 oz)",
+    quantityRequired: 2,
+    regularUnitPrice: 5.49,
+    saleUnitPrice: 5.49,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [
+      {
+        name: "$5.00 CVS ExtraBucks Rewards (Buy 2 Get $5)",
+        type: "EXTRABUCKS",
+        amount: 5,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 2
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-loreal-elvive-nov29",
+    title: "L'Oreal Elvive Shampoo or Conditioner (2-Pack): $5.98 total ($2.99 each) after $5 ExtraBucks",
+    description: "Buy 2 L'Oreal Elvive Shampoo or Conditioner (12.6 oz) at $5.49 each ($10.98 total). No coupon needed \u2014 you earn $5.00 ExtraBucks (Buy 2 Get $5, limit 1), so the net is $5.98 total, $2.99 each.",
+    dealType: "EXTRABUCKS",
+    category: "Beauty",
+    subcategory: "Hair Care",
+    targetUrl: "https://www.cvs.com/shop/beauty/hair-care",
+    recipe: lorealElviveRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Hair Care: $5 ExtraBucks WYB 2",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "loreal",
+      "elvive",
+      "shampoo",
+      "hair care",
+      "extrabucks"
+    ]
+  })));
+  const gainLiquid3xRecipe = computeDealSavingsRecipe({
+    whatToBuy: "3x Gain Liquid Laundry Detergent (60 oz)",
+    quantityRequired: 3,
+    regularUnitPrice: 9.99,
+    saleUnitPrice: 9.99,
+    salePromotionType: "SALE_PRICE",
+    coupons: [
+      {
+        title: "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 2,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      },
+      {
+        title: "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 2,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      },
+      {
+        title: "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+        type: "MANUFACTURER",
+        discountAmount: 2,
+        clipRequired: true,
+        source: "CVS App Send to Card",
+        restrictions: "Limit 1 coupon per purchase"
+      }
+    ],
+    rewards: [
+      {
+        name: "$10.00 CVS ExtraBucks Rewards (Spend $30 Get $10)",
+        type: "EXTRABUCKS",
+        amount: 10,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "SPEND",
+      thresholdAmount: 30
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-gain-liquid-3x-nov29",
+    title: "Gain Liquid Laundry Detergent (3-Pack): $13.97 total ($4.66 each) after $6 Coupons & $10 ExtraBucks",
+    description: "Buy 3 Gain Liquid Laundry Detergent (60 oz) at $9.99 each ($29.97 total). Clip three $2.00 Gain Liquid digitals ($6.00 off) to pay $23.97 at register. You earn $10.00 ExtraBucks (Spend $30 Get $10 P&G, limit 1) \u2014 net $13.97 total, $4.66 each.",
+    dealType: "SPEND_X_GET_Y",
+    category: "Household & Cleaning",
+    subcategory: "Laundry & Dish",
+    targetUrl: "https://www.cvs.com/shop/household/laundry",
+    recipe: gainLiquid3xRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "P&G Household Event: Spend $30 Get $10 ExtraBucks",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "gain",
+      "laundry",
+      "extrabucks",
+      "spend 30 get 10",
+      "household",
+      "digital coupon"
+    ]
+  })));
+  const burtsBeesMaskRecipe = computeDealSavingsRecipe({
+    whatToBuy: "2x Burt's Bees Facial Sheet Mask",
+    quantityRequired: 2,
+    regularUnitPrice: 3.49,
+    saleUnitPrice: 3.49,
+    salePromotionType: "SALE_PRICE",
+    coupons: [],
+    rewards: [
+      {
+        name: "$3.00 CVS ExtraBucks Rewards (Buy 2 Get $3)",
+        type: "EXTRABUCKS",
+        amount: 3,
+        timing: "EARNED_FOR_NEXT_TRANSACTION",
+        expirationDays: 14,
+        rollingAllowed: true
+      }
+    ],
+    cashbackRebates: [],
+    storeName: "CVS Pharmacy",
+    transactionThreshold: {
+      type: "QUANTITY",
+      thresholdAmount: 2
+    }
+  });
+  deals.push(applyNov29Dates(makeCVSDeal({
+    id: "deal-cvs-burts-bees-mask-nov29",
+    title: "Burt's Bees Facial Sheet Mask (2-Pack): $3.98 total ($1.99 each) after $3 ExtraBucks",
+    description: "Buy 2 Burt's Bees Facial Sheet Masks at $3.49 each ($6.98 total). No coupon needed \u2014 you earn $3.00 ExtraBucks (Buy 2 Get $3, limit 1), so the net is $3.98 total, $1.99 each.",
+    dealType: "EXTRABUCKS",
+    category: "Beauty",
+    subcategory: "Skin Care",
+    targetUrl: "https://www.cvs.com/shop/beauty/skin-care",
+    recipe: burtsBeesMaskRecipe,
+    weeklyAd: {
+      circularName: "CVS Weekly Ad (Nov 29\u2013Dec 5, 2026)",
+      startDate: "2026-11-29",
+      endDate: "2026-12-05",
+      featuredCategory: "Skin Care: $3 ExtraBucks WYB 2",
+      inStoreOnly: false
+    },
+    tags: [
+      "cvs",
+      "burts bees",
+      "face mask",
+      "skincare",
+      "extrabucks",
+      "beauty"
+    ]
+  })));
   return deals;
 }
 
@@ -3266,106 +4591,107 @@ var AldiAdapter = {
 
 // server/couponingSeedData.ts
 var krazyCouponLadyDeals = [
-  // 1. CVS Moneymaker: Colgate Optic White Toothpaste
+  // 1. CVS: Colgate Optic White / Total (Buy 2) — verified Nov 29–Dec 5, 2026
   {
     id: "kcl-cvs-colgate-moneymaker",
-    title: "Colgate Optic White Renewal Toothpaste (Buy 2 at CVS)",
-    description: "Stack CVS weekly sale $3.99 + $4.00/2 digital manufacturer coupon + $4.00 ExtraBucks Rewards for a $0.02 MONEYMAKER!",
+    title: "Colgate Optic White / Total Toothpaste \u2014 2 for $8 at CVS",
+    description: "CVS weekly sale: 2 for $8.00. Clip the $2.00/2 digital manufacturer coupon in the CVS app (expires Dec 13, 2026), pay $6.00 at the register, and earn $5.00 ExtraBucks back (limit 1). Net: $1.00 total / $0.50 per tube. NOT a moneymaker.",
     storeId: "store-cvs",
     storeName: "CVS Pharmacy",
     storeLogo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80",
     storeDomain: "cvs.com",
     dealType: "coupon_code",
-    discountDisplay: "FREE + $0.02 MONEYMAKER",
+    discountDisplay: "$1.00 total ($0.50 each)",
     category: "Personal Care & Beauty",
     subcategory: "Oral Care",
-    targetUrl: "https://www.cvs.com",
-    directMerchantUrl: "https://www.cvs.com",
+    targetUrl: "https://www.cvs.com/shop/personal-care/oral-care",
+    directMerchantUrl: "https://www.cvs.com/shop/personal-care/oral-care",
     isAffiliateLink: false,
     channel: "IN_STORE_ONLY",
     geoAvailabilityText: "Available at all US CVS Pharmacy locations nationwide",
     country: "US",
     currency: "USD",
-    freeClassification: "$0_FREE",
+    freeClassification: "NOT_FREE",
     originalPrice: 9.98,
-    currentPrice: 7.98,
-    outOfPocketPrice: 3.98,
-    estimatedFinalPrice: 0,
-    estimatedSavingsDollar: 9.98,
-    estimatedSavingsPercent: 100,
-    isMoneyMaker: true,
-    moneyMakerAmount: 0.02,
+    currentPrice: 8,
+    outOfPocketPrice: 6,
+    estimatedFinalPrice: 1,
+    estimatedSavingsDollar: 8.98,
+    estimatedSavingsPercent: 90,
+    isMoneyMaker: false,
+    moneyMakerAmount: 0,
     dealScore: 99,
     dealScoreLabel: "Outstanding Deal",
     dataConfidence: 99,
-    productName: "Colgate Optic White Renewal Toothpaste 3 oz (2-Pack)",
+    productName: "Colgate Optic White Stain Fighter / Max / Total Toothpaste (2-Pack)",
     productImage: "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80",
-    tags: ["Moneymaker", "The Krazy Coupon Lady", "CVS ExtraBucks", "Oral Care", "Freebie"],
-    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    tags: ["The Krazy Coupon Lady", "CVS ExtraBucks", "Oral Care"],
+    createdAt: "2026-11-29T00:00:00Z",
     popularityCount: 1420,
     howToGetSteps: [
-      "Open the CVS ExtraCare App and clip the $4.00/2 Colgate digital manufacturer coupon",
-      "Head to CVS and pick up 2 tubes of Colgate Optic White on sale for $3.99 each (Subtotal: $7.98)",
-      "Scan your ExtraCare card or enter phone number at checkout. The $4.00 coupon deducts immediately",
-      "Pay $3.98 out of pocket (+ tax). Your register receipt will print $4.00 in ExtraBucks Rewards",
-      "Net result: Both tubes are 100% FREE + $0.02 Moneymaker for your next shopping trip!"
+      "Open the CVS ExtraCare App and clip the $2.00/2 Colgate digital manufacturer coupon (expires Dec 13, 2026)",
+      "Head to CVS and pick up 2 qualifying Colgate tubes on sale, 2 for $8.00 (Optic White Stain Fighter 3.8-4.2 oz, Optic White Max 6.3 oz, Total 3.3 oz, or 2in1 4.6 oz)",
+      "Scan your ExtraCare card or enter phone number at checkout. The $2.00 coupon deducts immediately",
+      "Pay $6.00 out of pocket (+ tax). Your register receipt will print $5.00 in ExtraBucks Rewards (limit 1)",
+      "Net result: $1.00 total / $0.50 per tube. This is NOT a moneymaker."
     ],
     savingsRecipe: {
-      whatToBuy: "Buy 2 Colgate Optic White Renewal Toothpastes 3 oz",
+      whatToBuy: "Buy 2 Colgate Optic White / Total Toothpastes",
       quantityRequired: 2,
       regularUnitPrice: 4.99,
       regularTotalPrice: 9.98,
-      saleUnitPrice: 3.99,
-      saleTotalPrice: 7.98,
+      saleUnitPrice: 4,
+      saleTotalPrice: 8,
       salePromotionType: "SALE_PRICE",
       coupons: [
         {
-          title: "$4.00/2 Colgate Dental Care Digital Manufacturer Coupon",
+          title: "$2.00/2 Colgate Dental Care Digital Manufacturer Coupon",
           type: "MANUFACTURER",
-          discountAmount: 4,
+          discountAmount: 2,
           clipRequired: true,
           source: "CVS App Send-to-Card",
-          restrictions: "Limit 1 coupon per ExtraCare card"
+          restrictions: "Limit 1 coupon per ExtraCare card; expires Dec 13, 2026"
         }
       ],
-      totalCouponsDiscount: 4,
-      outOfPocketToday: 3.98,
+      totalCouponsDiscount: 2,
+      outOfPocketToday: 6,
       rewardsEarned: [
         {
-          name: "$4.00 ExtraBucks Rewards",
+          name: "$5.00 ExtraBucks Rewards (Buy 2 Get $5)",
           type: "EXTRABUCKS",
-          amount: 4,
+          amount: 5,
           timing: "IMMEDIATE_AT_CHECKOUT",
           rollingAllowed: true,
-          description: "Prints on receipt immediately; roll into your next CVS purchase!"
+          description: "Prints on receipt immediately; roll into your next CVS purchase! Limit 1."
         }
       ],
-      totalRewardsEarned: 4,
+      totalRewardsEarned: 5,
       cashbackRebates: [],
       totalCashbackRebates: 0,
-      effectiveNetCost: -0.02,
-      effectiveNetPerUnit: -0.01,
-      isMoneyMaker: true,
-      moneyMakerAmount: 0.02,
+      effectiveNetCost: 1,
+      effectiveNetPerUnit: 0.5,
+      isMoneyMaker: false,
+      moneyMakerAmount: 0,
       stepByStepInstructions: [
-        { stepNumber: 1, instruction: "Clip the $4.00/2 Colgate coupon in your CVS ExtraCare mobile app" },
-        { stepNumber: 2, instruction: "Add 2 Colgate Optic White toothpastes to your cart ($3.99 sale price each)" },
-        { stepNumber: 3, instruction: "Enter phone number at checkout: pay $3.98 out of pocket" },
-        { stepNumber: 4, instruction: "Receive $4.00 ExtraBucks Rewards printed on your receipt" }
+        { stepNumber: 1, instruction: "Clip the $2.00/2 Colgate coupon in your CVS ExtraCare mobile app" },
+        { stepNumber: 2, instruction: "Add 2 qualifying Colgate toothpastes to your cart (2 for $8.00)" },
+        { stepNumber: 3, instruction: "Enter phone number at checkout: pay $6.00 out of pocket" },
+        { stepNumber: 4, instruction: "Receive $5.00 ExtraBucks Rewards printed on your receipt (limit 1) \u2014 net $1.00 total" }
       ]
     },
     verification: {
       status: "VERIFIED_ACTIVE",
-      lastChecked: (/* @__PURE__ */ new Date()).toISOString(),
-      lastSuccessful: (/* @__PURE__ */ new Date()).toISOString(),
+      lastChecked: "2026-11-29T00:00:00Z",
+      lastSuccessful: "2026-11-29T00:00:00Z",
       method: "official_api_feed",
-      source: "The Krazy Coupon Lady / CVS ExtraCare Weekly Circular",
+      source: "Southern Savers / Hip2Save \u2014 CVS ad Nov 29\u2013Dec 5, 2026",
       confidenceScore: 99,
       userConfirmations: 248,
       userFailureReports: 0
     },
     expiration: {
-      label: "Active through Saturday",
+      expirationDate: "2026-12-05T23:59:59Z",
+      label: "Ends Dec 5, 2026",
       isExpiringSoon: false,
       isExpired: false,
       expirationSource: "retailer_terms",
@@ -4032,17 +5358,17 @@ var krazyCouponLadyDeals = [
       expirationConfidence: 96
     }
   },
-  // 8. Walmart Rollback + Ibotta: Air Wick Scented Oil Warmer
+  // 8. Walmart Rollback: Air Wick Scented Oil Warmer — price checked Nov 29, 2026; no verified coupon/Ibotta stack
   {
     id: "kcl-walmart-airwick-moneymaker",
     title: "Air Wick Advanced Scented Oil Warmer Unit at Walmart",
-    description: "Walmart rollback price $3.98. Clip $2.00/1 Walmart manufacturer digital coupon in Walmart app, submit receipt to Ibotta for $2.50 cash back = $0.52 MONEYMAKER!",
+    description: "Walmart rollback price $7.48 for the 2-count Advanced warmer (checked Nov 29, 2026). The $2.00 coupon and $2.50 Ibotta rebate previously listed here are NOT verified current, so no moneymaker is claimed. Out of pocket: $7.48.",
     storeId: "store-walmart",
     storeName: "Walmart",
     storeLogo: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80",
     storeDomain: "walmart.com",
-    dealType: "coupon_stack",
-    discountDisplay: "FREE + $0.52 MONEYMAKER",
+    dealType: "sale",
+    discountDisplay: "$7.48 at Walmart",
     category: "Household & Cleaning",
     subcategory: "Air Fresheners",
     targetUrl: "https://www.walmart.com",
@@ -4052,88 +5378,68 @@ var krazyCouponLadyDeals = [
     geoAvailabilityText: "Walmart stores nationwide & Walmart Pickup",
     country: "US",
     currency: "USD",
-    freeClassification: "$0_FREE",
-    originalPrice: 4.48,
-    currentPrice: 3.98,
-    outOfPocketPrice: 1.98,
-    estimatedFinalPrice: 0,
-    estimatedSavingsDollar: 4.5,
-    estimatedSavingsPercent: 100,
-    isMoneyMaker: true,
-    moneyMakerAmount: 0.52,
-    dealScore: 99,
-    dealScoreLabel: "Outstanding Deal",
+    freeClassification: "NOT_FREE",
+    originalPrice: 7.48,
+    currentPrice: 7.48,
+    outOfPocketPrice: 7.48,
+    estimatedFinalPrice: 7.48,
+    estimatedSavingsDollar: 0,
+    estimatedSavingsPercent: 0,
+    isMoneyMaker: false,
+    moneyMakerAmount: 0,
+    dealScore: 70,
+    dealScoreLabel: "Price Checked",
     dataConfidence: 99,
-    productName: "Air Wick Advanced Scented Oil Plug In Warmer",
+    productName: "Air Wick Advanced Scented Oil Plug In Warmer (2-Count)",
     productImage: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=500&q=80",
-    tags: ["Moneymaker", "The Krazy Coupon Lady", "Walmart Rollback", "Ibotta", "Air Care"],
-    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
+    tags: ["Walmart Rollback", "Air Care"],
+    createdAt: "2026-11-29T00:00:00Z",
     popularityCount: 1330,
     howToGetSteps: [
-      "In the Walmart App, clip the $2.00/1 Air Wick digital manufacturer coupon",
-      "In the Ibotta app, activate the $2.50 cash back offer for Air Wick Scented Oil Warmer",
-      "Buy 1 Air Wick Warmer on rollback at Walmart for $3.98",
-      "Scan Walmart Pay or paper receipt barcode to apply the $2.00 digital coupon. Pay $1.98 out of pocket",
-      "Submit receipt to Ibotta for $2.50 cash back",
-      "Final cost: Completely FREE plus a $0.52 Moneymaker!"
+      "Check the shelf price at Walmart \u2014 the 2-count Advanced warmer is listed at $7.48 as of Nov 29, 2026",
+      "No verified coupon or Ibotta offer is attached to this listing. Do not assume the old $2.00 coupon or $2.50 Ibotta rebate is still live",
+      "Pay $7.48 out of pocket"
     ],
     savingsRecipe: {
-      whatToBuy: "1 Air Wick Advanced Scented Oil Warmer Unit",
+      whatToBuy: "1 Air Wick Advanced Scented Oil Warmer Unit (2-Count)",
       quantityRequired: 1,
-      regularUnitPrice: 4.48,
-      regularTotalPrice: 4.48,
-      saleUnitPrice: 3.98,
-      saleTotalPrice: 3.98,
+      regularUnitPrice: 7.48,
+      regularTotalPrice: 7.48,
+      saleUnitPrice: 7.48,
+      saleTotalPrice: 7.48,
       salePromotionType: "SALE_PRICE",
-      coupons: [
-        {
-          title: "$2.00/1 Air Wick Warmer Manufacturer Coupon",
-          type: "MANUFACTURER",
-          discountAmount: 2,
-          clipRequired: true,
-          source: "Walmart App Manufacturer Offers"
-        }
-      ],
-      totalCouponsDiscount: 2,
-      outOfPocketToday: 1.98,
+      coupons: [],
+      totalCouponsDiscount: 0,
+      outOfPocketToday: 7.48,
       rewardsEarned: [],
       totalRewardsEarned: 0,
-      cashbackRebates: [
-        {
-          provider: "Ibotta",
-          amount: 2.5,
-          type: "REBATE",
-          submissionRequirement: "Scan Walmart receipt in Ibotta app within 7 days",
-          verificationStatus: "CONFIRMED"
-        }
-      ],
-      totalCashbackRebates: 2.5,
-      effectiveNetCost: -0.52,
-      effectiveNetPerUnit: -0.52,
-      isMoneyMaker: true,
-      moneyMakerAmount: 0.52,
+      cashbackRebates: [],
+      totalCashbackRebates: 0,
+      effectiveNetCost: 7.48,
+      effectiveNetPerUnit: 7.48,
+      isMoneyMaker: false,
+      moneyMakerAmount: 0,
       stepByStepInstructions: [
-        { stepNumber: 1, instruction: "Clip $2.00 coupon in Walmart app and activate $2.50 in Ibotta" },
-        { stepNumber: 2, instruction: "Buy Air Wick Warmer on rollback for $3.98" },
-        { stepNumber: 3, instruction: "Pay $1.98 at register, receive $2.50 from Ibotta = FREE + $0.52 Moneymaker" }
+        { stepNumber: 1, instruction: "Check the shelf price ($7.48 for the 2-count as of Nov 29, 2026)" },
+        { stepNumber: 2, instruction: "Pay $7.48 at the register \u2014 no verified stack attached" }
       ]
     },
     verification: {
       status: "VERIFIED_ACTIVE",
-      lastChecked: (/* @__PURE__ */ new Date()).toISOString(),
-      lastSuccessful: (/* @__PURE__ */ new Date()).toISOString(),
+      lastChecked: "2026-11-29T00:00:00Z",
+      lastSuccessful: "2026-11-29T00:00:00Z",
       method: "official_api_feed",
-      source: "The Krazy Coupon Lady / Walmart & Ibotta Stack",
+      source: "Walmart product listing, checked 2026-11-29",
       confidenceScore: 99,
       userConfirmations: 265,
       userFailureReports: 0
     },
     expiration: {
-      label: "Verified active today",
+      label: "Rollback price \u2014 no published end date; verify shelf price",
       isExpiringSoon: false,
       isExpired: false,
       expirationSource: "retailer_terms",
-      expirationConfidence: 97
+      expirationConfidence: 50
     }
   },
   // 9. Amazon Koupons.ai 60% Off Promo Code
@@ -4902,85 +6208,6 @@ var initialDeals = [
     tags: ["iphone", "apple", "smartphone", "free phone", "carrier promotion"],
     isFeatured: false
   },
-  // 6. TRUE 100% $0 FREE OFFER: US National Parks Free Entrance Day
-  {
-    id: "deal-free-national-park",
-    title: "Free Entrance to All 400+ US National Parks (Fee-Free Day)",
-    description: "100% $0 Free admission to all National Park Service sites nationwide (Yosemite, Grand Canyon, Yellowstone, Zion). No purchase, card, or reservation fee needed.",
-    storeId: "store-rei",
-    storeName: "National Park Service",
-    storeLogo: "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=120&h=120&q=80",
-    storeDomain: "nps.gov",
-    dealType: "free_offer",
-    discountDisplay: "100% $0 FREE",
-    category: "Outdoors & Sports",
-    subcategory: "Recreation",
-    targetUrl: "https://www.nps.gov/planyourvisit/fee-free-parks.htm",
-    directMerchantUrl: "https://www.nps.gov/planyourvisit/fee-free-parks.htm",
-    isAffiliateLink: false,
-    channel: "IN_STORE",
-    geoAvailabilityText: "Available nationwide at all 400+ US National Park Service physical gates",
-    country: "US",
-    currency: "USD",
-    freeClassification: "$0_FREE",
-    whyNotFree: {
-      isActuallyFree: true,
-      classification: "$0_FREE",
-      headline: "VERIFIED 100% $0 FREE \u2014 Zero Spend, Card or Subscription Required",
-      requirements: [
-        "Physical arrival at any National Park gate during official operating hours",
-        "No vehicle entry fee or per-person entrance fee collected",
-        "No credit card, reservation, or account signup needed"
-      ],
-      minimumCommitmentDollar: 0,
-      creditCardRequired: false,
-      autoRenews: false,
-      explanation: "Official federal fee-free holiday. Vehicle and pedestrian entrance fees (normally $20\u2013$35 per vehicle) are completely waived for all visitors."
-    },
-    originalPrice: 35,
-    currentPrice: 0,
-    estimatedFinalPrice: 0,
-    estimatedSavingsDollar: 35,
-    estimatedSavingsPercent: 100,
-    dealScore: 99,
-    dealScoreLabel: "Outstanding Deal",
-    dataConfidence: 100,
-    scoreFactors: {
-      discountDepth: 100,
-      reliability: 100,
-      priceHistoryAdvantage: 100,
-      stackPotential: 90,
-      communityTrust: 100
-    },
-    verification: {
-      status: "VERIFIED_ACTIVE",
-      lastChecked: "2026-08-30T18:00:00Z",
-      lastSuccessful: "2026-08-30T18:00:00Z",
-      method: "official_api_feed",
-      source: "Official US Government Portal (nps.gov)",
-      confidenceScore: 100,
-      userConfirmations: 412,
-      userFailureReports: 0,
-      lastUserConfirmedAgo: "5 minutes ago",
-      verificationAgeHours: 0.1,
-      isOutdatedVerification: false
-    },
-    expiration: {
-      expirationDate: "2026-09-01T23:59:59Z",
-      expirationSource: "retailer_terms",
-      expirationConfidence: 100,
-      label: "Expires in 2 days",
-      isExpiringSoon: true,
-      isExpired: false,
-      daysRemaining: 2
-    },
-    sourcePriority: 1,
-    sourceName: "Official Government Portal (nps.gov)",
-    createdAt: "2026-08-30T06:00:00Z",
-    popularityCount: 890,
-    tags: ["free", "parks", "outdoors", "travel", "$0 free", "nps"],
-    isFeatured: true
-  },
   // 7. SEPHORA FREE DELUXE SAMPLE BUNDLE (FREE WITH PURCHASE)
   {
     id: "deal-sephora-free-samples",
@@ -5302,69 +6529,12 @@ var initialDeals = [
   }
 ];
 var initialPriceDropAlerts = [
-  {
-    id: "alert-tv-drop-1",
-    dealId: "deal-55-inch-tv-drop",
-    productName: "Hisense 55-inch 4K ULED Google Smart TV",
-    storeName: "Best Buy",
-    storeLogo: "https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80",
-    imageUrl: "https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&h=300&q=80",
-    previousPrice: 399,
-    newPrice: 349,
-    couponCode: "TV50SAVE",
-    couponSavings: 50,
-    cashbackAmount: 0,
-    freeShipping: true,
-    effectivePrice: 299,
-    totalSaved: 100,
-    lowestIn12Months: true,
-    lowestPrice12Months: 299,
-    headline: "HUGE PRICE DROP + $50 COUPON COMBINATION",
-    description: "Your watched 55-inch TV is now $299 after combining the store markdown ($349) with newly discovered coupon TV50SAVE. Lowest recorded price in the last 12 months!",
-    timestamp: "2026-08-30T18:45:00Z"
-  },
-  {
-    id: "alert-headphones-drop-2",
-    dealId: "deal-wireless-headphones-best-deal",
-    productName: "Sony WH-1000XM5 Wireless Noise-Canceling Headphones",
-    storeName: "Best Buy",
-    storeLogo: "https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80",
-    imageUrl: "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&h=300&q=80",
-    previousPrice: 199,
-    newPrice: 179,
-    couponCode: "SONIC20",
-    couponSavings: 20,
-    cashbackAmount: 8,
-    freeShipping: true,
-    effectivePrice: 151,
-    totalSaved: 48,
-    lowestIn12Months: true,
-    lowestPrice12Months: 151,
-    headline: "BEST DEAL DETECTED: $151 EFFECTIVE FINAL PRICE",
-    description: "Sony WH-1000XM5 hit an all-time low of $151 after stacking code SONIC20 (-$20) and 4.5% cashback (-$8). Lowest price in 12 months.",
-    timestamp: "2026-08-30T18:52:00Z"
-  },
-  {
-    id: "alert-macbook-drop-3",
-    dealId: "deal-macbook-air-m3",
-    productName: "Apple MacBook Air 13-inch M3 (16GB RAM)",
-    storeName: "Best Buy",
-    storeLogo: "https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80",
-    imageUrl: "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=400&h=300&q=80",
-    previousPrice: 1099,
-    newPrice: 899,
-    couponCode: "MAC100",
-    couponSavings: 100,
-    cashbackAmount: 0,
-    freeShipping: true,
-    effectivePrice: 799,
-    totalSaved: 300,
-    lowestIn12Months: true,
-    lowestPrice12Months: 799,
-    headline: "ALL-TIME LOW: $300 SAVINGS ON MACBOOK AIR M3",
-    description: "Apple MacBook Air M3 dropped from $1,099 to $899 sale price plus $100 off coupon MAC100. Net price $799.",
-    timestamp: "2026-08-30T18:50:00Z"
-  }
+  // Intentionally empty. Three stale seed alerts lived here (a TV, Sony
+  // headphones and a MacBook Air, all timestamped 2026-08-30 with unverified
+  // coupon codes). They loaded into db.priceDropAlerts on every server start,
+  // so the bell badge showed "3" forever on every device, and the drawer had
+  // no way to dismiss them. Real alerts are created by the alerting flow;
+  // until one exists, the badge must read 0 — never a hardcoded seed.
 ];
 var initialSavingsTracker = {
   estimatedSavingsTotal: 820.4,
@@ -5504,10 +6674,8 @@ var initialUserLists = [
     id: "list-freebies",
     name: "Freebies & Weekend Outings",
     description: "Zero-dollar free admissions and sample packs.",
-    dealIds: ["deal-free-national-park", "deal-sephora-free-samples"],
-    notes: {
-      "deal-free-national-park": "Yosemite entrance fee waived this weekend!"
-    },
+    dealIds: ["deal-sephora-free-samples"],
+    notes: {},
     createdAt: "2026-08-22T14:00:00Z",
     updatedAt: "2026-08-30T18:00:00Z"
   }
@@ -5627,7 +6795,7 @@ var InMemoryDatabase = class {
     this.priceDropAlerts = [...initialPriceDropAlerts];
     this.savingsTracker = { ...initialSavingsTracker };
     this.privacySettings = { ...initialPrivacySettings };
-    this.savedDealIds = /* @__PURE__ */ new Set(["deal-wireless-headphones-best-deal", "deal-free-national-park", "deal-cvs-extrabucks-colgate", "deal-kroger-fresh-chicken-weekly"]);
+    this.savedDealIds = /* @__PURE__ */ new Set(["deal-wireless-headphones-best-deal", "deal-kroger-fresh-chicken-weekly"]);
     this.followedStoreIds = /* @__PURE__ */ new Set(["store-cvs", "store-kroger", "store-walmart", "store-homedepot", "store-aldi"]);
     this.searchHistory = ["CVS", "Kroger chicken", "Walmart Rollback", "Home Depot tools", "Dollar General $5 off $25"];
     this.locations = [...sampleStoreLocations];
@@ -6355,6 +7523,178 @@ async function fetchGamerpowerGiveaways() {
   return result;
 }
 
+// server/collectors/flippCollector.ts
+var USER_AGENT2 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+var FLIPP_BASE = "https://backflipp.wishabi.com";
+var LOCALE = "en-us";
+var POSTAL_CODE = "50021";
+var REQUEST_TIMEOUT_MS = 15e3;
+var MAX_ITEMS_PER_MERCHANT = 120;
+var CACHE_TTL_MS = 6 * 60 * 60 * 1e3;
+var cachedResult = null;
+var cachedAt = 0;
+var TARGET_MERCHANTS = [
+  {
+    merchant: "CVS Pharmacy",
+    id: "store-cvs",
+    name: "CVS Pharmacy",
+    domain: "cvs.com",
+    logo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    merchant: "Walgreens",
+    id: "store-walgreens",
+    name: "Walgreens",
+    domain: "walgreens.com",
+    logo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    merchant: "Dollar General",
+    id: "store-dollargeneral",
+    name: "Dollar General",
+    domain: "dollargeneral.com",
+    logo: "https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    merchant: "Walmart",
+    id: "store-walmart",
+    name: "Walmart",
+    domain: "walmart.com",
+    logo: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    merchant: "Target",
+    id: "store-target",
+    name: "Target",
+    domain: "target.com",
+    logo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80"
+  }
+];
+async function fetchJson(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent": USER_AGENT2,
+        Accept: "application/json"
+      },
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} from ${url}`);
+    }
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function fmtDate(iso) {
+  if (!iso) return "";
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return "";
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`;
+}
+async function fetchFlippWeeklyAds() {
+  const result = {
+    collectorName: "Flipp Weekly Ads",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  if (cachedResult && Date.now() - cachedAt < CACHE_TTL_MS) {
+    console.log("[FlippCollector] Serving cached weekly-ad results");
+    return cachedResult;
+  }
+  const now = Date.now();
+  try {
+    const listData = await fetchJson(
+      `${FLIPP_BASE}/flipp/flyers?locale=${LOCALE}&postal_code=${POSTAL_CODE}`
+    );
+    const flyers = Array.isArray(listData?.flyers) ? listData.flyers : [];
+    if (flyers.length === 0) {
+      result.error = "Flipp returned no flyers for this ZIP";
+      return result;
+    }
+    const chosen = [];
+    for (const target of TARGET_MERCHANTS) {
+      const matches = flyers.filter(
+        (f) => f.merchant && f.merchant.toLowerCase() === target.merchant.toLowerCase() && f.valid_to && new Date(f.valid_to).getTime() >= now
+      );
+      if (matches.length === 0) {
+        console.warn(`[FlippCollector] No current flyer for ${target.name}`);
+        continue;
+      }
+      matches.sort((a, b) => new Date(a.valid_to).getTime() - new Date(b.valid_to).getTime());
+      chosen.push({ merchant: target, flyer: matches[0] });
+    }
+    const details = await Promise.allSettled(
+      chosen.map(async ({ merchant, flyer }) => {
+        const data = await fetchJson(
+          `${FLIPP_BASE}/flipp/flyers/${flyer.id}?locale=${LOCALE}&postal_code=${POSTAL_CODE}`
+        );
+        return { merchant, flyer, items: Array.isArray(data?.items) ? data.items : [] };
+      })
+    );
+    for (const settled of details) {
+      if (settled.status === "rejected") {
+        console.warn("[FlippCollector] Flyer detail failed:", settled.reason?.message || settled.reason);
+        result.error = settled.reason?.message || "Flipp flyer detail failed";
+        continue;
+      }
+      const { merchant, flyer, items } = settled.value;
+      const flyerUrl = `${FLIPP_BASE}/flipp/flyers/${flyer.id}?locale=${LOCALE}&postal_code=${POSTAL_CODE}`;
+      const validFrom = fmtDate(flyer.valid_from);
+      const validTo = fmtDate(flyer.valid_to);
+      let added = 0;
+      for (const item of items) {
+        if (added >= MAX_ITEMS_PER_MERCHANT) break;
+        const price = item.price ? parseFloat(item.price) : NaN;
+        if (!item.name || !isFinite(price) || price <= 0) continue;
+        const name = item.name.trim();
+        const expirationDate = item.valid_to || flyer.valid_to;
+        const itemUrl = `${flyerUrl}#item-${item.id}`;
+        const discountText = item.discount ? ` ${item.discount}` : "";
+        const deal = {
+          title: `${name} \u2014 ${merchant.name} Weekly Ad`,
+          description: `Weekly-ad sale price at ${merchant.name} (${validFrom} \u2013 ${validTo}). Coupon / ExtraBucks / rewards stack NOT verified \u2014 check the store app and the weekly ad before you go.`,
+          storeName: merchant.name,
+          storeId: merchant.id,
+          storeDomain: merchant.domain,
+          storeLogo: merchant.logo,
+          currentPrice: Number(price.toFixed(2)),
+          // No originalPrice: Flipp flyer items carry no MSRP. Never fabricate one.
+          discountDisplay: `$${price.toFixed(2)}${discountText}`,
+          dealType: "sale",
+          category: "Weekly Ad",
+          targetUrl: itemUrl,
+          productImage: item.cutout_image_url || merchant.logo,
+          freeClassification: "NOT_FREE",
+          source: "Flipp Weekly Ads",
+          sourceUrl: itemUrl,
+          dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+          expirationDate,
+          isExpired: expirationDate ? new Date(expirationDate).getTime() < now : false,
+          // The SALE PRICE is the retailer's own published ad price, syndicated by
+          // Flipp — that much is source-verified. The stack is explicitly not.
+          verificationStatus: "SOURCE_VERIFIED",
+          tags: [merchant.name, "Weekly Ad", "Flipp", "Stack Unverified"]
+        };
+        result.deals.push(deal);
+        added++;
+      }
+      console.log(`[FlippCollector] ${merchant.name}: ${added} priced items from flyer ${flyer.id} (${validFrom} \u2013 ${validTo})`);
+    }
+  } catch (err) {
+    console.warn("[FlippCollector] Error fetching Flipp weekly ads:", err?.message || err);
+    result.error = err?.message || String(err);
+  }
+  cachedResult = result;
+  cachedAt = Date.now();
+  return result;
+}
+
 // server/collectors/feedManager.ts
 var FeedManager = class {
   constructor() {
@@ -6425,7 +7765,8 @@ var FeedManager = class {
       const results = await Promise.all([
         fetchSlickdealsRss(),
         fetchCheapsharkDeals(),
-        fetchGamerpowerGiveaways()
+        fetchGamerpowerGiveaways(),
+        fetchFlippWeeklyAds()
       ]);
       for (const res of results) {
         sourceStats.push({
@@ -6650,6 +7991,16 @@ var FeedManager = class {
 var feedManager = new FeedManager();
 
 // server/api/deals.ts
+function isExpiredDeal(d) {
+  const exp = d?.expiration;
+  if (!exp) return false;
+  if (exp.isExpired === true) return true;
+  if (typeof exp.expirationDate === "string" && exp.expirationDate) {
+    const end = new Date(exp.expirationDate).getTime();
+    if (!Number.isNaN(end) && end < Date.now()) return true;
+  }
+  return false;
+}
 async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Origin", "*");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
@@ -6674,7 +8025,7 @@ async function handler(req, res) {
     const singleId = getParam("id") || (!parsedUrl.pathname.endsWith("/deals") && !parsedUrl.pathname.endsWith("/deals/") ? parsedUrl.pathname.replace(/^\/api\/deals\/?/, "").trim() : void 0);
     if (singleId) {
       const deal = db.deals.find((d) => d.id === singleId);
-      if (!deal) {
+      if (!deal || isExpiredDeal(deal)) {
         if (typeof res.status === "function" && typeof res.json === "function") {
           return res.status(404).json({ error: "Deal not found" });
         }
@@ -6701,7 +8052,7 @@ async function handler(req, res) {
     const featuredOnly = getParam("featuredOnly") === "true";
     const channel = getParam("channel");
     const localOnly = getParam("localOnly") === "true";
-    let results = [...db.deals];
+    let results = [...db.deals].filter((d) => !isExpiredDeal(d));
     if (storeId) {
       results = results.filter((d) => d.storeId === storeId);
     }

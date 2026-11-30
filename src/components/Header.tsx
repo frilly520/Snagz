@@ -89,7 +89,7 @@ export const Header: React.FC<HeaderProps> = ({
   expiringOnly,
   onToggleExpiringOnly,
   onOpenAlertsDrawer,
-  alertsCount = 3,
+  alertsCount = 0,
   onOpenSavingsTracker,
   onOpenPrivacySettings,
   channelFilter,

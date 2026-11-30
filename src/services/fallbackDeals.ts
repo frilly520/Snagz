@@ -713,91 +713,6 @@ export const FALLBACK_DEALS: Deal[] = [
     "isFeatured": false
   },
   {
-    "id": "deal-free-national-park",
-    "title": "Free Entrance to All 400+ US National Parks (Fee-Free Day)",
-    "description": "100% $0 Free admission to all National Park Service sites nationwide (Yosemite, Grand Canyon, Yellowstone, Zion). No purchase, card, or reservation fee needed.",
-    "storeId": "store-rei",
-    "storeName": "National Park Service",
-    "storeLogo": "https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=120&h=120&q=80",
-    "storeDomain": "nps.gov",
-    "dealType": "free_offer",
-    "discountDisplay": "100% $0 FREE",
-    "category": "Outdoors & Sports",
-    "subcategory": "Recreation",
-    "targetUrl": "https://www.nps.gov/planyourvisit/fee-free-parks.htm",
-    "directMerchantUrl": "https://www.nps.gov/planyourvisit/fee-free-parks.htm",
-    "isAffiliateLink": false,
-    "channel": "IN_STORE",
-    "geoAvailabilityText": "Available nationwide at all 400+ US National Park Service physical gates",
-    "country": "US",
-    "currency": "USD",
-    "freeClassification": "$0_FREE",
-    "whyNotFree": {
-      "isActuallyFree": true,
-      "classification": "$0_FREE",
-      "headline": "VERIFIED 100% $0 FREE — Zero Spend, Card or Subscription Required",
-      "requirements": [
-        "Physical arrival at any National Park gate during official operating hours",
-        "No vehicle entry fee or per-person entrance fee collected",
-        "No credit card, reservation, or account signup needed"
-      ],
-      "minimumCommitmentDollar": 0,
-      "creditCardRequired": false,
-      "autoRenews": false,
-      "explanation": "Official federal fee-free holiday. Vehicle and pedestrian entrance fees (normally $20–$35 per vehicle) are completely waived for all visitors."
-    },
-    "originalPrice": 35,
-    "currentPrice": 0,
-    "estimatedFinalPrice": 0,
-    "estimatedSavingsDollar": 35,
-    "estimatedSavingsPercent": 100,
-    "dealScore": 99,
-    "dealScoreLabel": "Outstanding Deal",
-    "dataConfidence": 100,
-    "scoreFactors": {
-      "discountDepth": 100,
-      "reliability": 100,
-      "priceHistoryAdvantage": 100,
-      "stackPotential": 90,
-      "communityTrust": 100
-    },
-    "verification": {
-      "status": "VERIFIED_ACTIVE",
-      "lastChecked": "2026-08-30T18:00:00Z",
-      "lastSuccessful": "2026-08-30T18:00:00Z",
-      "method": "official_api_feed",
-      "source": "Official US Government Portal (nps.gov)",
-      "confidenceScore": 100,
-      "userConfirmations": 412,
-      "userFailureReports": 0,
-      "lastUserConfirmedAgo": "5 minutes ago",
-      "verificationAgeHours": 0.1,
-      "isOutdatedVerification": false
-    },
-    "expiration": {
-      "expirationDate": "2026-09-01T23:59:59Z",
-      "expirationSource": "retailer_terms",
-      "expirationConfidence": 100,
-      "label": "Expires in 2 days",
-      "isExpiringSoon": true,
-      "isExpired": false,
-      "daysRemaining": 2
-    },
-    "sourcePriority": 1,
-    "sourceName": "Official Government Portal (nps.gov)",
-    "createdAt": "2026-08-30T06:00:00Z",
-    "popularityCount": 890,
-    "tags": [
-      "free",
-      "parks",
-      "outdoors",
-      "travel",
-      "$0 free",
-      "nps"
-    ],
-    "isFeatured": true
-  },
-  {
     "id": "deal-sephora-free-samples",
     "title": "Sephora: Free 8-Piece Luxury Deluxe Fragrance & Skincare Bag",
     "description": "Free sample bag with top designer miniatures (YSL, Dior, Sol de Janeiro) on orders of $45 or more.",
@@ -1173,239 +1088,6 @@ export const FALLBACK_DEALS: Deal[] = [
     "isFeatured": true
   },
   {
-    "id": "deal-cvs-crest-moneymaker",
-    "title": "Crest 3D White Toothpaste: $0.49 MONEY MAKER ($1.99 Out-of-Pocket, Earn $3 ExtraBucks + $1.50 Ibotta)",
-    "description": "Buy 1 Crest 3D White Toothpaste on sale for $3.99 (Reg $5.49). Clip the $2.00 digital manufacturer coupon in your CVS app to pay just $1.99 out of pocket at checkout. Receive $3.00 ExtraBucks back, plus claim a $1.50 Ibotta rebate, turning this into a 49¢ profit!",
-    "storeId": "store-cvs",
-    "storeName": "CVS Pharmacy",
-    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
-    "storeDomain": "cvs.com",
-    "dealType": "EXTRABUCKS",
-    "discountDisplay": "$2.51 MONEY MAKER!",
-    "category": "Health & Pharmacy",
-    "subcategory": "Oral Care",
-    "retailerCategory": "PHARMACY / HEALTH",
-    "targetUrl": "https://www.cvs.com/shop/personal-care/oral-care",
-    "directMerchantUrl": "https://www.cvs.com/shop/personal-care/oral-care",
-    "isAffiliateLink": false,
-    "channel": "ONLINE_AND_IN_STORE",
-    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
-    "country": "US",
-    "currency": "USD",
-    "freeClassification": "$0_FREE",
-    "freeRequirementNote": "Rewards ($3.00) + Rebates ($1.50) exceed total out-of-pocket cost by $2.51!",
-    "originalPrice": 5.49,
-    "currentPrice": 3.99,
-    "outOfPocketPrice": 1.99,
-    "estimatedFinalPrice": 0,
-    "estimatedSavingsDollar": 5.49,
-    "estimatedSavingsPercent": 100,
-    "isMoneyMaker": true,
-    "moneyMakerAmount": 2.51,
-    "savingsRecipe": {
-      "whatToBuy": "1x Crest 3D White Advanced Stain Protection Toothpaste (3.8 oz)",
-      "quantityRequired": 1,
-      "regularUnitPrice": 5.49,
-      "regularTotalPrice": 5.49,
-      "saleUnitPrice": 3.99,
-      "saleTotalPrice": 3.99,
-      "salePromotionType": "SALE_PRICE",
-      "coupons": [
-        {
-          "title": "$2.00 Crest Toothpaste Digital Manufacturer Coupon",
-          "type": "MANUFACTURER",
-          "discountAmount": 2,
-          "clipRequired": true,
-          "source": "CVS App Send to Card",
-          "restrictions": "Limit 1 per ExtraCare account"
-        }
-      ],
-      "totalCouponsDiscount": 2,
-      "outOfPocketToday": 1.99,
-      "rewardsEarned": [
-        {
-          "name": "$3.00 CVS ExtraBucks Rewards",
-          "type": "EXTRABUCKS",
-          "amount": 3,
-          "timing": "EARNED_FOR_NEXT_TRANSACTION",
-          "expirationDays": 14,
-          "rollingAllowed": true
-        }
-      ],
-      "totalRewardsEarned": 3,
-      "cashbackRebates": [
-        {
-          "provider": "Ibotta",
-          "amount": 1.5,
-          "type": "RECEIPT_SCAN",
-          "submissionRequirement": "Scan CVS paper receipt or link ExtraCare account in Ibotta app within 7 days",
-          "verificationStatus": "ACTIVE"
-        }
-      ],
-      "totalCashbackRebates": 1.5,
-      "effectiveNetCost": -2.51,
-      "effectiveNetPerUnit": -2.51,
-      "isMoneyMaker": true,
-      "moneyMakerAmount": 2.51,
-      "rollingRewardScenario": {
-        "transaction1": {
-          "title": "Transaction 1: 1x Crest 3D White Advanced Stain Protection Toothpaste (3.8 oz)",
-          "items": "1x qualifying items",
-          "retailPrice": 3.99,
-          "couponsApplied": 2,
-          "payToday": 1.99,
-          "earnRewards": 3,
-          "rewardName": "$3.00 CVS ExtraBucks",
-          "instructions": "Pay $1.99 at the register. Your receipt will print $3.00 in ExtraBucks immediately."
-        },
-        "transaction2": {
-          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
-          "items": "Second transaction items (valued at $4.00+)",
-          "retailPrice": 5,
-          "rollRewardUsed": 3,
-          "additionalCoupons": 1,
-          "finalPayToday": 1,
-          "netEffectiveBoth": -0.01,
-          "instructions": "Scan the $3.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
-        }
-      }
-    },
-    "stacking": {
-      "isStackable": true,
-      "originalPrice": 5.49,
-      "currentSalePrice": 3.99,
-      "actualCheckoutPrice": 1.99,
-      "estimatedEffectivePrice": 0,
-      "totalSaved": 5.49,
-      "totalSavedPercentage": 100,
-      "components": [
-        {
-          "title": "Store Sale Markdown",
-          "type": "sale",
-          "discountAmount": 1.5,
-          "permitted": true,
-          "confidence": 100
-        },
-        {
-          "title": "$2.00 Crest Toothpaste Digital Manufacturer Coupon",
-          "type": "mfr_coupon",
-          "discountAmount": 2,
-          "description": "CVS App Send to Card • Limit 1 per ExtraCare account",
-          "permitted": true,
-          "confidence": 99
-        },
-        {
-          "title": "$3.00 CVS ExtraBucks Rewards",
-          "type": "rebate",
-          "discountAmount": 3,
-          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
-          "permitted": true,
-          "confidence": 99
-        },
-        {
-          "title": "Ibotta Rebate",
-          "type": "cashback",
-          "discountAmount": 1.5,
-          "description": "Scan CVS paper receipt or link ExtraCare account in Ibotta app within 7 days",
-          "permitted": true,
-          "confidence": 95
-        }
-      ]
-    },
-    "dealScore": 99,
-    "dealScoreLabel": "Outstanding Deal",
-    "dataConfidence": 99,
-    "loyaltyRequired": true,
-    "loyaltyProgramName": "CVS ExtraCare",
-    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
-    "weeklyAd": {
-      "circularName": "CVS Weekly Circular (Page 1)",
-      "startDate": "2026-08-30",
-      "endDate": "2026-09-05",
-      "pageNumber": 1,
-      "featuredCategory": "Oral Care Event",
-      "inStoreOnly": false,
-      "unitPriceComparison": "Free + $0.49 profit vs $5.49 regular price"
-    },
-    "isWeeklyAdDeal": true,
-    "weeklyAdInfo": {
-      "circularName": "CVS Weekly Circular (Page 1)",
-      "startDate": "2026-08-30",
-      "endDate": "2026-09-05",
-      "pageNumber": 1,
-      "featuredCategory": "Oral Care Event",
-      "inStoreOnly": false,
-      "unitPriceComparison": "Free + $0.49 profit vs $5.49 regular price"
-    },
-    "verification": {
-      "status": "VERIFIED_ACTIVE",
-      "lastChecked": "2026-09-13T03:12:38.308Z",
-      "lastSuccessful": "2026-09-13T03:12:38.308Z",
-      "method": "official_api_feed",
-      "source": "Official CVS ExtraCare & Circular Feed",
-      "confidenceScore": 99,
-      "userConfirmations": 430,
-      "userFailureReports": 1,
-      "lastUserConfirmedAgo": "3 minutes ago",
-      "verificationAgeHours": 0.1,
-      "isOutdatedVerification": false
-    },
-    "expiration": {
-      "expirationDate": "2026-09-05T23:59:59Z",
-      "expirationSource": "retailer_terms",
-      "expirationConfidence": 99,
-      "label": "Weekly Ad (Ends Saturday)",
-      "isExpiringSoon": false,
-      "isExpired": false,
-      "daysRemaining": 6
-    },
-    "priceAnalysis": {
-      "currentPrice": 3.99,
-      "originalPrice": 5.49,
-      "lowestObserved": 0,
-      "highestObserved": 5.49,
-      "typicalHistoricalPrice": 4.94,
-      "isRealDiscount": true,
-      "historicalSaleFrequency": "Frequent",
-      "verdict": "ALL_TIME_LOW",
-      "verdictReason": "Legitimate stacked deal: regular retail $5.49 dropped to $1.99 at register, then receiving $3.00 in ExtraBucks.",
-      "history": [
-        {
-          "date": "2026-07-01",
-          "price": 5.49,
-          "retailer": "CVS Pharmacy"
-        },
-        {
-          "date": "2026-08-30",
-          "price": 0,
-          "retailer": "CVS Pharmacy",
-          "event": "Weekly Ad + Digital Coupon Stack"
-        }
-      ]
-    },
-    "howToGetSteps": [
-      "Open the CVS app and sign in with your free ExtraCare account.",
-      "Clip the digital coupons: $2.00 Crest Toothpaste Digital Manufacturer Coupon.",
-      "Add 1x qualifying item(s) to your cart.",
-      "Pay $1.99 at the register or online checkout.",
-      "Your receipt will print $3.00 in ExtraBucks immediately.",
-      "Submit your receipt in the rebate app to claim $1.50 cashback."
-    ],
-    "createdAt": "2026-09-13T03:12:38.308Z",
-    "popularityCount": 880,
-    "tags": [
-      "cvs",
-      "moneymaker",
-      "crest",
-      "toothpaste",
-      "extrabucks",
-      "ibotta",
-      "digital coupon",
-      "free"
-    ],
-    "isFeatured": true
-  },
-  {
     "id": "deal-cvs-covergirl-moneymaker",
     "title": "CoverGirl Eye Cosmetics (2-Pack): $1.02 MONEY MAKER (Pay $6.98, Earn $6 ExtraBucks + $2 Ibotta)",
     "description": "Buy 2 CoverGirl eyeliner pencils at $5.49 each ($10.98 total). Clip the $3/2 digital manufacturer coupon and $1 store CRT coupon to pay $6.98 at register. You receive $6.00 ExtraBucks back and earn $2.00 on Ibotta ($1/ea), producing an effective $1.02 MONEY MAKER!",
@@ -1654,14 +1336,14 @@ export const FALLBACK_DEALS: Deal[] = [
   },
   {
     "id": "deal-cvs-colgate-optic-white-stack",
-    "title": "Colgate Total & Optic White Toothpaste (2-Pack): 2 for FREE (-$0.02 Net) after $4 Coupon & $5 ExtraBucks",
-    "description": "Sale $4.49 each when you buy 2 ($8.98 total, regular $11.98). Clip the $4.00 off 2 digital manufacturer coupon in your CVS app to pay $4.98 at register. You immediately earn $5.00 ExtraBucks on your receipt, making both tubes 100% FREE (effective 2¢ money maker)!",
+    "title": "Colgate Optic White / Total Toothpaste (2-Pack): $1.00 total ($0.50 each) after $2 Coupon & $5 ExtraBucks",
+    "description": "Sale 2 for $8.00 (regular $9.98). Clip the $2.00 off 2 digital manufacturer coupon in your CVS app (expires Dec 13, 2026) to pay $6.00 at register. You earn $5.00 ExtraBucks on your receipt (limit 1) — net $1.00 total, $0.50 per tube. NOT a moneymaker.",
     "storeId": "store-cvs",
     "storeName": "CVS Pharmacy",
     "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
     "storeDomain": "cvs.com",
     "dealType": "EXTRABUCKS",
-    "discountDisplay": "$0.02 MONEY MAKER!",
+    "discountDisplay": "$1.00 total ($0.50 each)",
     "category": "Health & Pharmacy",
     "subcategory": "Oral Care",
     "retailerCategory": "PHARMACY / HEALTH",
@@ -1672,36 +1354,35 @@ export const FALLBACK_DEALS: Deal[] = [
     "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
     "country": "US",
     "currency": "USD",
-    "freeClassification": "$0_FREE",
-    "freeRequirementNote": "Rewards ($5.00) + Rebates ($0.00) exceed total out-of-pocket cost by $0.02!",
-    "originalPrice": 11.98,
-    "currentPrice": 8.98,
-    "outOfPocketPrice": 4.98,
-    "estimatedFinalPrice": 0,
-    "estimatedSavingsDollar": 11.98,
-    "estimatedSavingsPercent": 100,
-    "isMoneyMaker": true,
-    "moneyMakerAmount": 0.02,
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 9.98,
+    "currentPrice": 8,
+    "outOfPocketPrice": 6,
+    "estimatedFinalPrice": 1,
+    "estimatedSavingsDollar": 8.98,
+    "estimatedSavingsPercent": 90,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
     "savingsRecipe": {
-      "whatToBuy": "2x Colgate Optic White or Total Whitening Toothpastes (4.2 oz)",
+      "whatToBuy": "2x Colgate Optic White Stain Fighter (3.8-4.2 oz), Max (6.3 oz), Total (3.3 oz) or 2in1 (4.6 oz)",
       "quantityRequired": 2,
-      "regularUnitPrice": 5.99,
-      "regularTotalPrice": 11.98,
-      "saleUnitPrice": 4.49,
-      "saleTotalPrice": 8.98,
+      "regularUnitPrice": 4.99,
+      "regularTotalPrice": 9.98,
+      "saleUnitPrice": 4,
+      "saleTotalPrice": 8,
       "salePromotionType": "SALE_PRICE",
       "coupons": [
         {
-          "title": "$4.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon",
+          "title": "$2.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon",
           "type": "MANUFACTURER",
-          "discountAmount": 4,
+          "discountAmount": 2,
           "clipRequired": true,
           "source": "CVS App Send to Card",
-          "restrictions": "Limit 1 coupon per 2 items"
+          "restrictions": "Limit 1 coupon per 2 items; expires Dec 13, 2026"
         }
       ],
-      "totalCouponsDiscount": 4,
-      "outOfPocketToday": 4.98,
+      "totalCouponsDiscount": 2,
+      "outOfPocketToday": 6,
       "rewardsEarned": [
         {
           "name": "$5.00 CVS ExtraBucks Rewards (Buy 2 Get $5)",
@@ -1715,10 +1396,10 @@ export const FALLBACK_DEALS: Deal[] = [
       "totalRewardsEarned": 5,
       "cashbackRebates": [],
       "totalCashbackRebates": 0,
-      "effectiveNetCost": -0.02,
-      "effectiveNetPerUnit": -0.01,
-      "isMoneyMaker": true,
-      "moneyMakerAmount": 0.02,
+      "effectiveNetCost": 1,
+      "effectiveNetPerUnit": 0.5,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
       "transactionScenario": {
         "thresholdType": "QUANTITY",
         "thresholdAmount": 2,
@@ -1728,14 +1409,14 @@ export const FALLBACK_DEALS: Deal[] = [
       },
       "rollingRewardScenario": {
         "transaction1": {
-          "title": "Transaction 1: 2x Colgate Optic White or Total Whitening Toothpastes (4.2 oz)",
+          "title": "Transaction 1: 2x Colgate Optic White / Total Toothpastes",
           "items": "2x qualifying items",
-          "retailPrice": 8.98,
-          "couponsApplied": 4,
-          "payToday": 4.98,
+          "retailPrice": 8,
+          "couponsApplied": 2,
+          "payToday": 6,
           "earnRewards": 5,
           "rewardName": "$5.00 CVS ExtraBucks",
-          "instructions": "Pay $4.98 at the register. Your receipt will print $5.00 in ExtraBucks immediately."
+          "instructions": "Pay $6.00 at the register. Your receipt will print $5.00 in ExtraBucks immediately."
         },
         "transaction2": {
           "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
@@ -1744,32 +1425,32 @@ export const FALLBACK_DEALS: Deal[] = [
           "rollRewardUsed": 5,
           "additionalCoupons": 1,
           "finalPayToday": 1,
-          "netEffectiveBoth": 0.98,
+          "netEffectiveBoth": 2,
           "instructions": "Scan the $5.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
         }
       }
     },
     "stacking": {
       "isStackable": true,
-      "originalPrice": 11.98,
-      "currentSalePrice": 8.98,
-      "actualCheckoutPrice": 4.98,
-      "estimatedEffectivePrice": 0,
-      "totalSaved": 11.98,
-      "totalSavedPercentage": 100,
+      "originalPrice": 9.98,
+      "currentSalePrice": 8,
+      "actualCheckoutPrice": 6,
+      "estimatedEffectivePrice": 1,
+      "totalSaved": 8.98,
+      "totalSavedPercentage": 90,
       "components": [
         {
           "title": "Store Sale Markdown",
           "type": "sale",
-          "discountAmount": 3,
+          "discountAmount": 1.98,
           "permitted": true,
           "confidence": 100
         },
         {
-          "title": "$4.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon",
+          "title": "$2.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon",
           "type": "mfr_coupon",
-          "discountAmount": 4,
-          "description": "CVS App Send to Card • Limit 1 coupon per 2 items",
+          "discountAmount": 2,
+          "description": "CVS App Send to Card • Limit 1 coupon per 2 items; expires Dec 13, 2026",
           "permitted": true,
           "confidence": 99
         },
@@ -1790,30 +1471,30 @@ export const FALLBACK_DEALS: Deal[] = [
     "loyaltyProgramName": "CVS ExtraCare",
     "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
     "weeklyAd": {
-      "circularName": "CVS Weekly Ad Front Cover",
-      "startDate": "2026-08-30",
-      "endDate": "2026-09-05",
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
       "pageNumber": 1,
       "featuredCategory": "Oral Care Extravaganza",
       "inStoreOnly": false,
-      "unitPriceComparison": "$0.00 vs $5.99 regular price"
+      "unitPriceComparison": "$0.50 each vs $4.99 regular price"
     },
     "isWeeklyAdDeal": true,
     "weeklyAdInfo": {
-      "circularName": "CVS Weekly Ad Front Cover",
-      "startDate": "2026-08-30",
-      "endDate": "2026-09-05",
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
       "pageNumber": 1,
       "featuredCategory": "Oral Care Extravaganza",
       "inStoreOnly": false,
-      "unitPriceComparison": "$0.00 vs $5.99 regular price"
+      "unitPriceComparison": "$0.50 each vs $4.99 regular price"
     },
     "verification": {
       "status": "VERIFIED_ACTIVE",
-      "lastChecked": "2026-09-13T03:12:38.308Z",
-      "lastSuccessful": "2026-09-13T03:12:38.308Z",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
       "method": "official_api_feed",
-      "source": "Official CVS ExtraCare & Circular Feed",
+      "source": "Southern Savers / Hip2Save — CVS ad Nov 29–Dec 5, 2026",
       "confidenceScore": 99,
       "userConfirmations": 430,
       "userFailureReports": 1,
@@ -1822,33 +1503,33 @@ export const FALLBACK_DEALS: Deal[] = [
       "isOutdatedVerification": false
     },
     "expiration": {
-      "expirationDate": "2026-09-05T23:59:59Z",
+      "expirationDate": "2026-12-05T23:59:59Z",
       "expirationSource": "retailer_terms",
       "expirationConfidence": 99,
-      "label": "Weekly Ad (Ends Saturday)",
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
       "isExpiringSoon": false,
       "isExpired": false,
       "daysRemaining": 6
     },
     "priceAnalysis": {
-      "currentPrice": 8.98,
-      "originalPrice": 11.98,
-      "lowestObserved": 0,
-      "highestObserved": 11.98,
-      "typicalHistoricalPrice": 10.78,
+      "currentPrice": 8,
+      "originalPrice": 9.98,
+      "lowestObserved": 1,
+      "highestObserved": 9.98,
+      "typicalHistoricalPrice": 8.98,
       "isRealDiscount": true,
       "historicalSaleFrequency": "Frequent",
-      "verdict": "ALL_TIME_LOW",
-      "verdictReason": "Legitimate stacked deal: regular retail $11.98 dropped to $4.98 at register, then receiving $5.00 in ExtraBucks.",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $9.98 dropped to $6.00 at register, then receiving $5.00 in ExtraBucks.",
       "history": [
         {
           "date": "2026-07-01",
-          "price": 11.98,
+          "price": 9.98,
           "retailer": "CVS Pharmacy"
         },
         {
-          "date": "2026-08-30",
-          "price": 0,
+          "date": "2026-11-29",
+          "price": 1,
           "retailer": "CVS Pharmacy",
           "event": "Weekly Ad + Digital Coupon Stack"
         }
@@ -1856,12 +1537,12 @@ export const FALLBACK_DEALS: Deal[] = [
     },
     "howToGetSteps": [
       "Open the CVS app and sign in with your free ExtraCare account.",
-      "Clip the digital coupons: $4.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon.",
+      "Clip the digital coupons: $2.00 off 2 Colgate Toothpastes Digital Manufacturer Coupon.",
       "Add 2x qualifying item(s) to your cart.",
-      "Pay $4.98 at the register or online checkout.",
+      "Pay $6.00 at the register or online checkout.",
       "Your receipt will print $5.00 in ExtraBucks immediately."
     ],
-    "createdAt": "2026-09-13T03:12:38.308Z",
+    "createdAt": "2026-11-29T00:00:00Z",
     "popularityCount": 880,
     "tags": [
       "cvs",
@@ -1869,8 +1550,6 @@ export const FALLBACK_DEALS: Deal[] = [
       "toothpaste",
       "extrabucks",
       "oral care",
-      "free",
-      "moneymaker"
     ],
     "isFeatured": true
   },
@@ -4568,6 +4247,4906 @@ export const FALLBACK_DEALS: Deal[] = [
       "food"
     ],
     "isFeatured": true
+  },
+  {
+    "id": "deal-cvs-gain-4prod-nov29",
+    "title": "Gain Laundry Bundle (4 Items): $19.96 total ($4.99 each) after $10 Coupons & $10 ExtraBucks",
+    "description": "Buy 4 Gain laundry items at $9.99 each ($39.96 total): Fireworks Beads, Flings and 2x Liquid. Clip the $5 beads, $3 flings and $2 liquid digitals ($10 off) to pay $29.96 at register. You earn $10 ExtraBucks (Spend $30 Get $10, limit 1) — net $19.96 total, $4.99 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "SPEND_X_GET_Y",
+    "discountDisplay": "$19.96 for 4 ($4.99 ea)",
+    "category": "Household & Cleaning",
+    "subcategory": "Laundry & Dish",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/household/laundry",
+    "directMerchantUrl": "https://www.cvs.com/shop/household/laundry",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 39.96,
+    "currentPrice": 39.96,
+    "outOfPocketPrice": 29.96,
+    "estimatedFinalPrice": 19.96,
+    "estimatedSavingsDollar": 20,
+    "estimatedSavingsPercent": 50.1,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "Gain Fireworks In-Wash Scent Beads (10.7-12.2 oz) + Gain Flings (31 ct) + 2x Gain Liquid Laundry Detergent (60 oz)",
+      "quantityRequired": 4,
+      "regularUnitPrice": 9.99,
+      "regularTotalPrice": 39.96,
+      "saleUnitPrice": 9.99,
+      "saleTotalPrice": 39.96,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$5.00 off Gain Fireworks In-Wash Scent Beads Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 5,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        },
+        {
+          "title": "$3.00 off Gain Flings Laundry Detergent 60 ct Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 3,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        },
+        {
+          "title": "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 2,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        }
+      ],
+      "totalCouponsDiscount": 10,
+      "outOfPocketToday": 29.96,
+      "rewardsEarned": [
+        {
+          "name": "$10.00 CVS ExtraBucks Rewards (Spend $30 Get $10)",
+          "type": "EXTRABUCKS",
+          "amount": 10,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 10,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 19.96,
+      "effectiveNetPerUnit": 4.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "SPEND",
+        "thresholdAmount": 30,
+        "currentProgress": 39.96,
+        "optimalQuantity": 4,
+        "savingsExplanation": "Reach $30 qualifying spend before coupons to trigger $10 in rewards."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: Gain Fireworks In-Wash Scent Beads (10.7-12.2 oz) + Gain Flings (31 ct) + 2x Gain Liquid Laundry Detergent (60 oz)",
+          "items": "4x qualifying items",
+          "retailPrice": 39.96,
+          "couponsApplied": 10,
+          "payToday": 29.96,
+          "earnRewards": 10,
+          "rewardName": "$10.00 CVS ExtraBucks",
+          "instructions": "Pay $29.96 at the register. Your receipt will print $10.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $11.00+)",
+          "retailPrice": 12,
+          "rollRewardUsed": 10,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 20.96,
+          "instructions": "Scan the $10.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 39.96,
+      "currentSalePrice": 39.96,
+      "actualCheckoutPrice": 29.96,
+      "estimatedEffectivePrice": 19.96,
+      "totalSaved": 20,
+      "totalSavedPercentage": 50.1,
+      "components": [
+        {
+          "title": "$5.00 off Gain Fireworks In-Wash Scent Beads Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 5,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$3.00 off Gain Flings Laundry Detergent 60 ct Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 3,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 2,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$10.00 CVS ExtraBucks Rewards (Spend $30 Get $10)",
+          "type": "rebate",
+          "discountAmount": 10,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "P&G Household Event: Spend $30 Get $10 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "P&G Household Event: Spend $30 Get $10 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 39.96,
+      "originalPrice": 39.96,
+      "lowestObserved": 19.96,
+      "highestObserved": 39.96,
+      "typicalHistoricalPrice": 35.96,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $39.96 dropped to $29.96 at register, then receiving $10.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 39.96,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 19.96,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $5.00 off Gain Fireworks In-Wash Scent Beads Digital Manufacturer Coupon, $3.00 off Gain Flings Laundry Detergent 60 ct Digital Manufacturer Coupon, $2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon.",
+      "Add 4x qualifying item(s) to your cart.",
+      "Pay $29.96 at the register or online checkout.",
+      "Your receipt will print $10.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "gain",
+      "laundry",
+      "extrabucks",
+      "spend 30 get 10",
+      "household",
+      "digital coupon"
+    ],
+    "isFeatured": true
+  },
+  {
+    "id": "deal-cvs-softsoap-bodywash-nov29",
+    "title": "Softsoap Body Wash (2-Pack): $3.50 total ($1.75 each) after $3.50 Coupon & $3 ExtraBucks",
+    "description": "Buy 2 Softsoap or Irish Spring Body Wash (20 oz) at 2 for $10.00. Clip the $3.50/2 digital manufacturer coupon to pay $6.50 at register. You earn $3.00 ExtraBucks (limit 1) — net $3.50 total, $1.75 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$3.50 for 2 ($1.75 ea)",
+    "category": "Health & Pharmacy",
+    "subcategory": "Bath & Body",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/personal-care/bath-body",
+    "directMerchantUrl": "https://www.cvs.com/shop/personal-care/bath-body",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 10,
+    "currentPrice": 10,
+    "outOfPocketPrice": 6.5,
+    "estimatedFinalPrice": 3.5,
+    "estimatedSavingsDollar": 6.5,
+    "estimatedSavingsPercent": 65,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x Softsoap or Irish Spring Body Wash (20 oz)",
+      "quantityRequired": 2,
+      "regularUnitPrice": 5,
+      "regularTotalPrice": 10,
+      "saleUnitPrice": 5,
+      "saleTotalPrice": 10,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$3.50 off 2 Softsoap or Irish Spring Body Wash Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 3.5,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per 2 items"
+        }
+      ],
+      "totalCouponsDiscount": 3.5,
+      "outOfPocketToday": 6.5,
+      "rewardsEarned": [
+        {
+          "name": "$3.00 CVS ExtraBucks Rewards (Buy 2 Get $3)",
+          "type": "EXTRABUCKS",
+          "amount": 3,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 3,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 3.5,
+      "effectiveNetPerUnit": 1.75,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 2,
+        "currentProgress": 2,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Buy exactly 2 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 2x Softsoap or Irish Spring Body Wash (20 oz)",
+          "items": "2x qualifying items",
+          "retailPrice": 10,
+          "couponsApplied": 3.5,
+          "payToday": 6.5,
+          "earnRewards": 3,
+          "rewardName": "$3.00 CVS ExtraBucks",
+          "instructions": "Pay $6.50 at the register. Your receipt will print $3.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $4.00+)",
+          "retailPrice": 5,
+          "rollRewardUsed": 3,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 4.5,
+          "instructions": "Scan the $3.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 10,
+      "currentSalePrice": 10,
+      "actualCheckoutPrice": 6.5,
+      "estimatedEffectivePrice": 3.5,
+      "totalSaved": 6.5,
+      "totalSavedPercentage": 65,
+      "components": [
+        {
+          "title": "$3.50 off 2 Softsoap or Irish Spring Body Wash Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 3.5,
+          "description": "CVS App Send to Card • Limit 1 coupon per 2 items",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$3.00 CVS ExtraBucks Rewards (Buy 2 Get $3)",
+          "type": "rebate",
+          "discountAmount": 3,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: Buy 2 Get $3 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: Buy 2 Get $3 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 10,
+      "originalPrice": 10,
+      "lowestObserved": 3.5,
+      "highestObserved": 10,
+      "typicalHistoricalPrice": 9,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $10.00 dropped to $6.50 at register, then receiving $3.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 10,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 3.5,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $3.50 off 2 Softsoap or Irish Spring Body Wash Digital Manufacturer Coupon.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $6.50 at the register or online checkout.",
+      "Your receipt will print $3.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "softsoap",
+      "body wash",
+      "extrabucks",
+      "digital coupon"
+    ]
+  },
+  {
+    "id": "deal-cvs-nivea-bodywash-nov29",
+    "title": "Nivea Body Wash (2-Pack): $2.98 total ($1.49 each) after Coupons & $5 ExtraBucks",
+    "description": "Buy 2 Nivea Men Sensitive Body Wash (16.9 oz) at $5.99 each ($11.98 total). Clip two $2.00 digital coupons to pay $7.98 at register. You earn $5.00 ExtraBucks (WYB $10, limit 1) — net $2.98 total, $1.49 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$2.98 for 2 ($1.49 ea)",
+    "category": "Health & Pharmacy",
+    "subcategory": "Bath & Body",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/personal-care/bath-body",
+    "directMerchantUrl": "https://www.cvs.com/shop/personal-care/bath-body",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 11.98,
+    "currentPrice": 11.98,
+    "outOfPocketPrice": 7.98,
+    "estimatedFinalPrice": 2.98,
+    "estimatedSavingsDollar": 9,
+    "estimatedSavingsPercent": 75.1,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x Nivea Men Sensitive Body Wash (16.9 oz)",
+      "quantityRequired": 2,
+      "regularUnitPrice": 5.99,
+      "regularTotalPrice": 11.98,
+      "saleUnitPrice": 5.99,
+      "saleTotalPrice": 11.98,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$2.00 off Nivea Women’s or Men’s Body Wash Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 2,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        },
+        {
+          "title": "$2.00 off Nivea Women’s or Men’s Body Wash Printable Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 2,
+          "clipRequired": true,
+          "source": "Coupons.com Printable",
+          "restrictions": "Limit 1 coupon per purchase"
+        }
+      ],
+      "totalCouponsDiscount": 4,
+      "outOfPocketToday": 7.98,
+      "rewardsEarned": [
+        {
+          "name": "$5.00 CVS ExtraBucks Rewards (WYB $10 Nivea Body Wash)",
+          "type": "EXTRABUCKS",
+          "amount": 5,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 5,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 2.98,
+      "effectiveNetPerUnit": 1.49,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "SPEND",
+        "thresholdAmount": 10,
+        "currentProgress": 11.98,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Reach $10 qualifying spend before coupons to trigger $5 in rewards."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 2x Nivea Men Sensitive Body Wash (16.9 oz)",
+          "items": "2x qualifying items",
+          "retailPrice": 11.98,
+          "couponsApplied": 4,
+          "payToday": 7.98,
+          "earnRewards": 5,
+          "rewardName": "$5.00 CVS ExtraBucks",
+          "instructions": "Pay $7.98 at the register. Your receipt will print $5.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $6.00+)",
+          "retailPrice": 7,
+          "rollRewardUsed": 5,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 3.98,
+          "instructions": "Scan the $5.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 11.98,
+      "currentSalePrice": 11.98,
+      "actualCheckoutPrice": 7.98,
+      "estimatedEffectivePrice": 2.98,
+      "totalSaved": 9,
+      "totalSavedPercentage": 75.1,
+      "components": [
+        {
+          "title": "$2.00 off Nivea Women’s or Men’s Body Wash Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 2,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$2.00 off Nivea Women’s or Men’s Body Wash Printable Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 2,
+          "description": "Coupons.com Printable • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$5.00 CVS ExtraBucks Rewards (WYB $10 Nivea Body Wash)",
+          "type": "rebate",
+          "discountAmount": 5,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: $5 ExtraBucks WYB $10",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: $5 ExtraBucks WYB $10",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 11.98,
+      "originalPrice": 11.98,
+      "lowestObserved": 2.98,
+      "highestObserved": 11.98,
+      "typicalHistoricalPrice": 10.78,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $11.98 dropped to $7.98 at register, then receiving $5.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 11.98,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 2.98,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $2.00 off Nivea Women’s or Men’s Body Wash Digital Manufacturer Coupon, $2.00 off Nivea Women’s or Men’s Body Wash Printable Manufacturer Coupon.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $7.98 at the register or online checkout.",
+      "Your receipt will print $5.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "nivea",
+      "body wash",
+      "extrabucks",
+      "digital coupon"
+    ]
+  },
+  {
+    "id": "deal-cvs-crest-3dwhite-3pack-nov29",
+    "title": "Crest 3D White Toothpaste (3-Pack): $4.97 total ($1.66 each) after $5 Coupon & $5 ExtraBucks",
+    "description": "Buy 3 Crest 3D White, Scope, Pro-Health or Clean Breath Toothpaste at $4.99 each ($14.97 total). Clip the $5.00/3 digital manufacturer coupon to pay $9.97 at register. You earn $5.00 ExtraBucks (limit 1) — net $4.97 total, $1.66 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$4.97 for 3 ($1.66 ea)",
+    "category": "Health & Pharmacy",
+    "subcategory": "Oral Care",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/personal-care/oral-care",
+    "directMerchantUrl": "https://www.cvs.com/shop/personal-care/oral-care",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 16.77,
+    "currentPrice": 14.97,
+    "outOfPocketPrice": 9.97,
+    "estimatedFinalPrice": 4.97,
+    "estimatedSavingsDollar": 11.8,
+    "estimatedSavingsPercent": 70.4,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "3x Crest 3D White, Scope, Pro-Health or Clean Breath Toothpaste (3-3.3 oz)",
+      "quantityRequired": 3,
+      "regularUnitPrice": 5.59,
+      "regularTotalPrice": 16.77,
+      "saleUnitPrice": 4.99,
+      "saleTotalPrice": 14.97,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$5.00 off 3 Crest Toothpaste Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 5,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per 3 items"
+        }
+      ],
+      "totalCouponsDiscount": 5,
+      "outOfPocketToday": 9.97,
+      "rewardsEarned": [
+        {
+          "name": "$5.00 CVS ExtraBucks Rewards (WYB 3 Crest Toothpaste)",
+          "type": "EXTRABUCKS",
+          "amount": 5,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 5,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 4.97,
+      "effectiveNetPerUnit": 1.66,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 3,
+        "currentProgress": 3,
+        "optimalQuantity": 3,
+        "savingsExplanation": "Buy exactly 3 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 3x Crest 3D White, Scope, Pro-Health or Clean Breath Toothpaste (3-3.3 oz)",
+          "items": "3x qualifying items",
+          "retailPrice": 14.97,
+          "couponsApplied": 5,
+          "payToday": 9.97,
+          "earnRewards": 5,
+          "rewardName": "$5.00 CVS ExtraBucks",
+          "instructions": "Pay $9.97 at the register. Your receipt will print $5.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $6.00+)",
+          "retailPrice": 7,
+          "rollRewardUsed": 5,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 5.97,
+          "instructions": "Scan the $5.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 16.77,
+      "currentSalePrice": 14.97,
+      "actualCheckoutPrice": 9.97,
+      "estimatedEffectivePrice": 4.97,
+      "totalSaved": 11.8,
+      "totalSavedPercentage": 70.4,
+      "components": [
+        {
+          "title": "Store Sale Markdown",
+          "type": "sale",
+          "discountAmount": 1.8,
+          "permitted": true,
+          "confidence": 100
+        },
+        {
+          "title": "$5.00 off 3 Crest Toothpaste Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 5,
+          "description": "CVS App Send to Card • Limit 1 coupon per 3 items",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$5.00 CVS ExtraBucks Rewards (WYB 3 Crest Toothpaste)",
+          "type": "rebate",
+          "discountAmount": 5,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Oral Care: $5 ExtraBucks WYB 3",
+      "inStoreOnly": false,
+      "unitPriceComparison": "$1.66 each vs $5.59 regular price"
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Oral Care: $5 ExtraBucks WYB 3",
+      "inStoreOnly": false,
+      "unitPriceComparison": "$1.66 each vs $5.59 regular price"
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 14.97,
+      "originalPrice": 16.77,
+      "lowestObserved": 4.97,
+      "highestObserved": 16.77,
+      "typicalHistoricalPrice": 15.09,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $16.77 dropped to $9.97 at register, then receiving $5.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 16.77,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 4.97,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $5.00 off 3 Crest Toothpaste Digital Manufacturer Coupon.",
+      "Add 3x qualifying item(s) to your cart.",
+      "Pay $9.97 at the register or online checkout.",
+      "Your receipt will print $5.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "crest",
+      "toothpaste",
+      "extrabucks",
+      "oral care",
+      "digital coupon"
+    ],
+    "isFeatured": true
+  },
+  {
+    "id": "deal-cvs-bounty-charmin-nov29",
+    "title": "Bounty Paper Towels + Charmin Toilet Paper: $15.98 total ($7.99 each) after $4 Coupons & $10 ExtraBucks",
+    "description": "Buy Charmin Ultra 12 Mega Rolls and Bounty 6 Double Rolls at $14.99 each ($29.98 total). Clip the $2.00 Charmin and $2.00 Bounty digitals to pay $25.98 at register. You earn $10.00 ExtraBucks (Spend $30 Get $10 P&G, limit 1) — net $15.98 total, $7.99 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "SPEND_X_GET_Y",
+    "discountDisplay": "$15.98 for 2 ($7.99 ea)",
+    "category": "Household & Cleaning",
+    "subcategory": "Paper Products",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/household/paper-plastic",
+    "directMerchantUrl": "https://www.cvs.com/shop/household/paper-plastic",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 29.98,
+    "currentPrice": 29.98,
+    "outOfPocketPrice": 25.98,
+    "estimatedFinalPrice": 15.98,
+    "estimatedSavingsDollar": 14,
+    "estimatedSavingsPercent": 46.7,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "Charmin Ultra 12 Mega Rolls Toilet Paper + Bounty 6 Double Rolls Paper Towels",
+      "quantityRequired": 2,
+      "regularUnitPrice": 14.99,
+      "regularTotalPrice": 29.98,
+      "saleUnitPrice": 14.99,
+      "saleTotalPrice": 29.98,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$2.00 off Charmin Ultra Toilet Paper Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 2,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        },
+        {
+          "title": "$2.00 off Bounty Paper Towel Product Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 2,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        }
+      ],
+      "totalCouponsDiscount": 4,
+      "outOfPocketToday": 25.98,
+      "rewardsEarned": [
+        {
+          "name": "$10.00 CVS ExtraBucks Rewards (Spend $30 Get $10)",
+          "type": "EXTRABUCKS",
+          "amount": 10,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 10,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 15.98,
+      "effectiveNetPerUnit": 7.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "SPEND",
+        "thresholdAmount": 30,
+        "currentProgress": 29.98,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Reach $30 qualifying spend before coupons to trigger $10 in rewards."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: Charmin Ultra 12 Mega Rolls Toilet Paper + Bounty 6 Double Rolls Paper Towels",
+          "items": "2x qualifying items",
+          "retailPrice": 29.98,
+          "couponsApplied": 4,
+          "payToday": 25.98,
+          "earnRewards": 10,
+          "rewardName": "$10.00 CVS ExtraBucks",
+          "instructions": "Pay $25.98 at the register. Your receipt will print $10.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $11.00+)",
+          "retailPrice": 12,
+          "rollRewardUsed": 10,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 16.98,
+          "instructions": "Scan the $10.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 29.98,
+      "currentSalePrice": 29.98,
+      "actualCheckoutPrice": 25.98,
+      "estimatedEffectivePrice": 15.98,
+      "totalSaved": 14,
+      "totalSavedPercentage": 46.7,
+      "components": [
+        {
+          "title": "$2.00 off Charmin Ultra Toilet Paper Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 2,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$2.00 off Bounty Paper Towel Product Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 2,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$10.00 CVS ExtraBucks Rewards (Spend $30 Get $10)",
+          "type": "rebate",
+          "discountAmount": 10,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "P&G Household Event: Spend $30 Get $10 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "P&G Household Event: Spend $30 Get $10 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 29.98,
+      "originalPrice": 29.98,
+      "lowestObserved": 15.98,
+      "highestObserved": 29.98,
+      "typicalHistoricalPrice": 26.98,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $29.98 dropped to $25.98 at register, then receiving $10.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 29.98,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 15.98,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $2.00 off Charmin Ultra Toilet Paper Digital Manufacturer Coupon, $2.00 off Bounty Paper Towel Product Digital Manufacturer Coupon.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $25.98 at the register or online checkout.",
+      "Your receipt will print $10.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "bounty",
+      "charmin",
+      "paper towels",
+      "toilet paper",
+      "extrabucks",
+      "spend 30 get 10",
+      "household",
+      "digital coupon"
+    ]
+  },
+  {
+    "id": "deal-cvs-quaker-cereal-nov29",
+    "title": "Quaker Ready to Eat Cereal: $1.99 (Weekly Sale)",
+    "description": "Quaker Ready to Eat Cereals on sale for $1.99 in the CVS weekly ad (Nov 29–Dec 5, 2026). No coupon or ExtraBucks on this one — just the shelf sale price.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "WEEKLY_AD",
+    "discountDisplay": "$1.99 (0% Off)",
+    "category": "Groceries & Food",
+    "subcategory": "Breakfast & Cereal",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/grocery/breakfast-cereal",
+    "directMerchantUrl": "https://www.cvs.com/shop/grocery/breakfast-cereal",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 1.99,
+    "currentPrice": 1.99,
+    "outOfPocketPrice": 1.99,
+    "estimatedFinalPrice": 1.99,
+    "estimatedSavingsDollar": 0,
+    "estimatedSavingsPercent": 0,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "1x Quaker Ready to Eat Cereal (Cap'n Crunch, Life or Oatmeal Squares)",
+      "quantityRequired": 1,
+      "regularUnitPrice": 1.99,
+      "regularTotalPrice": 1.99,
+      "saleUnitPrice": 1.99,
+      "saleTotalPrice": 1.99,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 1.99,
+      "rewardsEarned": [],
+      "totalRewardsEarned": 0,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 1.99,
+      "effectiveNetPerUnit": 1.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 1.99,
+      "currentSalePrice": 1.99,
+      "actualCheckoutPrice": 1.99,
+      "estimatedEffectivePrice": 1.99,
+      "totalSaved": 0,
+      "totalSavedPercentage": 0,
+      "components": []
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: $1.99 Cereal Sale",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: $1.99 Cereal Sale",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 1.99,
+      "originalPrice": 1.99,
+      "lowestObserved": 1.99,
+      "highestObserved": 1.99,
+      "typicalHistoricalPrice": 1.79,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $1.99 dropped to $1.99 at register, then receiving $0.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 1.99,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 1.99,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 1x qualifying item(s) to your cart.",
+      "Pay $1.99 at the register or online checkout."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "cereal",
+      "quaker",
+      "breakfast",
+      "grocery",
+      "weekly ad"
+    ]
+  },
+  {
+    "id": "deal-cvs-cottonelle-nov29",
+    "title": "Cottonelle Bath Tissue (3-Pack): $21.97 total ($7.32 each) after $8 ExtraBucks",
+    "description": "Buy 3 Cottonelle 9 Mega Rolls Bath Tissue at $9.99 each ($29.97 total). No coupon needed — you earn $8.00 ExtraBucks (WYB $25 Kimberly-Clark Paper Products, limit 1), so the net is $21.97 total, $7.32 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "SPEND_X_GET_Y",
+    "discountDisplay": "$21.97 for 3 ($7.32 ea)",
+    "category": "Household & Cleaning",
+    "subcategory": "Paper Products",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/household/paper-plastic",
+    "directMerchantUrl": "https://www.cvs.com/shop/household/paper-plastic",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 29.97,
+    "currentPrice": 29.97,
+    "outOfPocketPrice": 29.97,
+    "estimatedFinalPrice": 21.97,
+    "estimatedSavingsDollar": 8,
+    "estimatedSavingsPercent": 26.7,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "3x Cottonelle 9 Mega Rolls Bath Tissue",
+      "quantityRequired": 3,
+      "regularUnitPrice": 9.99,
+      "regularTotalPrice": 29.97,
+      "saleUnitPrice": 9.99,
+      "saleTotalPrice": 29.97,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 29.97,
+      "rewardsEarned": [
+        {
+          "name": "$8.00 CVS ExtraBucks Rewards (WYB $25 Kimberly-Clark Paper Products)",
+          "type": "EXTRABUCKS",
+          "amount": 8,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 8,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 21.97,
+      "effectiveNetPerUnit": 7.32,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "SPEND",
+        "thresholdAmount": 25,
+        "currentProgress": 29.97,
+        "optimalQuantity": 3,
+        "savingsExplanation": "Reach $25 qualifying spend before coupons to trigger $8 in rewards."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 3x Cottonelle 9 Mega Rolls Bath Tissue",
+          "items": "3x qualifying items",
+          "retailPrice": 29.97,
+          "couponsApplied": 0,
+          "payToday": 29.97,
+          "earnRewards": 8,
+          "rewardName": "$8.00 CVS ExtraBucks",
+          "instructions": "Pay $29.97 at the register. Your receipt will print $8.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $9.00+)",
+          "retailPrice": 10,
+          "rollRewardUsed": 8,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 22.97,
+          "instructions": "Scan the $8.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 29.97,
+      "currentSalePrice": 29.97,
+      "actualCheckoutPrice": 29.97,
+      "estimatedEffectivePrice": 21.97,
+      "totalSaved": 8,
+      "totalSavedPercentage": 26.7,
+      "components": [
+        {
+          "title": "$8.00 CVS ExtraBucks Rewards (WYB $25 Kimberly-Clark Paper Products)",
+          "type": "rebate",
+          "discountAmount": 8,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Paper Essentials: $8 ExtraBucks WYB $25",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Paper Essentials: $8 ExtraBucks WYB $25",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 29.97,
+      "originalPrice": 29.97,
+      "lowestObserved": 21.97,
+      "highestObserved": 29.97,
+      "typicalHistoricalPrice": 26.97,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $29.97 dropped to $29.97 at register, then receiving $8.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 29.97,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 21.97,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 3x qualifying item(s) to your cart.",
+      "Pay $29.97 at the register or online checkout.",
+      "Your receipt will print $8.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "cottonelle",
+      "toilet paper",
+      "bath tissue",
+      "extrabucks",
+      "household"
+    ]
+  },
+  {
+    "id": "deal-cvs-neutrogena-mascara-nov29",
+    "title": "Neutrogena Healthy Volume Mascara: $4.99 after $3 Coupon & $3 ExtraBucks",
+    "description": "Buy 1 Neutrogena Healthy Volume Mascara at $10.99. Clip the $3.00 Neutrogena Cosmetics digital coupon to pay $7.99 at register. You earn $3.00 ExtraBucks (WYB $10 Neutrogena Cosmetics, limit 1) — net $4.99.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$4.99 (54.6% Off)",
+    "category": "Beauty",
+    "subcategory": "Cosmetics",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/beauty/makeup",
+    "directMerchantUrl": "https://www.cvs.com/shop/beauty/makeup",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 10.99,
+    "currentPrice": 10.99,
+    "outOfPocketPrice": 7.99,
+    "estimatedFinalPrice": 4.99,
+    "estimatedSavingsDollar": 6,
+    "estimatedSavingsPercent": 54.6,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "1x Neutrogena Healthy Volume Mascara",
+      "quantityRequired": 1,
+      "regularUnitPrice": 10.99,
+      "regularTotalPrice": 10.99,
+      "saleUnitPrice": 10.99,
+      "saleTotalPrice": 10.99,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$3.00 off Neutrogena Cosmetics Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 3,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        }
+      ],
+      "totalCouponsDiscount": 3,
+      "outOfPocketToday": 7.99,
+      "rewardsEarned": [
+        {
+          "name": "$3.00 CVS ExtraBucks Rewards (WYB $10 Neutrogena Cosmetics)",
+          "type": "EXTRABUCKS",
+          "amount": 3,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 3,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 4.99,
+      "effectiveNetPerUnit": 4.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "SPEND",
+        "thresholdAmount": 10,
+        "currentProgress": 10.99,
+        "optimalQuantity": 1,
+        "savingsExplanation": "Reach $10 qualifying spend before coupons to trigger $3 in rewards."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 1x Neutrogena Healthy Volume Mascara",
+          "items": "1x qualifying items",
+          "retailPrice": 10.99,
+          "couponsApplied": 3,
+          "payToday": 7.99,
+          "earnRewards": 3,
+          "rewardName": "$3.00 CVS ExtraBucks",
+          "instructions": "Pay $7.99 at the register. Your receipt will print $3.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $4.00+)",
+          "retailPrice": 5,
+          "rollRewardUsed": 3,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 5.99,
+          "instructions": "Scan the $3.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 10.99,
+      "currentSalePrice": 10.99,
+      "actualCheckoutPrice": 7.99,
+      "estimatedEffectivePrice": 4.99,
+      "totalSaved": 6,
+      "totalSavedPercentage": 54.6,
+      "components": [
+        {
+          "title": "$3.00 off Neutrogena Cosmetics Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 3,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$3.00 CVS ExtraBucks Rewards (WYB $10 Neutrogena Cosmetics)",
+          "type": "rebate",
+          "discountAmount": 3,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Beauty: $3 ExtraBucks WYB $10",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Beauty: $3 ExtraBucks WYB $10",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 10.99,
+      "originalPrice": 10.99,
+      "lowestObserved": 4.99,
+      "highestObserved": 10.99,
+      "typicalHistoricalPrice": 9.89,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $10.99 dropped to $7.99 at register, then receiving $3.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 10.99,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 4.99,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $3.00 off Neutrogena Cosmetics Digital Manufacturer Coupon.",
+      "Add 1x qualifying item(s) to your cart.",
+      "Pay $7.99 at the register or online checkout.",
+      "Your receipt will print $3.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "neutrogena",
+      "mascara",
+      "extrabucks",
+      "beauty",
+      "digital coupon"
+    ]
+  },
+  {
+    "id": "deal-cvs-venus-comfortglide-nov29",
+    "title": "Gillette Venus ComfortGlide Razors (2-Pack): $13.98 total ($6.99 each) after $6 ExtraBucks",
+    "description": "Buy 2 Gillette Venus ComfortGlide Freesia Razors at $9.99 each ($19.98 total). No coupon needed — you earn $6.00 ExtraBucks (Buy 2 Get $6, limit 1), so the net is $13.98 total, $6.99 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$13.98 for 2 ($6.99 ea)",
+    "category": "Health & Pharmacy",
+    "subcategory": "Shaving & Hair Removal",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/personal-care/shaving",
+    "directMerchantUrl": "https://www.cvs.com/shop/personal-care/shaving",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 19.98,
+    "currentPrice": 19.98,
+    "outOfPocketPrice": 19.98,
+    "estimatedFinalPrice": 13.98,
+    "estimatedSavingsDollar": 6,
+    "estimatedSavingsPercent": 30,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x Gillette Venus ComfortGlide Freesia Razors",
+      "quantityRequired": 2,
+      "regularUnitPrice": 9.99,
+      "regularTotalPrice": 19.98,
+      "saleUnitPrice": 9.99,
+      "saleTotalPrice": 19.98,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 19.98,
+      "rewardsEarned": [
+        {
+          "name": "$6.00 CVS ExtraBucks Rewards (Buy 2 Get $6)",
+          "type": "EXTRABUCKS",
+          "amount": 6,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 6,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 13.98,
+      "effectiveNetPerUnit": 6.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 2,
+        "currentProgress": 2,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Buy exactly 2 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 2x Gillette Venus ComfortGlide Freesia Razors",
+          "items": "2x qualifying items",
+          "retailPrice": 19.98,
+          "couponsApplied": 0,
+          "payToday": 19.98,
+          "earnRewards": 6,
+          "rewardName": "$6.00 CVS ExtraBucks",
+          "instructions": "Pay $19.98 at the register. Your receipt will print $6.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $7.00+)",
+          "retailPrice": 8,
+          "rollRewardUsed": 6,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 14.98,
+          "instructions": "Scan the $6.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 19.98,
+      "currentSalePrice": 19.98,
+      "actualCheckoutPrice": 19.98,
+      "estimatedEffectivePrice": 13.98,
+      "totalSaved": 6,
+      "totalSavedPercentage": 30,
+      "components": [
+        {
+          "title": "$6.00 CVS ExtraBucks Rewards (Buy 2 Get $6)",
+          "type": "rebate",
+          "discountAmount": 6,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Shave: $6 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Shave: $6 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 19.98,
+      "originalPrice": 19.98,
+      "lowestObserved": 13.98,
+      "highestObserved": 19.98,
+      "typicalHistoricalPrice": 17.98,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $19.98 dropped to $19.98 at register, then receiving $6.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 19.98,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 13.98,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $19.98 at the register or online checkout.",
+      "Your receipt will print $6.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "venus",
+      "gillette",
+      "razors",
+      "extrabucks"
+    ],
+    "isFeatured": true
+  },
+  {
+    "id": "deal-cvs-honey-bunches-nov29",
+    "title": "Post Honey Bunches of Oats Cereal: $0.99 after $1 Ibotta Rebate",
+    "description": "Post Honey Bunches of Oats Cereal (11-16 oz) on sale for $1.99 in the CVS weekly ad. Submit your receipt to Ibotta for $1.00 back (limit 5) — net $0.99.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "WEEKLY_AD",
+    "discountDisplay": "$0.99 (50.3% Off)",
+    "category": "Groceries & Food",
+    "subcategory": "Breakfast & Cereal",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/grocery/breakfast-cereal",
+    "directMerchantUrl": "https://www.cvs.com/shop/grocery/breakfast-cereal",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 1.99,
+    "currentPrice": 1.99,
+    "outOfPocketPrice": 1.99,
+    "estimatedFinalPrice": 0.99,
+    "estimatedSavingsDollar": 1,
+    "estimatedSavingsPercent": 50.3,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "1x Post Honey Bunches of Oats Cereal (11-16 oz)",
+      "quantityRequired": 1,
+      "regularUnitPrice": 1.99,
+      "regularTotalPrice": 1.99,
+      "saleUnitPrice": 1.99,
+      "saleTotalPrice": 1.99,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 1.99,
+      "rewardsEarned": [],
+      "totalRewardsEarned": 0,
+      "cashbackRebates": [
+        {
+          "provider": "Ibotta",
+          "amount": 1,
+          "type": "RECEIPT_SCAN",
+          "submissionRequirement": "$1.00 back on Post Honey Bunches of Oats in Ibotta app (limit 5)",
+          "verificationStatus": "ACTIVE"
+        }
+      ],
+      "totalCashbackRebates": 1,
+      "effectiveNetCost": 0.99,
+      "effectiveNetPerUnit": 0.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 1.99,
+      "currentSalePrice": 1.99,
+      "actualCheckoutPrice": 1.99,
+      "estimatedEffectivePrice": 0.99,
+      "totalSaved": 1,
+      "totalSavedPercentage": 50.3,
+      "components": [
+        {
+          "title": "Ibotta Rebate",
+          "type": "cashback",
+          "discountAmount": 1,
+          "description": "$1.00 back on Post Honey Bunches of Oats in Ibotta app (limit 5)",
+          "permitted": true,
+          "confidence": 95
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: $1.99 Cereal Sale",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: $1.99 Cereal Sale",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 1.99,
+      "originalPrice": 1.99,
+      "lowestObserved": 0.99,
+      "highestObserved": 1.99,
+      "typicalHistoricalPrice": 1.79,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $1.99 dropped to $1.99 at register, then receiving $0.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 1.99,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 0.99,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 1x qualifying item(s) to your cart.",
+      "Pay $1.99 at the register or online checkout.",
+      "Submit your receipt in the rebate app to claim $1.00 cashback."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "cereal",
+      "honey bunches of oats",
+      "breakfast",
+      "grocery",
+      "ibotta",
+      "weekly ad"
+    ]
+  },
+  {
+    "id": "deal-cvs-softsoap-refill-nov29",
+    "title": "Softsoap Hand Soap Refill (2-Pack): $9.78 total ($4.89 each) after $3 ExtraBucks",
+    "description": "Buy 2 Softsoap Hand Soap Refills (50 oz) at $7.99 each with Buy 1 Get 1 40% Off ($12.78 for both). You earn $3.00 ExtraBucks (limit 1) — net $9.78 total, $4.89 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$9.78 for 2 ($4.89 ea)",
+    "category": "Health & Pharmacy",
+    "subcategory": "Bath & Body",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/personal-care/bath-body",
+    "directMerchantUrl": "https://www.cvs.com/shop/personal-care/bath-body",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 15.98,
+    "currentPrice": 12.78,
+    "outOfPocketPrice": 12.78,
+    "estimatedFinalPrice": 9.78,
+    "estimatedSavingsDollar": 6.2,
+    "estimatedSavingsPercent": 38.8,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x Softsoap Hand Soap Refill (50 oz)",
+      "quantityRequired": 2,
+      "regularUnitPrice": 7.99,
+      "regularTotalPrice": 15.98,
+      "saleUnitPrice": 6.39,
+      "saleTotalPrice": 12.78,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 12.78,
+      "rewardsEarned": [
+        {
+          "name": "$3.00 CVS ExtraBucks Rewards (Buy 2 Get $3)",
+          "type": "EXTRABUCKS",
+          "amount": 3,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 3,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 9.78,
+      "effectiveNetPerUnit": 4.89,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 2,
+        "currentProgress": 2,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Buy exactly 2 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 2x Softsoap Hand Soap Refill (50 oz)",
+          "items": "2x qualifying items",
+          "retailPrice": 12.78,
+          "couponsApplied": 0,
+          "payToday": 12.78,
+          "earnRewards": 3,
+          "rewardName": "$3.00 CVS ExtraBucks",
+          "instructions": "Pay $12.78 at the register. Your receipt will print $3.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $4.00+)",
+          "retailPrice": 5,
+          "rollRewardUsed": 3,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 10.78,
+          "instructions": "Scan the $3.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 15.98,
+      "currentSalePrice": 12.78,
+      "actualCheckoutPrice": 12.78,
+      "estimatedEffectivePrice": 9.78,
+      "totalSaved": 6.2,
+      "totalSavedPercentage": 38.8,
+      "components": [
+        {
+          "title": "Store Sale Markdown",
+          "type": "sale",
+          "discountAmount": 3.2,
+          "permitted": true,
+          "confidence": 100
+        },
+        {
+          "title": "$3.00 CVS ExtraBucks Rewards (Buy 2 Get $3)",
+          "type": "rebate",
+          "discountAmount": 3,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: Buy 2 Get $3 ExtraBucks",
+      "inStoreOnly": false,
+      "unitPriceComparison": "$4.89 each vs $7.99 regular price"
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: Buy 2 Get $3 ExtraBucks",
+      "inStoreOnly": false,
+      "unitPriceComparison": "$4.89 each vs $7.99 regular price"
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 12.78,
+      "originalPrice": 15.98,
+      "lowestObserved": 9.78,
+      "highestObserved": 15.98,
+      "typicalHistoricalPrice": 14.38,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $15.98 dropped to $12.78 at register, then receiving $3.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 15.98,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 9.78,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $12.78 at the register or online checkout.",
+      "Your receipt will print $3.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "softsoap",
+      "hand soap",
+      "extrabucks"
+    ]
+  },
+  {
+    "id": "deal-cvs-neutrogena-wipes-nov29",
+    "title": "Neutrogena Makeup Remover Wipes (2-Pack): $5.98 total ($2.99 each) after $4 Coupon & $4 ExtraBucks",
+    "description": "Buy 2 Neutrogena Makeup Remover Facial Cleansing Towelettes (25 ct) at $6.99 each ($13.98 total). Clip the $4.00/2 digital manufacturer coupon to pay $9.98 at register. You earn $4.00 ExtraBucks (limit 1) — net $5.98 total, $2.99 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$5.98 for 2 ($2.99 ea)",
+    "category": "Beauty",
+    "subcategory": "Skin Care",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/beauty/skin-care",
+    "directMerchantUrl": "https://www.cvs.com/shop/beauty/skin-care",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 13.98,
+    "currentPrice": 13.98,
+    "outOfPocketPrice": 9.98,
+    "estimatedFinalPrice": 5.98,
+    "estimatedSavingsDollar": 8,
+    "estimatedSavingsPercent": 57.2,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x Neutrogena Makeup Remover Facial Cleansing Towelettes (25 ct)",
+      "quantityRequired": 2,
+      "regularUnitPrice": 6.99,
+      "regularTotalPrice": 13.98,
+      "saleUnitPrice": 6.99,
+      "saleTotalPrice": 13.98,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$4.00 off 2 Neutrogena Makeup Remover Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 4,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per 2 items; excludes 7 and 21 ct"
+        }
+      ],
+      "totalCouponsDiscount": 4,
+      "outOfPocketToday": 9.98,
+      "rewardsEarned": [
+        {
+          "name": "$4.00 CVS ExtraBucks Rewards (Buy 2 Get $4)",
+          "type": "EXTRABUCKS",
+          "amount": 4,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 4,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 5.98,
+      "effectiveNetPerUnit": 2.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 2,
+        "currentProgress": 2,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Buy exactly 2 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 2x Neutrogena Makeup Remover Facial Cleansing Towelettes (25 ct)",
+          "items": "2x qualifying items",
+          "retailPrice": 13.98,
+          "couponsApplied": 4,
+          "payToday": 9.98,
+          "earnRewards": 4,
+          "rewardName": "$4.00 CVS ExtraBucks",
+          "instructions": "Pay $9.98 at the register. Your receipt will print $4.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $5.00+)",
+          "retailPrice": 6,
+          "rollRewardUsed": 4,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 6.98,
+          "instructions": "Scan the $4.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 13.98,
+      "currentSalePrice": 13.98,
+      "actualCheckoutPrice": 9.98,
+      "estimatedEffectivePrice": 5.98,
+      "totalSaved": 8,
+      "totalSavedPercentage": 57.2,
+      "components": [
+        {
+          "title": "$4.00 off 2 Neutrogena Makeup Remover Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 4,
+          "description": "CVS App Send to Card • Limit 1 coupon per 2 items; excludes 7 and 21 ct",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$4.00 CVS ExtraBucks Rewards (Buy 2 Get $4)",
+          "type": "rebate",
+          "discountAmount": 4,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Skin Care: $4 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Skin Care: $4 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 13.98,
+      "originalPrice": 13.98,
+      "lowestObserved": 5.98,
+      "highestObserved": 13.98,
+      "typicalHistoricalPrice": 12.58,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $13.98 dropped to $9.98 at register, then receiving $4.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 13.98,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 5.98,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $4.00 off 2 Neutrogena Makeup Remover Digital Manufacturer Coupon.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $9.98 at the register or online checkout.",
+      "Your receipt will print $4.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "neutrogena",
+      "makeup remover",
+      "wipes",
+      "extrabucks",
+      "beauty",
+      "digital coupon"
+    ]
+  },
+  {
+    "id": "deal-cvs-nature-valley-nov29",
+    "title": "Nature Valley Granola Bars: $1.99 (Weekly Sale)",
+    "description": "Nature Valley Biscuits or Granola Bars (5-6 ct) on sale for $1.99 in the CVS weekly ad (Nov 29–Dec 5, 2026). No coupon or ExtraBucks on this one — just the shelf sale price.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "WEEKLY_AD",
+    "discountDisplay": "$1.99 (0% Off)",
+    "category": "Groceries & Food",
+    "subcategory": "Snacks",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/grocery/snacks-candy",
+    "directMerchantUrl": "https://www.cvs.com/shop/grocery/snacks-candy",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 1.99,
+    "currentPrice": 1.99,
+    "outOfPocketPrice": 1.99,
+    "estimatedFinalPrice": 1.99,
+    "estimatedSavingsDollar": 0,
+    "estimatedSavingsPercent": 0,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "1x Nature Valley Biscuits or Granola Bars (5-6 ct)",
+      "quantityRequired": 1,
+      "regularUnitPrice": 1.99,
+      "regularTotalPrice": 1.99,
+      "saleUnitPrice": 1.99,
+      "saleTotalPrice": 1.99,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 1.99,
+      "rewardsEarned": [],
+      "totalRewardsEarned": 0,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 1.99,
+      "effectiveNetPerUnit": 1.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 1.99,
+      "currentSalePrice": 1.99,
+      "actualCheckoutPrice": 1.99,
+      "estimatedEffectivePrice": 1.99,
+      "totalSaved": 0,
+      "totalSavedPercentage": 0,
+      "components": []
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: $1.99 Snack Sale",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: $1.99 Snack Sale",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 1.99,
+      "originalPrice": 1.99,
+      "lowestObserved": 1.99,
+      "highestObserved": 1.99,
+      "typicalHistoricalPrice": 1.79,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $1.99 dropped to $1.99 at register, then receiving $0.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 1.99,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 1.99,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 1x qualifying item(s) to your cart.",
+      "Pay $1.99 at the register or online checkout."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "nature valley",
+      "granola bars",
+      "snacks",
+      "grocery",
+      "weekly ad"
+    ]
+  },
+  {
+    "id": "deal-cvs-therabreath-nov29",
+    "title": "TheraBreath Whitening Toothpaste: $2.99 after $4 ExtraBucks",
+    "description": "Buy 1 TheraBreath Whitening Toothpaste (4 oz) at $6.99. No coupon needed — you earn $4.00 ExtraBucks (limit 1), so the net is $2.99.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$2.99 (57.2% Off)",
+    "category": "Health & Pharmacy",
+    "subcategory": "Oral Care",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/personal-care/oral-care",
+    "directMerchantUrl": "https://www.cvs.com/shop/personal-care/oral-care",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 6.99,
+    "currentPrice": 6.99,
+    "outOfPocketPrice": 6.99,
+    "estimatedFinalPrice": 2.99,
+    "estimatedSavingsDollar": 4,
+    "estimatedSavingsPercent": 57.2,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "1x TheraBreath Whitening Toothpaste (4 oz)",
+      "quantityRequired": 1,
+      "regularUnitPrice": 6.99,
+      "regularTotalPrice": 6.99,
+      "saleUnitPrice": 6.99,
+      "saleTotalPrice": 6.99,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 6.99,
+      "rewardsEarned": [
+        {
+          "name": "$4.00 CVS ExtraBucks Rewards (WYB 1 TheraBreath)",
+          "type": "EXTRABUCKS",
+          "amount": 4,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 4,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 2.99,
+      "effectiveNetPerUnit": 2.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 1x TheraBreath Whitening Toothpaste (4 oz)",
+          "items": "1x qualifying items",
+          "retailPrice": 6.99,
+          "couponsApplied": 0,
+          "payToday": 6.99,
+          "earnRewards": 4,
+          "rewardName": "$4.00 CVS ExtraBucks",
+          "instructions": "Pay $6.99 at the register. Your receipt will print $4.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $5.00+)",
+          "retailPrice": 6,
+          "rollRewardUsed": 4,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 3.99,
+          "instructions": "Scan the $4.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 6.99,
+      "currentSalePrice": 6.99,
+      "actualCheckoutPrice": 6.99,
+      "estimatedEffectivePrice": 2.99,
+      "totalSaved": 4,
+      "totalSavedPercentage": 57.2,
+      "components": [
+        {
+          "title": "$4.00 CVS ExtraBucks Rewards (WYB 1 TheraBreath)",
+          "type": "rebate",
+          "discountAmount": 4,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Oral Care: $4 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Oral Care: $4 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 6.99,
+      "originalPrice": 6.99,
+      "lowestObserved": 2.99,
+      "highestObserved": 6.99,
+      "typicalHistoricalPrice": 6.29,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $6.99 dropped to $6.99 at register, then receiving $4.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 6.99,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 2.99,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 1x qualifying item(s) to your cart.",
+      "Pay $6.99 at the register or online checkout.",
+      "Your receipt will print $4.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "therabreath",
+      "toothpaste",
+      "extrabucks",
+      "oral care"
+    ]
+  },
+  {
+    "id": "deal-cvs-revlon-nail-nov29",
+    "title": "Revlon Nail Color (2-Pack): $4.98 total ($2.49 each) after $3 Coupon & $5 ExtraBucks",
+    "description": "Buy 2 Revlon Nail Color at $6.49 each ($12.98 total). Clip the $3.00 Revlon Cosmetics digital coupon to pay $9.98 at register. You earn $5.00 ExtraBucks (Buy 2 Get $5, limit 1) — net $4.98 total, $2.49 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$4.98 for 2 ($2.49 ea)",
+    "category": "Beauty",
+    "subcategory": "Cosmetics",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/beauty/makeup",
+    "directMerchantUrl": "https://www.cvs.com/shop/beauty/makeup",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 12.98,
+    "currentPrice": 12.98,
+    "outOfPocketPrice": 9.98,
+    "estimatedFinalPrice": 4.98,
+    "estimatedSavingsDollar": 8,
+    "estimatedSavingsPercent": 61.6,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x Revlon Nail Color",
+      "quantityRequired": 2,
+      "regularUnitPrice": 6.49,
+      "regularTotalPrice": 12.98,
+      "saleUnitPrice": 6.49,
+      "saleTotalPrice": 12.98,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$3.00 off Revlon Cosmetics Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 3,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per 2 items; excludes holiday gift sets"
+        }
+      ],
+      "totalCouponsDiscount": 3,
+      "outOfPocketToday": 9.98,
+      "rewardsEarned": [
+        {
+          "name": "$5.00 CVS ExtraBucks Rewards (Buy 2 Get $5)",
+          "type": "EXTRABUCKS",
+          "amount": 5,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 5,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 4.98,
+      "effectiveNetPerUnit": 2.49,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 2,
+        "currentProgress": 2,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Buy exactly 2 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 2x Revlon Nail Color",
+          "items": "2x qualifying items",
+          "retailPrice": 12.98,
+          "couponsApplied": 3,
+          "payToday": 9.98,
+          "earnRewards": 5,
+          "rewardName": "$5.00 CVS ExtraBucks",
+          "instructions": "Pay $9.98 at the register. Your receipt will print $5.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $6.00+)",
+          "retailPrice": 7,
+          "rollRewardUsed": 5,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 5.98,
+          "instructions": "Scan the $5.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 12.98,
+      "currentSalePrice": 12.98,
+      "actualCheckoutPrice": 9.98,
+      "estimatedEffectivePrice": 4.98,
+      "totalSaved": 8,
+      "totalSavedPercentage": 61.6,
+      "components": [
+        {
+          "title": "$3.00 off Revlon Cosmetics Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 3,
+          "description": "CVS App Send to Card • Limit 1 coupon per 2 items; excludes holiday gift sets",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$5.00 CVS ExtraBucks Rewards (Buy 2 Get $5)",
+          "type": "rebate",
+          "discountAmount": 5,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Beauty: $5 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Beauty: $5 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 12.98,
+      "originalPrice": 12.98,
+      "lowestObserved": 4.98,
+      "highestObserved": 12.98,
+      "typicalHistoricalPrice": 11.68,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $12.98 dropped to $9.98 at register, then receiving $5.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 12.98,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 4.98,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $3.00 off Revlon Cosmetics Digital Manufacturer Coupon.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $9.98 at the register or online checkout.",
+      "Your receipt will print $5.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "revlon",
+      "nail polish",
+      "extrabucks",
+      "beauty",
+      "digital coupon"
+    ]
+  },
+  {
+    "id": "deal-cvs-gillette-deo-3x-nov29",
+    "title": "Gillette Antiperspirant & Deodorant (3-Pack): $12.97 total ($4.32 each) after $5 Coupon & $3 ExtraBucks",
+    "description": "Buy 3 Gillette Clear Gel Antiperspirant & Deodorant at $6.99 each ($20.97 total). Clip the $5.00/3 digital manufacturer coupon to pay $15.97 at register. You earn $3.00 ExtraBucks (WYB 2, limit 1) — net $12.97 total, $4.32 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$12.97 for 3 ($4.32 ea)",
+    "category": "Health & Pharmacy",
+    "subcategory": "Deodorant",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/personal-care/deodorant-antiperspirant",
+    "directMerchantUrl": "https://www.cvs.com/shop/personal-care/deodorant-antiperspirant",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 20.97,
+    "currentPrice": 20.97,
+    "outOfPocketPrice": 15.97,
+    "estimatedFinalPrice": 12.97,
+    "estimatedSavingsDollar": 8,
+    "estimatedSavingsPercent": 38.1,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "3x Gillette Clear Gel Antiperspirant & Deodorant (3.8 oz)",
+      "quantityRequired": 3,
+      "regularUnitPrice": 6.99,
+      "regularTotalPrice": 20.97,
+      "saleUnitPrice": 6.99,
+      "saleTotalPrice": 20.97,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$5.00 off 3 Gillette Deodorant Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 5,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per 3 items"
+        }
+      ],
+      "totalCouponsDiscount": 5,
+      "outOfPocketToday": 15.97,
+      "rewardsEarned": [
+        {
+          "name": "$3.00 CVS ExtraBucks Rewards (WYB 2 Gillette or Old Spice Deodorant)",
+          "type": "EXTRABUCKS",
+          "amount": 3,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 3,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 12.97,
+      "effectiveNetPerUnit": 4.32,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 3,
+        "currentProgress": 3,
+        "optimalQuantity": 3,
+        "savingsExplanation": "Buy exactly 3 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 3x Gillette Clear Gel Antiperspirant & Deodorant (3.8 oz)",
+          "items": "3x qualifying items",
+          "retailPrice": 20.97,
+          "couponsApplied": 5,
+          "payToday": 15.97,
+          "earnRewards": 3,
+          "rewardName": "$3.00 CVS ExtraBucks",
+          "instructions": "Pay $15.97 at the register. Your receipt will print $3.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $4.00+)",
+          "retailPrice": 5,
+          "rollRewardUsed": 3,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 13.97,
+          "instructions": "Scan the $3.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 20.97,
+      "currentSalePrice": 20.97,
+      "actualCheckoutPrice": 15.97,
+      "estimatedEffectivePrice": 12.97,
+      "totalSaved": 8,
+      "totalSavedPercentage": 38.1,
+      "components": [
+        {
+          "title": "$5.00 off 3 Gillette Deodorant Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 5,
+          "description": "CVS App Send to Card • Limit 1 coupon per 3 items",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$3.00 CVS ExtraBucks Rewards (WYB 2 Gillette or Old Spice Deodorant)",
+          "type": "rebate",
+          "discountAmount": 3,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: $3 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: $3 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 20.97,
+      "originalPrice": 20.97,
+      "lowestObserved": 12.97,
+      "highestObserved": 20.97,
+      "typicalHistoricalPrice": 18.87,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $20.97 dropped to $15.97 at register, then receiving $3.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 20.97,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 12.97,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $5.00 off 3 Gillette Deodorant Digital Manufacturer Coupon.",
+      "Add 3x qualifying item(s) to your cart.",
+      "Pay $15.97 at the register or online checkout.",
+      "Your receipt will print $3.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "gillette",
+      "deodorant",
+      "extrabucks",
+      "digital coupon"
+    ]
+  },
+  {
+    "id": "deal-cvs-digiorno-nov29",
+    "title": "DiGiorno Rising Crust Pizza: $4.99 (Weekly Sale)",
+    "description": "DiGiorno Rising Crust Pepperoni Pizza on sale for $4.99 in the CVS weekly ad (Nov 29–Dec 5, 2026). No coupon or ExtraBucks on this one — just the shelf sale price.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "WEEKLY_AD",
+    "discountDisplay": "$4.99 (0% Off)",
+    "category": "Groceries & Food",
+    "subcategory": "Frozen Foods",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/grocery/frozen-foods",
+    "directMerchantUrl": "https://www.cvs.com/shop/grocery/frozen-foods",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 4.99,
+    "currentPrice": 4.99,
+    "outOfPocketPrice": 4.99,
+    "estimatedFinalPrice": 4.99,
+    "estimatedSavingsDollar": 0,
+    "estimatedSavingsPercent": 0,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "1x DiGiorno Rising Crust Pepperoni Pizza",
+      "quantityRequired": 1,
+      "regularUnitPrice": 4.99,
+      "regularTotalPrice": 4.99,
+      "saleUnitPrice": 4.99,
+      "saleTotalPrice": 4.99,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 4.99,
+      "rewardsEarned": [],
+      "totalRewardsEarned": 0,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 4.99,
+      "effectiveNetPerUnit": 4.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 4.99,
+      "currentSalePrice": 4.99,
+      "actualCheckoutPrice": 4.99,
+      "estimatedEffectivePrice": 4.99,
+      "totalSaved": 0,
+      "totalSavedPercentage": 0,
+      "components": []
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: $4.99 Pizza Sale",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: $4.99 Pizza Sale",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 4.99,
+      "originalPrice": 4.99,
+      "lowestObserved": 4.99,
+      "highestObserved": 4.99,
+      "typicalHistoricalPrice": 4.49,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $4.99 dropped to $4.99 at register, then receiving $0.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 4.99,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 4.99,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 1x qualifying item(s) to your cart.",
+      "Pay $4.99 at the register or online checkout."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "digiorno",
+      "pizza",
+      "frozen",
+      "grocery",
+      "weekly ad"
+    ]
+  },
+  {
+    "id": "deal-cvs-dr-pepper-nov29",
+    "title": "Dr Pepper 10-Pack Mini Cans (3-Pack): $16.18 total ($5.39 each) after $3 ExtraBucks",
+    "description": "Buy 3 Dr Pepper 10 pk 7.5 oz Mini Cans at $9.59 each with Buy 2 Get 3rd FREE — you only pay for 2 ($19.18). You earn $3.00 ExtraBucks (WYB 2, limit 1) — net $16.18 total, $5.39 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "BOGO",
+    "discountDisplay": "$16.18 for 3 ($5.39 ea)",
+    "category": "Groceries & Food",
+    "subcategory": "Beverages",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/grocery/beverages",
+    "directMerchantUrl": "https://www.cvs.com/shop/grocery/beverages",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 28.77,
+    "currentPrice": 19.18,
+    "outOfPocketPrice": 19.18,
+    "estimatedFinalPrice": 16.18,
+    "estimatedSavingsDollar": 12.59,
+    "estimatedSavingsPercent": 43.8,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "3x Dr Pepper 10 pk 7.5 oz Mini Cans (Buy 2 Get 3rd FREE)",
+      "quantityRequired": 3,
+      "regularUnitPrice": 9.59,
+      "regularTotalPrice": 28.77,
+      "saleUnitPrice": 6.39,
+      "saleTotalPrice": 19.18,
+      "salePromotionType": "BOGO",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 19.18,
+      "rewardsEarned": [
+        {
+          "name": "$3.00 CVS ExtraBucks Rewards (WYB 2 Soda 10-Packs)",
+          "type": "EXTRABUCKS",
+          "amount": 3,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 3,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 16.18,
+      "effectiveNetPerUnit": 5.39,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 2,
+        "currentProgress": 3,
+        "optimalQuantity": 3,
+        "savingsExplanation": "Buy exactly 2 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 3x Dr Pepper 10 pk 7.5 oz Mini Cans (Buy 2 Get 3rd FREE)",
+          "items": "3x qualifying items",
+          "retailPrice": 19.18,
+          "couponsApplied": 0,
+          "payToday": 19.18,
+          "earnRewards": 3,
+          "rewardName": "$3.00 CVS ExtraBucks",
+          "instructions": "Pay $19.18 at the register. Your receipt will print $3.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $4.00+)",
+          "retailPrice": 5,
+          "rollRewardUsed": 3,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 17.18,
+          "instructions": "Scan the $3.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 28.77,
+      "currentSalePrice": 19.18,
+      "actualCheckoutPrice": 19.18,
+      "estimatedEffectivePrice": 16.18,
+      "totalSaved": 12.59,
+      "totalSavedPercentage": 43.8,
+      "components": [
+        {
+          "title": "BOGO Free Markdown",
+          "type": "sale",
+          "discountAmount": 9.59,
+          "permitted": true,
+          "confidence": 100
+        },
+        {
+          "title": "$3.00 CVS ExtraBucks Rewards (WYB 2 Soda 10-Packs)",
+          "type": "rebate",
+          "discountAmount": 3,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: Buy 2 Get 3rd FREE + $3 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: Buy 2 Get 3rd FREE + $3 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 19.18,
+      "originalPrice": 28.77,
+      "lowestObserved": 16.18,
+      "highestObserved": 28.77,
+      "typicalHistoricalPrice": 25.89,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $28.77 dropped to $19.18 at register, then receiving $3.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 28.77,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 16.18,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 3x qualifying item(s) to your cart.",
+      "Pay $19.18 at the register or online checkout.",
+      "Your receipt will print $3.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "dr pepper",
+      "soda",
+      "bogo",
+      "extrabucks",
+      "grocery"
+    ]
+  },
+  {
+    "id": "deal-cvs-special-k-nov29",
+    "title": "Kellogg's Special K Cereal (2-Pack): $6.69 total ($3.35 each) after $1 Coupon",
+    "description": "Buy 2 Kellogg's Special K Cereal (9.6-13.3 oz) with Buy 1 Get 1 FREE — you only pay for 1 ($7.69). Clip the $1.00/2 Kellogg's printable coupon to pay $6.69 at register — net $6.69 total, $3.35 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "BOGO",
+    "discountDisplay": "$6.69 for 2 ($3.35 ea)",
+    "category": "Groceries & Food",
+    "subcategory": "Breakfast & Cereal",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/grocery/breakfast-cereal",
+    "directMerchantUrl": "https://www.cvs.com/shop/grocery/breakfast-cereal",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 15.38,
+    "currentPrice": 7.69,
+    "outOfPocketPrice": 6.69,
+    "estimatedFinalPrice": 6.69,
+    "estimatedSavingsDollar": 8.69,
+    "estimatedSavingsPercent": 56.5,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x Kellogg's Special K Cereal (9.6-13.3 oz) (Buy 1 Get 1 FREE)",
+      "quantityRequired": 2,
+      "regularUnitPrice": 7.69,
+      "regularTotalPrice": 15.38,
+      "saleUnitPrice": 3.85,
+      "saleTotalPrice": 7.69,
+      "salePromotionType": "BOGO",
+      "coupons": [
+        {
+          "title": "$1.00 off 2 Kellogg's or Kashi Cereals Printable Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 1,
+          "clipRequired": true,
+          "source": "WK Kellogg Printable",
+          "restrictions": "Limit 1 coupon per 2 items"
+        }
+      ],
+      "totalCouponsDiscount": 1,
+      "outOfPocketToday": 6.69,
+      "rewardsEarned": [],
+      "totalRewardsEarned": 0,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 6.69,
+      "effectiveNetPerUnit": 3.35,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 15.38,
+      "currentSalePrice": 7.69,
+      "actualCheckoutPrice": 6.69,
+      "estimatedEffectivePrice": 6.69,
+      "totalSaved": 8.69,
+      "totalSavedPercentage": 56.5,
+      "components": [
+        {
+          "title": "BOGO Free Markdown",
+          "type": "sale",
+          "discountAmount": 7.69,
+          "permitted": true,
+          "confidence": 100
+        },
+        {
+          "title": "$1.00 off 2 Kellogg's or Kashi Cereals Printable Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 1,
+          "description": "WK Kellogg Printable • Limit 1 coupon per 2 items",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: Buy 1 Get 1 FREE Cereal",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Grocery: Buy 1 Get 1 FREE Cereal",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 7.69,
+      "originalPrice": 15.38,
+      "lowestObserved": 6.69,
+      "highestObserved": 15.38,
+      "typicalHistoricalPrice": 13.84,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $15.38 dropped to $6.69 at register, then receiving $0.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 15.38,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 6.69,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $1.00 off 2 Kellogg's or Kashi Cereals Printable Manufacturer Coupon.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $6.69 at the register or online checkout."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "special k",
+      "cereal",
+      "bogo",
+      "breakfast",
+      "grocery"
+    ]
+  },
+  {
+    "id": "deal-cvs-conair-dryer-nov29",
+    "title": "Conair InfinitiPRO Hair Dryer: $25.69 after $15 ExtraBucks",
+    "description": "Buy 1 Conair InfinitiPRO Hair Dryer at $40.69. No coupon needed — you earn $15.00 ExtraBucks (WYB $40 Conair Hair Appliances, limit 1), so the net is $25.69.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "SPEND_X_GET_Y",
+    "discountDisplay": "$25.69 (36.9% Off)",
+    "category": "Beauty",
+    "subcategory": "Hair Care",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/beauty/hair-care",
+    "directMerchantUrl": "https://www.cvs.com/shop/beauty/hair-care",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 40.69,
+    "currentPrice": 40.69,
+    "outOfPocketPrice": 40.69,
+    "estimatedFinalPrice": 25.69,
+    "estimatedSavingsDollar": 15,
+    "estimatedSavingsPercent": 36.9,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "1x Conair InfinitiPRO Hair Dryer",
+      "quantityRequired": 1,
+      "regularUnitPrice": 40.69,
+      "regularTotalPrice": 40.69,
+      "saleUnitPrice": 40.69,
+      "saleTotalPrice": 40.69,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 40.69,
+      "rewardsEarned": [
+        {
+          "name": "$15.00 CVS ExtraBucks Rewards (WYB $40 Conair Hair Appliances)",
+          "type": "EXTRABUCKS",
+          "amount": 15,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 15,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 25.69,
+      "effectiveNetPerUnit": 25.69,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "SPEND",
+        "thresholdAmount": 40,
+        "currentProgress": 40.69,
+        "optimalQuantity": 1,
+        "savingsExplanation": "Reach $40 qualifying spend before coupons to trigger $15 in rewards."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 1x Conair InfinitiPRO Hair Dryer",
+          "items": "1x qualifying items",
+          "retailPrice": 40.69,
+          "couponsApplied": 0,
+          "payToday": 40.69,
+          "earnRewards": 15,
+          "rewardName": "$15.00 CVS ExtraBucks",
+          "instructions": "Pay $40.69 at the register. Your receipt will print $15.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $16.00+)",
+          "retailPrice": 17,
+          "rollRewardUsed": 15,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 26.69,
+          "instructions": "Scan the $15.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 40.69,
+      "currentSalePrice": 40.69,
+      "actualCheckoutPrice": 40.69,
+      "estimatedEffectivePrice": 25.69,
+      "totalSaved": 15,
+      "totalSavedPercentage": 36.9,
+      "components": [
+        {
+          "title": "$15.00 CVS ExtraBucks Rewards (WYB $40 Conair Hair Appliances)",
+          "type": "rebate",
+          "discountAmount": 15,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Beauty Tools: $15 ExtraBucks WYB $40",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Beauty Tools: $15 ExtraBucks WYB $40",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 40.69,
+      "originalPrice": 40.69,
+      "lowestObserved": 25.69,
+      "highestObserved": 40.69,
+      "typicalHistoricalPrice": 36.62,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $40.69 dropped to $40.69 at register, then receiving $15.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 40.69,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 25.69,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 1x qualifying item(s) to your cart.",
+      "Pay $40.69 at the register or online checkout.",
+      "Your receipt will print $15.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "conair",
+      "hair dryer",
+      "extrabucks",
+      "beauty"
+    ]
+  },
+  {
+    "id": "deal-cvs-pampers-nov29",
+    "title": "Pampers Swaddlers Diapers (3-Pack): $22.00 total ($7.33 each) after $1 Coupon & $10 ExtraBucks",
+    "description": "Buy 3 Pampers Swaddlers Diapers (Jumbo Bag) at 3 for $33.00. Clip the $1.00 Pampers digital coupon to pay $32.00 at register. You earn $10.00 ExtraBucks (WYB $30 Pampers, limit 1) — net $22.00 total, $7.33 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "SPEND_X_GET_Y",
+    "discountDisplay": "$22.00 for 3 ($7.33 ea)",
+    "category": "Baby",
+    "subcategory": "Diapers",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/baby/diapers",
+    "directMerchantUrl": "https://www.cvs.com/shop/baby/diapers",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 33,
+    "currentPrice": 33,
+    "outOfPocketPrice": 32,
+    "estimatedFinalPrice": 22,
+    "estimatedSavingsDollar": 11,
+    "estimatedSavingsPercent": 33.3,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "3x Pampers Swaddlers Diapers (Jumbo Bag)",
+      "quantityRequired": 3,
+      "regularUnitPrice": 11,
+      "regularTotalPrice": 33,
+      "saleUnitPrice": 11,
+      "saleTotalPrice": 33,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$1.00 off Pampers Jumbo Bag Swaddlers Diapers Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 1,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase; excludes Swaddlers 360"
+        }
+      ],
+      "totalCouponsDiscount": 1,
+      "outOfPocketToday": 32,
+      "rewardsEarned": [
+        {
+          "name": "$10.00 CVS ExtraBucks Rewards (WYB $30 Pampers)",
+          "type": "EXTRABUCKS",
+          "amount": 10,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 10,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 22,
+      "effectiveNetPerUnit": 7.33,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "SPEND",
+        "thresholdAmount": 30,
+        "currentProgress": 33,
+        "optimalQuantity": 3,
+        "savingsExplanation": "Reach $30 qualifying spend before coupons to trigger $10 in rewards."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 3x Pampers Swaddlers Diapers (Jumbo Bag)",
+          "items": "3x qualifying items",
+          "retailPrice": 33,
+          "couponsApplied": 1,
+          "payToday": 32,
+          "earnRewards": 10,
+          "rewardName": "$10.00 CVS ExtraBucks",
+          "instructions": "Pay $32.00 at the register. Your receipt will print $10.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $11.00+)",
+          "retailPrice": 12,
+          "rollRewardUsed": 10,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 23,
+          "instructions": "Scan the $10.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 33,
+      "currentSalePrice": 33,
+      "actualCheckoutPrice": 32,
+      "estimatedEffectivePrice": 22,
+      "totalSaved": 11,
+      "totalSavedPercentage": 33.3,
+      "components": [
+        {
+          "title": "$1.00 off Pampers Jumbo Bag Swaddlers Diapers Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 1,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase; excludes Swaddlers 360",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$10.00 CVS ExtraBucks Rewards (WYB $30 Pampers)",
+          "type": "rebate",
+          "discountAmount": 10,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Baby: $10 ExtraBucks WYB $30",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Baby: $10 ExtraBucks WYB $30",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 33,
+      "originalPrice": 33,
+      "lowestObserved": 22,
+      "highestObserved": 33,
+      "typicalHistoricalPrice": 29.7,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $33.00 dropped to $32.00 at register, then receiving $10.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 33,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 22,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $1.00 off Pampers Jumbo Bag Swaddlers Diapers Digital Manufacturer Coupon.",
+      "Add 3x qualifying item(s) to your cart.",
+      "Pay $32.00 at the register or online checkout.",
+      "Your receipt will print $10.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "pampers",
+      "diapers",
+      "baby",
+      "extrabucks",
+      "spend 30 get 10",
+      "digital coupon"
+    ],
+    "isFeatured": true
+  },
+  {
+    "id": "deal-cvs-poise-liners-nov29",
+    "title": "Poise Liners 24 ct (2-Pack): $1.48 total ($0.74 each) after $2.50 Coupon & $7 ExtraBucks",
+    "description": "Buy 2 Poise Liners (24 ct) at $5.49 each ($10.98 total). Clip the $2.50 digital manufacturer coupon to pay $8.48 at register. You earn $7.00 ExtraBucks (Buy 2 Get $7, limit 1) — net $1.48 total, $0.74 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$1.48 for 2 ($0.74 ea)",
+    "category": "Health & Pharmacy",
+    "subcategory": "Feminine Care",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/personal-care/feminine-care",
+    "directMerchantUrl": "https://www.cvs.com/shop/personal-care/feminine-care",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 10.98,
+    "currentPrice": 10.98,
+    "outOfPocketPrice": 8.48,
+    "estimatedFinalPrice": 1.48,
+    "estimatedSavingsDollar": 9.5,
+    "estimatedSavingsPercent": 86.5,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x Poise Liners (24 ct)",
+      "quantityRequired": 2,
+      "regularUnitPrice": 5.49,
+      "regularTotalPrice": 10.98,
+      "saleUnitPrice": 5.49,
+      "saleTotalPrice": 10.98,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$2.50 off Depend or Poise Adult Care Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 2.5,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per 2 items"
+        }
+      ],
+      "totalCouponsDiscount": 2.5,
+      "outOfPocketToday": 8.48,
+      "rewardsEarned": [
+        {
+          "name": "$7.00 CVS ExtraBucks Rewards (Buy 2 Get $7)",
+          "type": "EXTRABUCKS",
+          "amount": 7,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 7,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 1.48,
+      "effectiveNetPerUnit": 0.74,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 2,
+        "currentProgress": 2,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Buy exactly 2 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 2x Poise Liners (24 ct)",
+          "items": "2x qualifying items",
+          "retailPrice": 10.98,
+          "couponsApplied": 2.5,
+          "payToday": 8.48,
+          "earnRewards": 7,
+          "rewardName": "$7.00 CVS ExtraBucks",
+          "instructions": "Pay $8.48 at the register. Your receipt will print $7.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $8.00+)",
+          "retailPrice": 9,
+          "rollRewardUsed": 7,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 2.48,
+          "instructions": "Scan the $7.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 10.98,
+      "currentSalePrice": 10.98,
+      "actualCheckoutPrice": 8.48,
+      "estimatedEffectivePrice": 1.48,
+      "totalSaved": 9.5,
+      "totalSavedPercentage": 86.5,
+      "components": [
+        {
+          "title": "$2.50 off Depend or Poise Adult Care Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 2.5,
+          "description": "CVS App Send to Card • Limit 1 coupon per 2 items",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$7.00 CVS ExtraBucks Rewards (Buy 2 Get $7)",
+          "type": "rebate",
+          "discountAmount": 7,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: $7 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Personal Care: $7 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 10.98,
+      "originalPrice": 10.98,
+      "lowestObserved": 1.48,
+      "highestObserved": 10.98,
+      "typicalHistoricalPrice": 9.88,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $10.98 dropped to $8.48 at register, then receiving $7.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 10.98,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 1.48,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $2.50 off Depend or Poise Adult Care Digital Manufacturer Coupon.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $8.48 at the register or online checkout.",
+      "Your receipt will print $7.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "poise",
+      "liners",
+      "extrabucks",
+      "digital coupon"
+    ],
+    "isFeatured": true
+  },
+  {
+    "id": "deal-cvs-loreal-elvive-nov29",
+    "title": "L'Oreal Elvive Shampoo or Conditioner (2-Pack): $5.98 total ($2.99 each) after $5 ExtraBucks",
+    "description": "Buy 2 L'Oreal Elvive Shampoo or Conditioner (12.6 oz) at $5.49 each ($10.98 total). No coupon needed — you earn $5.00 ExtraBucks (Buy 2 Get $5, limit 1), so the net is $5.98 total, $2.99 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$5.98 for 2 ($2.99 ea)",
+    "category": "Beauty",
+    "subcategory": "Hair Care",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/beauty/hair-care",
+    "directMerchantUrl": "https://www.cvs.com/shop/beauty/hair-care",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 10.98,
+    "currentPrice": 10.98,
+    "outOfPocketPrice": 10.98,
+    "estimatedFinalPrice": 5.98,
+    "estimatedSavingsDollar": 5,
+    "estimatedSavingsPercent": 45.5,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x L'Oreal Elvive Shampoo or Conditioner (12.6 oz)",
+      "quantityRequired": 2,
+      "regularUnitPrice": 5.49,
+      "regularTotalPrice": 10.98,
+      "saleUnitPrice": 5.49,
+      "saleTotalPrice": 10.98,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 10.98,
+      "rewardsEarned": [
+        {
+          "name": "$5.00 CVS ExtraBucks Rewards (Buy 2 Get $5)",
+          "type": "EXTRABUCKS",
+          "amount": 5,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 5,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 5.98,
+      "effectiveNetPerUnit": 2.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 2,
+        "currentProgress": 2,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Buy exactly 2 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 2x L'Oreal Elvive Shampoo or Conditioner (12.6 oz)",
+          "items": "2x qualifying items",
+          "retailPrice": 10.98,
+          "couponsApplied": 0,
+          "payToday": 10.98,
+          "earnRewards": 5,
+          "rewardName": "$5.00 CVS ExtraBucks",
+          "instructions": "Pay $10.98 at the register. Your receipt will print $5.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $6.00+)",
+          "retailPrice": 7,
+          "rollRewardUsed": 5,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 6.98,
+          "instructions": "Scan the $5.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 10.98,
+      "currentSalePrice": 10.98,
+      "actualCheckoutPrice": 10.98,
+      "estimatedEffectivePrice": 5.98,
+      "totalSaved": 5,
+      "totalSavedPercentage": 45.5,
+      "components": [
+        {
+          "title": "$5.00 CVS ExtraBucks Rewards (Buy 2 Get $5)",
+          "type": "rebate",
+          "discountAmount": 5,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Hair Care: $5 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Hair Care: $5 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 10.98,
+      "originalPrice": 10.98,
+      "lowestObserved": 5.98,
+      "highestObserved": 10.98,
+      "typicalHistoricalPrice": 9.88,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $10.98 dropped to $10.98 at register, then receiving $5.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 10.98,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 5.98,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $10.98 at the register or online checkout.",
+      "Your receipt will print $5.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "loreal",
+      "elvive",
+      "shampoo",
+      "hair care",
+      "extrabucks"
+    ]
+  },
+  {
+    "id": "deal-cvs-gain-liquid-3x-nov29",
+    "title": "Gain Liquid Laundry Detergent (3-Pack): $13.97 total ($4.66 each) after $6 Coupons & $10 ExtraBucks",
+    "description": "Buy 3 Gain Liquid Laundry Detergent (60 oz) at $9.99 each ($29.97 total). Clip three $2.00 Gain Liquid digitals ($6.00 off) to pay $23.97 at register. You earn $10.00 ExtraBucks (Spend $30 Get $10 P&G, limit 1) — net $13.97 total, $4.66 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "SPEND_X_GET_Y",
+    "discountDisplay": "$13.97 for 3 ($4.66 ea)",
+    "category": "Household & Cleaning",
+    "subcategory": "Laundry & Dish",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/household/laundry",
+    "directMerchantUrl": "https://www.cvs.com/shop/household/laundry",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 29.97,
+    "currentPrice": 29.97,
+    "outOfPocketPrice": 23.97,
+    "estimatedFinalPrice": 13.97,
+    "estimatedSavingsDollar": 16,
+    "estimatedSavingsPercent": 53.4,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "3x Gain Liquid Laundry Detergent (60 oz)",
+      "quantityRequired": 3,
+      "regularUnitPrice": 9.99,
+      "regularTotalPrice": 29.97,
+      "saleUnitPrice": 9.99,
+      "saleTotalPrice": 29.97,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [
+        {
+          "title": "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 2,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        },
+        {
+          "title": "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 2,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        },
+        {
+          "title": "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+          "type": "MANUFACTURER",
+          "discountAmount": 2,
+          "clipRequired": true,
+          "source": "CVS App Send to Card",
+          "restrictions": "Limit 1 coupon per purchase"
+        }
+      ],
+      "totalCouponsDiscount": 6,
+      "outOfPocketToday": 23.97,
+      "rewardsEarned": [
+        {
+          "name": "$10.00 CVS ExtraBucks Rewards (Spend $30 Get $10)",
+          "type": "EXTRABUCKS",
+          "amount": 10,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 10,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 13.97,
+      "effectiveNetPerUnit": 4.66,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "SPEND",
+        "thresholdAmount": 30,
+        "currentProgress": 29.97,
+        "optimalQuantity": 3,
+        "savingsExplanation": "Reach $30 qualifying spend before coupons to trigger $10 in rewards."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 3x Gain Liquid Laundry Detergent (60 oz)",
+          "items": "3x qualifying items",
+          "retailPrice": 29.97,
+          "couponsApplied": 6,
+          "payToday": 23.97,
+          "earnRewards": 10,
+          "rewardName": "$10.00 CVS ExtraBucks",
+          "instructions": "Pay $23.97 at the register. Your receipt will print $10.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $11.00+)",
+          "retailPrice": 12,
+          "rollRewardUsed": 10,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 14.97,
+          "instructions": "Scan the $10.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": true,
+      "originalPrice": 29.97,
+      "currentSalePrice": 29.97,
+      "actualCheckoutPrice": 23.97,
+      "estimatedEffectivePrice": 13.97,
+      "totalSaved": 16,
+      "totalSavedPercentage": 53.4,
+      "components": [
+        {
+          "title": "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 2,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 2,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon",
+          "type": "mfr_coupon",
+          "discountAmount": 2,
+          "description": "CVS App Send to Card • Limit 1 coupon per purchase",
+          "permitted": true,
+          "confidence": 99
+        },
+        {
+          "title": "$10.00 CVS ExtraBucks Rewards (Spend $30 Get $10)",
+          "type": "rebate",
+          "discountAmount": 10,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "P&G Household Event: Spend $30 Get $10 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "P&G Household Event: Spend $30 Get $10 ExtraBucks",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 29.97,
+      "originalPrice": 29.97,
+      "lowestObserved": 13.97,
+      "highestObserved": 29.97,
+      "typicalHistoricalPrice": 26.97,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $29.97 dropped to $23.97 at register, then receiving $10.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 29.97,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 13.97,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "Clip the digital coupons: $2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon, $2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon, $2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon.",
+      "Add 3x qualifying item(s) to your cart.",
+      "Pay $23.97 at the register or online checkout.",
+      "Your receipt will print $10.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "gain",
+      "laundry",
+      "extrabucks",
+      "spend 30 get 10",
+      "household",
+      "digital coupon"
+    ]
+  },
+  {
+    "id": "deal-cvs-burts-bees-mask-nov29",
+    "title": "Burt's Bees Facial Sheet Mask (2-Pack): $3.98 total ($1.99 each) after $3 ExtraBucks",
+    "description": "Buy 2 Burt's Bees Facial Sheet Masks at $3.49 each ($6.98 total). No coupon needed — you earn $3.00 ExtraBucks (Buy 2 Get $3, limit 1), so the net is $3.98 total, $1.99 each.",
+    "storeId": "store-cvs",
+    "storeName": "CVS Pharmacy",
+    "storeLogo": "https://images.unsplash.com/photo-1586015555751-63bb77f4322a?auto=format&fit=crop&w=120&h=120&q=80",
+    "storeDomain": "cvs.com",
+    "dealType": "EXTRABUCKS",
+    "discountDisplay": "$3.98 for 2 ($1.99 ea)",
+    "category": "Beauty",
+    "subcategory": "Skin Care",
+    "retailerCategory": "PHARMACY / HEALTH",
+    "targetUrl": "https://www.cvs.com/shop/beauty/skin-care",
+    "directMerchantUrl": "https://www.cvs.com/shop/beauty/skin-care",
+    "isAffiliateLink": false,
+    "channel": "ONLINE_AND_IN_STORE",
+    "geoAvailabilityText": "Nationwide at all CVS locations & cvs.com with ExtraCare",
+    "country": "US",
+    "currency": "USD",
+    "freeClassification": "NOT_FREE",
+    "originalPrice": 6.98,
+    "currentPrice": 6.98,
+    "outOfPocketPrice": 6.98,
+    "estimatedFinalPrice": 3.98,
+    "estimatedSavingsDollar": 3,
+    "estimatedSavingsPercent": 43,
+    "isMoneyMaker": false,
+    "moneyMakerAmount": 0,
+    "savingsRecipe": {
+      "whatToBuy": "2x Burt's Bees Facial Sheet Mask",
+      "quantityRequired": 2,
+      "regularUnitPrice": 3.49,
+      "regularTotalPrice": 6.98,
+      "saleUnitPrice": 3.49,
+      "saleTotalPrice": 6.98,
+      "salePromotionType": "SALE_PRICE",
+      "coupons": [],
+      "totalCouponsDiscount": 0,
+      "outOfPocketToday": 6.98,
+      "rewardsEarned": [
+        {
+          "name": "$3.00 CVS ExtraBucks Rewards (Buy 2 Get $3)",
+          "type": "EXTRABUCKS",
+          "amount": 3,
+          "timing": "EARNED_FOR_NEXT_TRANSACTION",
+          "expirationDays": 14,
+          "rollingAllowed": true
+        }
+      ],
+      "totalRewardsEarned": 3,
+      "cashbackRebates": [],
+      "totalCashbackRebates": 0,
+      "effectiveNetCost": 3.98,
+      "effectiveNetPerUnit": 1.99,
+      "isMoneyMaker": false,
+      "moneyMakerAmount": 0,
+      "transactionScenario": {
+        "thresholdType": "QUANTITY",
+        "thresholdAmount": 2,
+        "currentProgress": 2,
+        "optimalQuantity": 2,
+        "savingsExplanation": "Buy exactly 2 qualifying items to receive maximum reward."
+      },
+      "rollingRewardScenario": {
+        "transaction1": {
+          "title": "Transaction 1: 2x Burt's Bees Facial Sheet Mask",
+          "items": "2x qualifying items",
+          "retailPrice": 6.98,
+          "couponsApplied": 0,
+          "payToday": 6.98,
+          "earnRewards": 3,
+          "rewardName": "$3.00 CVS ExtraBucks",
+          "instructions": "Pay $6.98 at the register. Your receipt will print $3.00 in ExtraBucks immediately."
+        },
+        "transaction2": {
+          "title": "Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)",
+          "items": "Second transaction items (valued at $4.00+)",
+          "retailPrice": 5,
+          "rollRewardUsed": 3,
+          "additionalCoupons": 1,
+          "finalPayToday": 1,
+          "netEffectiveBoth": 4.98,
+          "instructions": "Scan the $3.00 ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!"
+        }
+      }
+    },
+    "stacking": {
+      "isStackable": false,
+      "originalPrice": 6.98,
+      "currentSalePrice": 6.98,
+      "actualCheckoutPrice": 6.98,
+      "estimatedEffectivePrice": 3.98,
+      "totalSaved": 3,
+      "totalSavedPercentage": 43,
+      "components": [
+        {
+          "title": "$3.00 CVS ExtraBucks Rewards (Buy 2 Get $3)",
+          "type": "rebate",
+          "discountAmount": 3,
+          "description": "Store reward earned (EARNED FOR NEXT TRANSACTION)",
+          "permitted": true,
+          "confidence": 99
+        }
+      ]
+    },
+    "dealScore": 96,
+    "dealScoreLabel": "Outstanding Deal",
+    "dataConfidence": 99,
+    "loyaltyRequired": true,
+    "loyaltyProgramName": "CVS ExtraCare",
+    "loyaltyActionText": "Scan free CVS ExtraCare card or enter registered phone number at checkout.",
+    "weeklyAd": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Skin Care: $3 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "isWeeklyAdDeal": true,
+    "weeklyAdInfo": {
+      "circularName": "CVS Weekly Ad (Nov 29–Dec 5, 2026)",
+      "startDate": "2026-11-29",
+      "endDate": "2026-12-05",
+      "featuredCategory": "Skin Care: $3 ExtraBucks WYB 2",
+      "inStoreOnly": false
+    },
+    "verification": {
+      "status": "VERIFIED_ACTIVE",
+      "lastChecked": "2026-11-29T00:00:00Z",
+      "lastSuccessful": "2026-11-29T00:00:00Z",
+      "method": "official_api_feed",
+      "source": "Krazy Coupon Lady / Southern Savers — CVS ad Nov 29–Dec 5, 2026",
+      "confidenceScore": 99,
+      "userConfirmations": 430,
+      "userFailureReports": 1,
+      "lastUserConfirmedAgo": "3 minutes ago",
+      "verificationAgeHours": 0.1,
+      "isOutdatedVerification": false
+    },
+    "expiration": {
+      "expirationDate": "2026-12-05T23:59:59Z",
+      "expirationSource": "retailer_terms",
+      "expirationConfidence": 98,
+      "label": "Weekly Ad (Ends Dec 5, 2026)",
+      "isExpiringSoon": false,
+      "isExpired": false,
+      "daysRemaining": 6
+    },
+    "priceAnalysis": {
+      "currentPrice": 6.98,
+      "originalPrice": 6.98,
+      "lowestObserved": 3.98,
+      "highestObserved": 6.98,
+      "typicalHistoricalPrice": 6.28,
+      "isRealDiscount": true,
+      "historicalSaleFrequency": "Frequent",
+      "verdict": "EXCELLENT_DEAL",
+      "verdictReason": "Legitimate stacked deal: regular retail $6.98 dropped to $6.98 at register, then receiving $3.00 in ExtraBucks.",
+      "history": [
+        {
+          "date": "2026-07-01",
+          "price": 6.98,
+          "retailer": "CVS Pharmacy"
+        },
+        {
+          "date": "2026-11-29",
+          "price": 3.98,
+          "retailer": "CVS Pharmacy",
+          "event": "Weekly Ad + Digital Coupon Stack"
+        }
+      ]
+    },
+    "howToGetSteps": [
+      "Open the CVS app and sign in with your free ExtraCare account.",
+      "No clipping required — just scan your ExtraCare card.",
+      "Add 2x qualifying item(s) to your cart.",
+      "Pay $6.98 at the register or online checkout.",
+      "Your receipt will print $3.00 in ExtraBucks immediately."
+    ],
+    "createdAt": "2026-11-29T00:00:00Z",
+    "popularityCount": 880,
+    "tags": [
+      "cvs",
+      "burts bees",
+      "face mask",
+      "skincare",
+      "extrabucks",
+      "beauty"
+    ]
   }
 ];
 

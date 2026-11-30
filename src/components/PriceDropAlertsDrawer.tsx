@@ -18,6 +18,7 @@ interface PriceDropAlertsDrawerProps {
   alerts: PriceDropCombinationAlert[];
   currency?: SupportedCurrency;
   onSelectDeal?: (dealId: string) => void;
+  onDismissAlert?: (alertId: string) => void;
 }
 
 export const PriceDropAlertsDrawer: React.FC<PriceDropAlertsDrawerProps> = ({
@@ -25,7 +26,8 @@ export const PriceDropAlertsDrawer: React.FC<PriceDropAlertsDrawerProps> = ({
   onClose,
   alerts,
   currency = 'USD',
-  onSelectDeal
+  onSelectDeal,
+  onDismissAlert
 }) => {
   if (!isOpen) return null;
 
@@ -84,6 +86,20 @@ export const PriceDropAlertsDrawer: React.FC<PriceDropAlertsDrawerProps> = ({
                     <Clock className="w-3 h-3" />
                     <span>Active</span>
                   </span>
+                  {onDismissAlert && (
+                    <button
+                      type="button"
+                      title="Dismiss this alert"
+                      aria-label="Dismiss this alert"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDismissAlert(alert.id);
+                      }}
+                      className="p-1 rounded-md text-neutral-500 hover:text-white hover:bg-[#1a2133] transition-colors"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
                 </div>
 
                 <h3 className="font-bold text-sm text-neutral-100 group-hover:text-blue-300 transition-colors mb-1.5">

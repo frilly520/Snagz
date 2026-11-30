@@ -760,86 +760,6 @@ export const initialDeals: Deal[] = [
     isFeatured: false
   },
 
-  // 6. TRUE 100% $0 FREE OFFER: US National Parks Free Entrance Day
-  {
-    id: 'deal-free-national-park',
-    title: 'Free Entrance to All 400+ US National Parks (Fee-Free Day)',
-    description: '100% $0 Free admission to all National Park Service sites nationwide (Yosemite, Grand Canyon, Yellowstone, Zion). No purchase, card, or reservation fee needed.',
-    storeId: 'store-rei',
-    storeName: 'National Park Service',
-    storeLogo: 'https://images.unsplash.com/photo-1504280390367-361c6d9f38f4?auto=format&fit=crop&w=120&h=120&q=80',
-    storeDomain: 'nps.gov',
-    dealType: 'free_offer',
-    discountDisplay: '100% $0 FREE',
-    category: 'Outdoors & Sports',
-    subcategory: 'Recreation',
-    targetUrl: 'https://www.nps.gov/planyourvisit/fee-free-parks.htm',
-    directMerchantUrl: 'https://www.nps.gov/planyourvisit/fee-free-parks.htm',
-    isAffiliateLink: false,
-    channel: 'IN_STORE',
-    geoAvailabilityText: 'Available nationwide at all 400+ US National Park Service physical gates',
-    country: 'US',
-    currency: 'USD',
-    freeClassification: '$0_FREE',
-    whyNotFree: {
-      isActuallyFree: true,
-      classification: '$0_FREE',
-      headline: 'VERIFIED 100% $0 FREE — Zero Spend, Card or Subscription Required',
-      requirements: [
-        'Physical arrival at any National Park gate during official operating hours',
-        'No vehicle entry fee or per-person entrance fee collected',
-        'No credit card, reservation, or account signup needed'
-      ],
-      minimumCommitmentDollar: 0.00,
-      creditCardRequired: false,
-      autoRenews: false,
-      explanation: 'Official federal fee-free holiday. Vehicle and pedestrian entrance fees (normally $20–$35 per vehicle) are completely waived for all visitors.'
-    },
-    originalPrice: 35.00,
-    currentPrice: 0.00,
-    estimatedFinalPrice: 0.00,
-    estimatedSavingsDollar: 35.00,
-    estimatedSavingsPercent: 100,
-    dealScore: 99,
-    dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: 100,
-    scoreFactors: {
-      discountDepth: 100,
-      reliability: 100,
-      priceHistoryAdvantage: 100,
-      stackPotential: 90,
-      communityTrust: 100
-    },
-    verification: {
-      status: 'VERIFIED_ACTIVE',
-      lastChecked: '2026-08-30T18:00:00Z',
-      lastSuccessful: '2026-08-30T18:00:00Z',
-      method: 'official_api_feed',
-      source: 'Official US Government Portal (nps.gov)',
-      confidenceScore: 100,
-      userConfirmations: 412,
-      userFailureReports: 0,
-      lastUserConfirmedAgo: '5 minutes ago',
-      verificationAgeHours: 0.1,
-      isOutdatedVerification: false
-    },
-    expiration: {
-      expirationDate: '2026-09-01T23:59:59Z',
-      expirationSource: 'retailer_terms',
-      expirationConfidence: 100,
-      label: 'Expires in 2 days',
-      isExpiringSoon: true,
-      isExpired: false,
-      daysRemaining: 2
-    },
-    sourcePriority: 1,
-    sourceName: 'Official Government Portal (nps.gov)',
-    createdAt: '2026-08-30T06:00:00Z',
-    popularityCount: 890,
-    tags: ['free', 'parks', 'outdoors', 'travel', '$0 free', 'nps'],
-    isFeatured: true
-  },
-
   // 7. SEPHORA FREE DELUXE SAMPLE BUNDLE (FREE WITH PURCHASE)
   {
     id: 'deal-sephora-free-samples',
@@ -1166,69 +1086,12 @@ export const initialDeals: Deal[] = [
 
 // Initial Price Drop Combination Alerts Feed
 export const initialPriceDropAlerts: PriceDropCombinationAlert[] = [
-  {
-    id: 'alert-tv-drop-1',
-    dealId: 'deal-55-inch-tv-drop',
-    productName: 'Hisense 55-inch 4K ULED Google Smart TV',
-    storeName: 'Best Buy',
-    storeLogo: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80',
-    imageUrl: 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&h=300&q=80',
-    previousPrice: 399.00,
-    newPrice: 349.00,
-    couponCode: 'TV50SAVE',
-    couponSavings: 50.00,
-    cashbackAmount: 0.00,
-    freeShipping: true,
-    effectivePrice: 299.00,
-    totalSaved: 100.00,
-    lowestIn12Months: true,
-    lowestPrice12Months: 299.00,
-    headline: 'HUGE PRICE DROP + $50 COUPON COMBINATION',
-    description: 'Your watched 55-inch TV is now $299 after combining the store markdown ($349) with newly discovered coupon TV50SAVE. Lowest recorded price in the last 12 months!',
-    timestamp: '2026-08-30T18:45:00Z'
-  },
-  {
-    id: 'alert-headphones-drop-2',
-    dealId: 'deal-wireless-headphones-best-deal',
-    productName: 'Sony WH-1000XM5 Wireless Noise-Canceling Headphones',
-    storeName: 'Best Buy',
-    storeLogo: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80',
-    imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&h=300&q=80',
-    previousPrice: 199.00,
-    newPrice: 179.00,
-    couponCode: 'SONIC20',
-    couponSavings: 20.00,
-    cashbackAmount: 8.00,
-    freeShipping: true,
-    effectivePrice: 151.00,
-    totalSaved: 48.00,
-    lowestIn12Months: true,
-    lowestPrice12Months: 151.00,
-    headline: 'BEST DEAL DETECTED: $151 EFFECTIVE FINAL PRICE',
-    description: 'Sony WH-1000XM5 hit an all-time low of $151 after stacking code SONIC20 (-$20) and 4.5% cashback (-$8). Lowest price in 12 months.',
-    timestamp: '2026-08-30T18:52:00Z'
-  },
-  {
-    id: 'alert-macbook-drop-3',
-    dealId: 'deal-macbook-air-m3',
-    productName: 'Apple MacBook Air 13-inch M3 (16GB RAM)',
-    storeName: 'Best Buy',
-    storeLogo: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80',
-    imageUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=400&h=300&q=80',
-    previousPrice: 1099.00,
-    newPrice: 899.00,
-    couponCode: 'MAC100',
-    couponSavings: 100.00,
-    cashbackAmount: 0.00,
-    freeShipping: true,
-    effectivePrice: 799.00,
-    totalSaved: 300.00,
-    lowestIn12Months: true,
-    lowestPrice12Months: 799.00,
-    headline: 'ALL-TIME LOW: $300 SAVINGS ON MACBOOK AIR M3',
-    description: 'Apple MacBook Air M3 dropped from $1,099 to $899 sale price plus $100 off coupon MAC100. Net price $799.',
-    timestamp: '2026-08-30T18:50:00Z'
-  }
+  // Intentionally empty. Three stale seed alerts lived here (a TV, Sony
+  // headphones and a MacBook Air, all timestamped 2026-08-30 with unverified
+  // coupon codes). They loaded into db.priceDropAlerts on every server start,
+  // so the bell badge showed "3" forever on every device, and the drawer had
+  // no way to dismiss them. Real alerts are created by the alerting flow;
+  // until one exists, the badge must read 0 — never a hardcoded seed.
 ];
 
 // Initial Savings Tracker State (Audited & Confirmed)
@@ -1372,9 +1235,8 @@ export const initialUserLists: UserList[] = [
     id: 'list-freebies',
     name: 'Freebies & Weekend Outings',
     description: 'Zero-dollar free admissions and sample packs.',
-    dealIds: ['deal-free-national-park', 'deal-sephora-free-samples'],
+    dealIds: ['deal-sephora-free-samples'],
     notes: {
-      'deal-free-national-park': 'Yosemite entrance fee waived this weekend!'
     },
     createdAt: '2026-08-22T14:00:00Z',
     updatedAt: '2026-08-30T18:00:00Z'
@@ -1504,7 +1366,7 @@ class InMemoryDatabase {
   priceDropAlerts: PriceDropCombinationAlert[] = [...initialPriceDropAlerts];
   savingsTracker: SavingsTrackerState = { ...initialSavingsTracker };
   privacySettings: UserPrivacySettings = { ...initialPrivacySettings };
-  savedDealIds: Set<string> = new Set(['deal-wireless-headphones-best-deal', 'deal-free-national-park', 'deal-cvs-extrabucks-colgate', 'deal-kroger-fresh-chicken-weekly']);
+  savedDealIds: Set<string> = new Set(['deal-wireless-headphones-best-deal', 'deal-kroger-fresh-chicken-weekly']);
   followedStoreIds: Set<string> = new Set(['store-cvs', 'store-kroger', 'store-walmart', 'store-homedepot', 'store-aldi']);
   searchHistory: string[] = ['CVS', 'Kroger chicken', 'Walmart Rollback', 'Home Depot tools', 'Dollar General $5 off $25'];
   locations: StoreLocation[] = [...sampleStoreLocations];

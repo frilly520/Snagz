@@ -38,7 +38,15 @@ export default async function handler(req: any, res: any) {
     // Fast-path direct responses for common GET reads on Vercel
     if (req.method === 'GET') {
       if (subpath === 'alerts/price-drops') {
-        const payload = db.priceDropAlerts || [];
+        // Only serve fresh alerts. A price-drop alert older than 7 days is
+        // stale and must never stick on the bell forever — the three Aug 30
+        // 2026 seed alerts did exactly that (same on every device, no way
+        // to clear them), because nothing ever expired or dismissed them.
+        const fresh = (db.priceDropAlerts || []).filter(a => {
+          const t = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+          return !isNaN(t) && Date.now() - t < 7 * 24 * 60 * 60 * 1000;
+        });
+        const payload = fresh;
         if (typeof res.status === 'function') return res.status(200).json(payload);
         res.statusCode = 200;
         return res.end(JSON.stringify(payload));

@@ -2,6 +2,22 @@ import { db } from '../db';
 import { pennyService } from '../pennyService';
 import { feedManager } from '../collectors/feedManager';
 
+// Expired deals are never served. A deal is expired when it is flagged
+// isExpired, or when its expirationDate is in the past. Deals with no
+// expirationDate at all are NOT hidden by this check — they are dateless,
+// which is a separate data problem (live deals must be given real dates;
+// see the Colgate fix, expirationDate 2026-12-05).
+function isExpiredDeal(d: any): boolean {
+  const exp = d?.expiration;
+  if (!exp) return false;
+  if (exp.isExpired === true) return true;
+  if (typeof exp.expirationDate === 'string' && exp.expirationDate) {
+    const end = new Date(exp.expirationDate).getTime();
+    if (!Number.isNaN(end) && end < Date.now()) return true;
+  }
+  return false;
+}
+
 // Vercel Serverless Function: GET /api/deals
 // Direct file-based route on Vercel handling all deal queries, search, and sorting.
 export default async function handler(req: any, res: any) {
@@ -37,7 +53,7 @@ export default async function handler(req: any, res: any) {
     const singleId = getParam('id') || (!parsedUrl.pathname.endsWith('/deals') && !parsedUrl.pathname.endsWith('/deals/') ? parsedUrl.pathname.replace(/^\/api\/deals\/?/, '').trim() : undefined);
     if (singleId) {
       const deal = db.deals.find(d => d.id === singleId);
-      if (!deal) {
+      if (!deal || isExpiredDeal(deal)) {
         if (typeof res.status === 'function' && typeof res.json === 'function') {
           return res.status(404).json({ error: 'Deal not found' });
         }
@@ -66,7 +82,8 @@ export default async function handler(req: any, res: any) {
     const channel = getParam('channel');
     const localOnly = getParam('localOnly') === 'true';
 
-    let results = [...db.deals];
+    // Never serve expired deals (past expirationDate or flagged isExpired).
+    let results = [...db.deals].filter(d => !isExpiredDeal(d));
 
     // Store filter
     if (storeId) {

@@ -1,0 +1,246 @@
+import { CollectorResult, RawDiscoveredDeal } from './types';
+
+const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+
+// Flipp (backflipp.wishabi.com) syndicates retailers' own weekly ads as public JSON.
+// No API key, no signup. This collector reads SALE PRICES ONLY — Flipp publishes no
+// coupon values and no ExtraBucks/Register Rewards stacks, so none are invented here.
+// Every deal this collector emits is labelled "stack unverified" in its description
+// and tags; a coupon/ECB stack is only real once a matchup source (Southern Savers,
+// Krazy Coupon Lady) or a human pass confirms it.
+const FLIPP_BASE = 'https://backflipp.wishabi.com';
+const LOCALE = 'en-us';
+const POSTAL_CODE = '50021'; // Ankeny, IA — the user's store area
+const REQUEST_TIMEOUT_MS = 15000;
+const MAX_ITEMS_PER_MERCHANT = 120;
+
+// Flipp's endpoints are public but undocumented and unsupported — they can change,
+// throttle (429) or geofence without notice. Cache aggressively (6h) and never hammer:
+// the daily cron + the 30-min stale check in feedManager would otherwise re-hit
+// Flipp on every ingestion run.
+const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
+let cachedResult: CollectorResult | null = null;
+let cachedAt = 0;
+
+interface TargetMerchant {
+  merchant: string; // Flipp `merchant` field, matched case-insensitively
+  id: string;
+  name: string;
+  domain: string;
+  logo: string;
+}
+
+const TARGET_MERCHANTS: TargetMerchant[] = [
+  {
+    merchant: 'CVS Pharmacy',
+    id: 'store-cvs',
+    name: 'CVS Pharmacy',
+    domain: 'cvs.com',
+    logo: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80'
+  },
+  {
+    merchant: 'Walgreens',
+    id: 'store-walgreens',
+    name: 'Walgreens',
+    domain: 'walgreens.com',
+    logo: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80'
+  },
+  {
+    merchant: 'Dollar General',
+    id: 'store-dollargeneral',
+    name: 'Dollar General',
+    domain: 'dollargeneral.com',
+    logo: 'https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80'
+  },
+  {
+    merchant: 'Walmart',
+    id: 'store-walmart',
+    name: 'Walmart',
+    domain: 'walmart.com',
+    logo: 'https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80'
+  },
+  {
+    merchant: 'Target',
+    id: 'store-target',
+    name: 'Target',
+    domain: 'target.com',
+    logo: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80'
+  }
+];
+
+interface FlippFlyer {
+  id: number;
+  name: string;
+  merchant: string;
+  merchant_id: number;
+  valid_from: string;
+  valid_to: string;
+}
+
+interface FlippItem {
+  id: number;
+  name: string;
+  brand?: string | null;
+  price?: string | null;
+  discount?: string | null;
+  valid_from?: string | null;
+  valid_to?: string | null;
+  cutout_image_url?: string | null;
+}
+
+async function fetchJson(url: string): Promise<any> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': USER_AGENT,
+        Accept: 'application/json'
+      },
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} from ${url}`);
+    }
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function fmtDate(iso: string | null | undefined): string {
+  // Format the calendar date as printed on the flyer (YYYY-MM-DD), NOT via
+  // Date.toLocaleDateString: the flyer times carry a -05:00 offset, and a server
+  // running in UTC would otherwise display the previous day.
+  if (!iso) return '';
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return '';
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${months[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`;
+}
+
+export async function fetchFlippWeeklyAds(): Promise<CollectorResult> {
+  const result: CollectorResult = {
+    collectorName: 'Flipp Weekly Ads',
+    deals: [],
+    coupons: [],
+    fetchedAt: new Date().toISOString()
+  };
+
+  // 6-hour in-memory cache: flyers change weekly, no reason to re-fetch per run.
+  if (cachedResult && Date.now() - cachedAt < CACHE_TTL_MS) {
+    console.log('[FlippCollector] Serving cached weekly-ad results');
+    return cachedResult;
+  }
+
+  const now = Date.now();
+
+  try {
+    // 1. Flyer list for the user's ZIP — pick the current weekly ad per merchant.
+    // A merchant can have several live flyers (e.g. Walgreens weekly + a monthly book);
+    // take the one whose window ends soonest, i.e. the weekly ad, not the monthly book.
+    const listData = await fetchJson(
+      `${FLIPP_BASE}/flipp/flyers?locale=${LOCALE}&postal_code=${POSTAL_CODE}`
+    );
+    const flyers: FlippFlyer[] = Array.isArray(listData?.flyers) ? listData.flyers : [];
+    if (flyers.length === 0) {
+      result.error = 'Flipp returned no flyers for this ZIP';
+      return result;
+    }
+
+    const chosen: { merchant: TargetMerchant; flyer: FlippFlyer }[] = [];
+    for (const target of TARGET_MERCHANTS) {
+      const matches = flyers.filter(
+        f =>
+          f.merchant &&
+          f.merchant.toLowerCase() === target.merchant.toLowerCase() &&
+          f.valid_to &&
+          new Date(f.valid_to).getTime() >= now
+      );
+      if (matches.length === 0) {
+        console.warn(`[FlippCollector] No current flyer for ${target.name}`);
+        continue;
+      }
+      matches.sort((a, b) => new Date(a.valid_to).getTime() - new Date(b.valid_to).getTime());
+      chosen.push({ merchant: target, flyer: matches[0] });
+    }
+
+    // 2. Flyer details in parallel — each returns { items: [...] }.
+    const details = await Promise.allSettled(
+      chosen.map(async ({ merchant, flyer }) => {
+        const data = await fetchJson(
+          `${FLIPP_BASE}/flipp/flyers/${flyer.id}?locale=${LOCALE}&postal_code=${POSTAL_CODE}`
+        );
+        return { merchant, flyer, items: Array.isArray(data?.items) ? (data.items as FlippItem[]) : [] };
+      })
+    );
+
+    // 3. Map priced items to RawDiscoveredDeal. Unpriced items are section headers
+    // or multi-product listings whose price lives only in the clipping image — skip
+    // them rather than guessing a price. Never invent an originalPrice or a stack.
+    for (const settled of details) {
+      if (settled.status === 'rejected') {
+        console.warn('[FlippCollector] Flyer detail failed:', settled.reason?.message || settled.reason);
+        result.error = settled.reason?.message || 'Flipp flyer detail failed';
+        continue;
+      }
+      const { merchant, flyer, items } = settled.value;
+      const flyerUrl =
+        `${FLIPP_BASE}/flipp/flyers/${flyer.id}?locale=${LOCALE}&postal_code=${POSTAL_CODE}`;
+      const validFrom = fmtDate(flyer.valid_from);
+      const validTo = fmtDate(flyer.valid_to);
+
+      let added = 0;
+      for (const item of items) {
+        if (added >= MAX_ITEMS_PER_MERCHANT) break;
+        const price = item.price ? parseFloat(item.price) : NaN;
+        if (!item.name || !isFinite(price) || price <= 0) continue;
+
+        const name = item.name.trim();
+        const expirationDate = item.valid_to || flyer.valid_to;
+        const itemUrl = `${flyerUrl}#item-${item.id}`;
+        const discountText = item.discount ? ` ${item.discount}` : '';
+
+        const deal: RawDiscoveredDeal = {
+          title: `${name} — ${merchant.name} Weekly Ad`,
+          description:
+            `Weekly-ad sale price at ${merchant.name} (${validFrom} – ${validTo}). ` +
+            `Coupon / ExtraBucks / rewards stack NOT verified — check the store app and the weekly ad before you go.`,
+          storeName: merchant.name,
+          storeId: merchant.id,
+          storeDomain: merchant.domain,
+          storeLogo: merchant.logo,
+          currentPrice: Number(price.toFixed(2)),
+          // No originalPrice: Flipp flyer items carry no MSRP. Never fabricate one.
+          discountDisplay: `$${price.toFixed(2)}${discountText}`,
+          dealType: 'sale',
+          category: 'Weekly Ad',
+          targetUrl: itemUrl,
+          productImage: item.cutout_image_url || merchant.logo,
+          freeClassification: 'NOT_FREE',
+          source: 'Flipp Weekly Ads',
+          sourceUrl: itemUrl,
+          dateCollected: new Date().toISOString(),
+          expirationDate,
+          isExpired: expirationDate ? new Date(expirationDate).getTime() < now : false,
+          // The SALE PRICE is the retailer's own published ad price, syndicated by
+          // Flipp — that much is source-verified. The stack is explicitly not.
+          verificationStatus: 'SOURCE_VERIFIED',
+          tags: [merchant.name, 'Weekly Ad', 'Flipp', 'Stack Unverified']
+        };
+        result.deals.push(deal);
+        added++;
+      }
+      console.log(`[FlippCollector] ${merchant.name}: ${added} priced items from flyer ${flyer.id} (${validFrom} – ${validTo})`);
+    }
+  } catch (err: any) {
+    console.warn('[FlippCollector] Error fetching Flipp weekly ads:', err?.message || err);
+    result.error = err?.message || String(err);
+  }
+
+  // Cache even a partial/empty result briefly so a Flipp outage doesn't get
+  // re-hammered on every ingestion run; errors clear the cache on next run.
+  cachedResult = result;
+  cachedAt = Date.now();
+  return result;
+}
