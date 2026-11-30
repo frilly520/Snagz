@@ -1,7 +1,3 @@
-// server/app.ts
-import express from "express";
-import dotenv from "dotenv";
-
 // server/promoCodesData.ts
 var legitimatePromoCodes = [
   {
@@ -7123,6 +7119,2172 @@ var InMemoryDatabase = class {
 };
 var db = new InMemoryDatabase();
 
+// server/referralLinks.ts
+var REFERRAL_LINKS = [
+  {
+    id: "rakuten",
+    name: "Rakuten",
+    url: "https://www.rakuten.com/ALDAYB4",
+    payout: "$30",
+    friendGets: "$30 after they spend $30+ within 90 days",
+    catch: "Pays quarterly, 1\u20133 months after the purchase clears. Friend must spend $30+ in 90 days.",
+    blurb: "Cash back at 3,500+ stores. The fastest referral dollar on this page."
+  },
+  {
+    id: "capital-one-shopping",
+    name: "Capital One Shopping",
+    url: "https://capitaloneshopping.com/r/70628182-469a-4a55-af80-44fee48d64f3",
+    payout: "$80",
+    friendGets: "$80",
+    catch: "Targeted offer \u2014 not every account can refer. Friend must install the browser extension within 7 days of signing up and keep it installed for 90 days. Bonus posts within 30 days after that, so 90\u2013120 days total. Paid as gift cards, not cash.",
+    blurb: "Browser extension that finds coupon codes and compares prices. The biggest payout here \u2014 and the slowest."
+  },
+  {
+    id: "ibotta",
+    name: "Ibotta",
+    url: "https://ibotta.com/r/tzbfgwy",
+    code: "TZBFGWY",
+    payout: "$10 per friend",
+    friendGets: "$10 after their first qualifying offer",
+    catch: "Friend must redeem a qualifying brand offer. $20 minimum to cash out.",
+    blurb: "Cash back on groceries and everyday purchases \u2014 scan the receipt, get the money."
+  },
+  {
+    id: "topcashback",
+    name: "TopCashback",
+    url: "https://www.topcashback.com/ref/member542408592547",
+    payout: "$10",
+    friendGets: "$10 sign-up bonus",
+    catch: "Paid when the friend earns $10 in cash back in their first year. The $15 you may see elsewhere is a friend sign-up promo, not the standard referral.",
+    blurb: "Cash back at thousands of stores, often the highest rates on the same purchase."
+  },
+  {
+    id: "fetch",
+    name: "Fetch",
+    url: "https://referral.fetch.com/vvv3/referralsocialpostsnap?code=8MXB5R",
+    code: "8MXB5R",
+    payout: "2,000 points (~$2)",
+    friendGets: "2,000 points (~$2) after their first receipt",
+    catch: "Points redeem for gift cards, not cash. Code must be entered before the first receipt is scanned.",
+    blurb: "Snap a photo of any receipt, earn points. The smallest payout here, but the easiest to earn."
+  }
+];
+
+// server/seo.ts
+var SITE_URL = "https://snagz.vercel.app";
+var OG_IMAGE = `${SITE_URL}/social/snagz-og-1200x630.png`;
+var STORES = [
+  { slug: "cvs", name: "CVS Pharmacy", storeId: "store-cvs", domain: "cvs.com", blurb: "ExtraCare digital coupons + ExtraBucks stacks, checked against the weekly ad." },
+  { slug: "walgreens", name: "Walgreens", storeId: "store-walgreens", domain: "walgreens.com", blurb: "Weekly-ad sale prices. Coupon stacks on these are not verified \u2014 check the Walgreens app." },
+  { slug: "dollar-general", name: "Dollar General", storeId: "store-dollargeneral", domain: "dollargeneral.com", blurb: "Weekly-ad sale prices. Coupon stacks on these are not verified \u2014 check the DG app." },
+  { slug: "walmart", name: "Walmart", storeId: "store-walmart", domain: "walmart.com", blurb: "Weekly-ad sale prices. Coupon stacks on these are not verified." },
+  { slug: "target", name: "Target", storeId: "store-target", domain: "target.com", blurb: "Weekly-ad sale prices. Coupon stacks on these are not verified \u2014 check Circle offers." }
+];
+var STORE_BY_ID = Object.fromEntries(STORES.map((s) => [s.storeId, s]));
+var STORE_BY_SLUG = Object.fromEntries(STORES.map((s) => [s.slug, s]));
+function slugify(s) {
+  return (s || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80);
+}
+function storeSlugOf(d) {
+  if (d.storeId && STORE_BY_ID[d.storeId]) return STORE_BY_ID[d.storeId].slug;
+  const byName = STORES.find(
+    (s) => s.name.toLowerCase() === (d.storeName || "").toLowerCase()
+  );
+  if (byName) return byName.slug;
+  return slugify(d.storeName || "store") || "store";
+}
+function storeDefOf(d) {
+  return STORE_BY_SLUG[storeSlugOf(d)];
+}
+function dealUrl(d) {
+  return `/deals/${storeSlugOf(d)}/${encodeURIComponent(d.id)}`;
+}
+function esc(s) {
+  return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+function money(n) {
+  if (n === void 0 || n === null || !isFinite(n)) return "\u2014";
+  const sign = n < 0 ? "\u2212" : "";
+  return `${sign}$${Math.abs(n).toFixed(2)}`;
+}
+function netCost(d) {
+  const r = d.savingsRecipe;
+  if (r && typeof r.effectiveNetCost === "number" && isFinite(r.effectiveNetCost)) return r.effectiveNetCost;
+  if (typeof d.estimatedFinalPrice === "number" && isFinite(d.estimatedFinalPrice)) return d.estimatedFinalPrice;
+  if (typeof d.currentPrice === "number" && isFinite(d.currentPrice)) return d.currentPrice;
+  return null;
+}
+function payToday(d) {
+  const r = d.savingsRecipe;
+  if (r && typeof r.outOfPocketToday === "number" && isFinite(r.outOfPocketToday)) return r.outOfPocketToday;
+  if (typeof d.currentPrice === "number" && isFinite(d.currentPrice)) return d.currentPrice;
+  return null;
+}
+function isFlipp(d) {
+  const tags = d.tags || [];
+  return tags.includes("Flipp") || d.sourceName === "Flipp Weekly Ads" || String(d.verification?.source || "").includes("Flipp");
+}
+function isVerifiedStack(d) {
+  return !isFlipp(d);
+}
+function expiryDate(d) {
+  const raw = d.expiration?.expirationDate;
+  if (!raw) return null;
+  const t = new Date(raw).getTime();
+  return isNaN(t) ? null : new Date(t);
+}
+function isEligible(d, now = Date.now()) {
+  if (!d || !d.id) return false;
+  const exp = expiryDate(d);
+  if (!exp || exp.getTime() <= now) return false;
+  if (d.expiration?.isExpired) return false;
+  if (d.verification?.status === "EXPIRED") return false;
+  return true;
+}
+function daysLeft(d, now = Date.now()) {
+  const exp = expiryDate(d);
+  if (!exp) return null;
+  return Math.ceil((exp.getTime() - now) / (24 * 60 * 60 * 1e3));
+}
+function fmtDate(d) {
+  const exp = expiryDate(d);
+  if (!exp) return "No expiry listed";
+  return exp.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+function weekStartOf(dateStr) {
+  const dt = new Date(dateStr.length <= 10 ? `${dateStr}T12:00:00Z` : dateStr);
+  if (isNaN(dt.getTime())) return dateStr.slice(0, 10);
+  const day = dt.getUTCDay();
+  dt.setUTCDate(dt.getUTCDate() - day);
+  return dt.toISOString().slice(0, 10);
+}
+function weekStartOfDeal(d) {
+  const exp = expiryDate(d);
+  if (!exp) return null;
+  return weekStartOf(exp.toISOString().slice(0, 10));
+}
+function coreProductKey(d) {
+  let t = (d.title || "").toLowerCase();
+  t = t.split(":")[0].split(" \u2014 ")[0].split(" - ")[0];
+  t = t.replace(/\([^)]*\)/g, "");
+  t = t.replace(/\b(2-pack|2 pack|2 for \$?\d+(\.\d+)?|buy 2|2x|pack of 2)\b/g, "");
+  t = t.replace(/[^a-z0-9]/g, "");
+  return `${storeSlugOf(d)}|${t}`;
+}
+function getAllDeals() {
+  const byId = /* @__PURE__ */ new Map();
+  for (const d of db.deals || []) if (d && d.id) byId.set(d.id, d);
+  try {
+    for (const d of getCVSEcosystemDeals()) if (d && d.id) byId.set(d.id, d);
+  } catch {
+  }
+  const byProduct = /* @__PURE__ */ new Map();
+  for (const d of byId.values()) {
+    const key = coreProductKey(d);
+    const existing = byProduct.get(key);
+    if (!existing) {
+      byProduct.set(key, d);
+      continue;
+    }
+    const preferNew = d.id.startsWith("deal-cvs-") && !existing.id.startsWith("deal-cvs-") || d.id.startsWith("deal-cvs-") === existing.id.startsWith("deal-cvs-") && (d.dealScore || 0) > (existing.dealScore || 0);
+    if (preferNew) byProduct.set(key, d);
+  }
+  return [...byProduct.values()];
+}
+function getEligibleDeals(now = Date.now()) {
+  const seen = /* @__PURE__ */ new Set();
+  return getAllDeals().filter((d) => {
+    if (seen.has(d.id)) return false;
+    seen.add(d.id);
+    return isEligible(d, now);
+  });
+}
+function getDealById(id) {
+  return getAllDeals().find((d) => d.id === id);
+}
+function applyFilters(deals, f) {
+  let out = [...deals];
+  if (f.verified) out = out.filter((d) => isVerifiedStack(d));
+  if (f.free) out = out.filter((d) => (netCost(d) ?? Infinity) <= 0);
+  if (f.q) {
+    const q = f.q.toLowerCase();
+    out = out.filter(
+      (d) => d.title.toLowerCase().includes(q) || (d.productName || "").toLowerCase().includes(q) || d.storeName.toLowerCase().includes(q) || (d.tags || []).some((t) => t.toLowerCase().includes(q))
+    );
+  }
+  if (f.sort === "net") {
+    out.sort((a, b) => (netCost(a) ?? 9999) - (netCost(b) ?? 9999));
+  } else if (f.sort === "ends") {
+    out.sort((a, b) => (expiryDate(a)?.getTime() ?? Infinity) - (expiryDate(b)?.getTime() ?? Infinity));
+  } else {
+    out.sort((a, b) => (b.dealScore || 0) - (a.dealScore || 0));
+  }
+  return out;
+}
+function parseFilters(search) {
+  return {
+    q: search.get("q") || void 0,
+    sort: search.get("sort") || void 0,
+    verified: search.get("verified") === "1",
+    free: search.get("free") === "1"
+  };
+}
+var NAV_LINKS = [
+  { href: "/deals", label: "All Deals" },
+  { href: "/deals/cvs", label: "CVS" },
+  { href: "/deals/walgreens", label: "Walgreens" },
+  { href: "/deals/dollar-general", label: "Dollar General" },
+  { href: "/deals/walmart", label: "Walmart" },
+  { href: "/deals/target", label: "Target" },
+  { href: "/freebies", label: "Freebies" },
+  { href: "/best-deals", label: "Best Deals" },
+  { href: "/free-food", label: "Free Food" },
+  { href: "/free-money", label: "Free Money" },
+  { href: "/ankeny", label: "Ankeny" },
+  { href: "/my-list", label: "My List" }
+];
+function pageShell(opts) {
+  const ld = opts.jsonLd ? `<script type="application/ld+json">${JSON.stringify(opts.jsonLd)}</script>` : "";
+  const robots = opts.noindex ? '<meta name="robots" content="noindex, nofollow" />' : "";
+  return `<!doctype html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>${esc(opts.title)}</title>
+<meta name="description" content="${esc(opts.description)}" />
+<link rel="canonical" href="${esc(opts.canonical)}" />
+${robots}
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="SNAGZ" />
+<meta property="og:title" content="${esc(opts.title)}" />
+<meta property="og:description" content="${esc(opts.description)}" />
+<meta property="og:url" content="${esc(opts.canonical)}" />
+<meta property="og:image" content="${OG_IMAGE}" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="${esc(opts.title)}" />
+<meta name="twitter:description" content="${esc(opts.description)}" />
+<meta name="twitter:image" content="${OG_IMAGE}" />
+${ld}
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0f19;color:#f4f4f5;font-family:system-ui,-apple-system,'Plus Jakarta Sans',sans-serif;line-height:1.55}
+a{color:#60a5fa}
+.wrap{max-width:1060px;margin:0 auto;padding:0 16px 64px}
+nav{background:#0b0d13;border-bottom:1px solid #222b3e;position:sticky;top:0;z-index:10}
+.nav-in{max-width:1060px;margin:0 auto;padding:10px 16px;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
+.nav-in b{font-size:18px;letter-spacing:1px;margin-right:8px}
+.nav-in b a{color:#f4f4f5;text-decoration:none}
+.nav-in a.nl{color:#a1a1aa;text-decoration:none;font-size:14px;padding:6px 2px}
+.nav-in a.nl:hover{color:#fff}
+.nav-in .saved{margin-left:auto;color:#a1a1aa;font-size:14px}
+h1{font-size:28px;line-height:1.2;margin:28px 0 8px}
+.sub{color:#a1a1aa;font-size:15px;margin:0 0 20px}
+h2{font-size:20px;margin:32px 0 12px}
+h3{font-size:17px;margin:0 0 6px}
+.card{background:#121624;border:1px solid #222b3e;border-radius:16px;padding:18px;margin:0 0 14px}
+.card h3 a{color:#f4f4f5;text-decoration:none}
+.card h3 a:hover{color:#60a5fa}
+.meta{color:#a1a1aa;font-size:13px;margin:4px 0}
+.net{font-size:28px;font-weight:800;font-family:ui-monospace,'JetBrains Mono',monospace;margin:8px 0 2px}
+.net small{font-size:14px;font-weight:400;color:#a1a1aa}
+.badge{display:inline-block;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;margin:0 6px 6px 0}
+.b-save{background:#14532d;color:#4ade80}
+.b-free{background:#14532d;color:#4ade80}
+.b-mm{background:#14532d;color:#4ade80}
+.b-sale{background:#1e3a5f;color:#93c5fd}
+.b-warn{background:#451a03;color:#fbbf24}
+.b-ver{background:#1e3a5f;color:#93c5fd}
+.b-unver{background:#3f3f46;color:#d4d4d8}
+.expiry{font-size:13px;color:#a1a1aa}
+.expiry.urgent{color:#fbbf24;font-weight:600}
+.btn{display:inline-block;min-height:44px;padding:10px 18px;border-radius:10px;background:#2563eb;color:#fff;text-decoration:none;font-weight:600;font-size:15px;border:0;cursor:pointer}
+.btn.ghost{background:transparent;border:1px solid #2b3550;color:#f4f4f5}
+.btnrow{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.save-btn{background:transparent;border:1px solid #2b3550;color:#f4f4f5;border-radius:10px;min-height:44px;padding:10px 14px;cursor:pointer;font-size:15px}
+.save-btn.saved{border-color:#4ade80;color:#4ade80}
+.toolbar{display:flex;flex-wrap:wrap;gap:10px;margin:0 0 18px}
+.toolbar input[type=search],.toolbar select{flex:1 1 160px;min-height:44px;padding:10px 12px;border-radius:10px;border:1px solid #2b3550;background:#121624;color:#f4f4f5;font-size:15px}
+.toolbar label{display:flex;align-items:center;gap:6px;color:#a1a1aa;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px}
+.grid .card{margin:0}
+ol.steps{padding-left:20px}
+ol.steps li{margin-bottom:8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{border-bottom:1px solid #222b3e;padding:8px 6px;text-align:left;vertical-align:top}
+th{color:#a1a1aa;font-weight:600}
+footer{color:#71717a;font-size:13px;margin-top:48px;border-top:1px solid #222b3e;padding-top:16px}
+.empty{background:#121624;border:1px dashed #2b3550;border-radius:16px;padding:28px;text-align:center;color:#a1a1aa}
+.hubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:20px 0}
+.hubgrid a{display:block;background:#121624;border:1px solid #222b3e;border-radius:16px;padding:18px;text-decoration:none;color:#f4f4f5}
+.hubgrid a span{display:block;color:#a1a1aa;font-size:14px;margin-top:4px}
+details{background:#121624;border:1px solid #222b3e;border-radius:12px;padding:14px 16px;margin:0 0 10px}
+details summary{cursor:pointer;font-weight:600}
+</style>
+</head>
+<body>
+<nav><div class="nav-in"><b><a href="/">SNAGZ</a></b>${NAV_LINKS.map(
+    (l) => `<a class="nl" href="${l.href}">${esc(l.label)}</a>`
+  ).join("")}<span class="saved">\u2661 Saved: <span id="saved-count">0</span></span></div></nav>
+<main class="wrap">
+<h1>${esc(opts.h1)}</h1>
+${opts.sub ? `<p class="sub">${opts.sub}</p>` : ""}
+${opts.body}
+<footer>Snagz \u2014 real deals, real math. Free deals are only listed when the net cost is actually $0.00 after coupons and rewards. Sale-price-only deals say so plainly: their coupon stack has not been verified. Prices and availability vary by store \u2014 check the store app before you go.</footer>
+</main>
+<script>
+(function(){
+  function savedIds(){ try { return JSON.parse(localStorage.getItem('snagzSaved')||'[]'); } catch(e){ return []; } }
+  function refreshCount(){ var el=document.getElementById('saved-count'); if(el) el.textContent=savedIds().length; }
+  function refreshButtons(){ document.querySelectorAll('.save-btn').forEach(function(b){ var id=b.getAttribute('data-deal-id'); b.classList.toggle('saved', savedIds().indexOf(id)>=0); b.textContent = savedIds().indexOf(id)>=0 ? '\u2665 Saved' : '\u2661 Save'; }); }
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('.save-btn');
+    if(!b) return;
+    var id=b.getAttribute('data-deal-id'); var ids=savedIds();
+    var i=ids.indexOf(id); if(i>=0) ids.splice(i,1); else ids.push(id);
+    localStorage.setItem('snagzSaved', JSON.stringify(ids));
+    refreshCount(); refreshButtons();
+    var list=document.getElementById('my-list-items'); if(list) location.reload();
+  });
+  document.addEventListener('click', function(ev){
+    var b = ev.target.closest && ev.target.closest('[data-copy-math]');
+    if(!b) return;
+    var txt=b.getAttribute('data-copy-math');
+    if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(function(){ b.textContent='Copied!'; setTimeout(function(){ b.textContent='Copy the math'; },2000); }); }
+  });
+  refreshCount(); refreshButtons();
+})();
+</script>
+</body>
+</html>`;
+}
+function expiryHtml(d) {
+  const left = daysLeft(d);
+  if (left === null) return '<span class="expiry">No expiry listed</span>';
+  const label = left <= 0 ? "Ends TODAY" : left === 1 ? "Ends tomorrow" : `Ends ${fmtDate(d)} \xB7 ${left} days left`;
+  const cls = left <= 3 ? "expiry urgent" : "expiry";
+  return `<span class="${cls}">${esc(label)}</span>`;
+}
+function netLine(d) {
+  const net = netCost(d);
+  const pay = payToday(d);
+  if (net === null) {
+    return `<div class="net">${d.currentPrice !== void 0 ? money(d.currentPrice) : "See deal"}</div>`;
+  }
+  if (net < 0) {
+    return `<div class="net">\u2212${money(Math.abs(net))} <small>moneymaker \xB7 pay ${money(pay)}</small></div>`;
+  }
+  if (net === 0) {
+    return `<div class="net">$0.00 <small>FREE \xB7 pay ${money(pay)}</small></div>`;
+  }
+  return `<div class="net">${money(net)} <small>net \xB7 pay ${money(pay)}</small></div>`;
+}
+function badgesHtml(d) {
+  const out = [];
+  const net = netCost(d);
+  if (isFlipp(d)) {
+    out.push('<span class="badge b-sale">SALE PRICE ONLY</span>');
+    out.push('<span class="badge b-unver">STACK UNVERIFIED</span>');
+  } else {
+    out.push('<span class="badge b-ver">\u2713 STACK VERIFIED</span>');
+    if (net !== null && net < 0) out.push('<span class="badge b-mm">MONEYMAKER</span>');
+    else if (net === 0) out.push('<span class="badge b-free">FREE</span>');
+    else if (net !== null && d.savingsRecipe?.totalRewardsEarned > 0)
+      out.push(`<span class="badge b-save">SAVE ${money(d.savingsRecipe.totalRewardsEarned)}</span>`);
+  }
+  return out.join("");
+}
+function dealCardHtml(d) {
+  const store = storeDefOf(d);
+  const net = netCost(d);
+  return `<article class="card" data-deal-card data-net="${net === null ? "" : net}" data-store="${esc(storeSlugOf(d))}" data-verified="${isVerifiedStack(d) ? "1" : "0"}" data-title="${esc(d.title.toLowerCase())}">
+  <h3><a href="${dealUrl(d)}">${esc(d.title)}</a></h3>
+  <p class="meta">${esc(store?.name || d.storeName)} \xB7 ${esc(d.category || "")}</p>
+  ${badgesHtml(d)}
+  ${netLine(d)}
+  <p class="meta">${esc(d.description ? d.description.slice(0, 160) : "")}</p>
+  <div>${expiryHtml(d)}</div>
+  <div class="btnrow">
+    <a class="btn" href="${dealUrl(d)}">See the math \u2192</a>
+    <button class="save-btn" type="button" data-deal-id="${esc(d.id)}">\u2661 Save</button>
+  </div>
+</article>`;
+}
+function mathText(d) {
+  const r = d.savingsRecipe;
+  const lines = [`${d.title} \u2014 ${d.storeName}`];
+  if (r) {
+    lines.push(`Buy: ${r.whatToBuy}`);
+    lines.push(`Regular total: ${money(r.regularTotalPrice)} \xB7 Sale total: ${money(r.saleTotalPrice)}`);
+    for (const c of r.coupons || []) lines.push(`Coupon: ${c.title} \u2212${money(c.discountAmount)}`);
+    lines.push(`Pay at register: ${money(r.outOfPocketToday)}`);
+    for (const rw of r.rewardsEarned || []) lines.push(`Earn: ${rw.name} ${money(rw.amount)}`);
+    for (const cb of r.cashbackRebates || []) lines.push(`Rebate: ${cb.name} ${money(cb.amount)}`);
+    lines.push(`Net cost: ${money(r.effectiveNetCost)}${r.effectiveNetCost < 0 ? " (moneymaker)" : r.effectiveNetCost === 0 ? " (FREE)" : ""}`);
+  } else {
+    lines.push(`Sale price: ${money(d.currentPrice)}`);
+    if (isFlipp(d)) lines.push("Coupon / rewards stack NOT verified \u2014 check the store app.");
+  }
+  const exp = expiryDate(d);
+  if (exp) lines.push(`Ends: ${fmtDate(d)}`);
+  lines.push(`Source: ${esc(d.verification?.source || d.storeName)} \xB7 Last checked: ${esc((d.verification?.lastChecked || "").slice(0, 10))}`);
+  return lines.join("\n");
+}
+function emailCaptureHtml() {
+  return `
+  <section style="background:#121624;border:1px solid #222b3e;border-radius:16px;padding:20px;margin:32px 0">
+    <h2 style="margin:0 0 8px;font-size:20px">Join the weekly list</h2>
+    <p style="margin:0 0 16px;color:#a1a1aa;font-size:14px;line-height:1.55">One email a week: the best CVS, Walgreens and free-food deals, with the real math. No spam, unsubscribe anytime.</p>
+    <form class="snagz-email-form" style="display:flex;flex-wrap:wrap;gap:10px" novalidate>
+      <label style="flex:1 1 220px">
+        <span style="position:absolute;left:-9999px">Email address</span>
+        <input type="email" name="email" required placeholder="you@example.com" autocomplete="email"
+          style="width:100%;min-height:44px;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #2b3550;background:#0b0f19;color:#f4f4f5;font-size:15px" />
+      </label>
+      <label style="flex:0 1 120px">
+        <span style="position:absolute;left:-9999px">ZIP code (optional)</span>
+        <input type="text" name="zip" inputmode="numeric" placeholder="ZIP (optional)" autocomplete="postal-code"
+          style="width:100%;min-height:44px;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid #2b3550;background:#0b0f19;color:#f4f4f5;font-size:15px" />
+      </label>
+      <button type="submit"
+        style="min-height:44px;padding:10px 20px;border:0;border-radius:10px;background:#2563eb;color:#fff;font-size:15px;font-weight:600;cursor:pointer">Get the weekly deals</button>
+    </form>
+    <p class="snagz-email-msg" role="status" style="margin:12px 0 0;color:#a1a1aa;font-size:14px"></p>
+    <p style="margin:8px 0 0;color:#71717a;font-size:12px">Powered by Mailchimp (free plan: 250 contacts, 500 sends/mo). Your email is only used for the Snagz weekly deals email.</p>
+  </section>
+  <script>
+  (function () {
+    var forms = document.querySelectorAll('.snagz-email-form');
+    forms.forEach(function (form) {
+      form.addEventListener('submit', function (ev) {
+        ev.preventDefault();
+        var msg = form.parentElement.querySelector('.snagz-email-msg');
+        var btn = form.querySelector('button[type="submit"]');
+        var email = form.querySelector('input[name="email"]').value.trim();
+        var zip = form.querySelector('input[name="zip"]').value.trim();
+        if (!/^[^s@]+@[^s@]+.[^s@]{2,}$/.test(email)) {
+          msg.textContent = 'Please enter a valid email address.';
+          msg.style.color = '#f87171';
+          return;
+        }
+        btn.disabled = true;
+        btn.textContent = 'Joining\u2026';
+        msg.textContent = '';
+        fetch('/api/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: email, zip: zip || undefined })
+        })
+          .then(function (res) { return res.json().then(function (data) { return { status: res.status, data: data }; }); })
+          .then(function (out) {
+            if (out.status === 200 && out.data && out.data.ok) {
+              msg.textContent = out.data.message === 'You are already on the list.'
+                ? 'You are already on the list \u2014 see you in the next weekly email.'
+                : 'You are in! Watch your inbox for the next weekly deals email.';
+              msg.style.color = '#4ade80';
+              form.querySelector('input[name="email"]').value = '';
+              form.querySelector('input[name="zip"]').value = '';
+            } else if (out.status === 503) {
+              msg.textContent = 'Email signup is not set up yet \u2014 please check back soon.';
+              msg.style.color = '#fbbf24';
+            } else {
+              msg.textContent = (out.data && out.data.error) || 'Could not subscribe. Please try again later.';
+              msg.style.color = '#f87171';
+            }
+          })
+          .catch(function () {
+            msg.textContent = 'Could not reach the signup service. Please try again later.';
+            msg.style.color = '#f87171';
+          })
+          .finally(function () {
+            btn.disabled = false;
+            btn.textContent = 'Get the weekly deals';
+          });
+      });
+    });
+  })();
+  </script>`;
+}
+function shareBoxHtml(url, title) {
+  const u = encodeURIComponent(url);
+  const t = encodeURIComponent(title);
+  return `<div class="card"><h3>Share this</h3>
+  <div class="btnrow">
+    <a class="btn ghost" href="https://www.facebook.com/sharer/sharer.php?u=${u}" target="_blank" rel="noopener">Facebook</a>
+    <a class="btn ghost" href="https://twitter.com/intent/tweet?url=${u}&amp;text=${t}" target="_blank" rel="noopener">X</a>
+    <a class="btn ghost" href="https://pinterest.com/pin/create/button/?url=${u}&amp;description=${t}" target="_blank" rel="noopener">Pinterest</a>
+    <button class="btn ghost" type="button" data-copy-math="${esc(url)}">Copy link</button>
+  </div></div>`;
+}
+function filterToolbarHtml(current, basePath) {
+  const q = esc(current.q || "");
+  return `<form class="toolbar" method="get" action="${esc(basePath)}">
+    <input type="search" name="q" value="${q}" placeholder="Search deals\u2026 (try colgate)" aria-label="Search deals" />
+    <select name="sort" aria-label="Sort deals">
+      <option value="" ${!current.sort ? "selected" : ""}>Best deal first</option>
+      <option value="net" ${current.sort === "net" ? "selected" : ""}>Lowest net cost</option>
+      <option value="ends" ${current.sort === "ends" ? "selected" : ""}>Ending soonest</option>
+    </select>
+    <label><input type="checkbox" name="verified" value="1" ${current.verified ? "checked" : ""} /> Verified stacks only</label>
+    <label><input type="checkbox" name="free" value="1" ${current.free ? "checked" : ""} /> Free only ($0 net)</label>
+    <button class="btn" type="submit">Filter</button>
+  </form>`;
+}
+function renderDealsHub(f) {
+  const deals = applyFilters(getEligibleDeals(), f);
+  const freeCount = getEligibleDeals().filter((d) => (netCost(d) ?? Infinity) <= 0).length;
+  const hubCards = STORES.map(
+    (s) => `<a href="/deals/${s.slug}"><strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
+  ).join("");
+  const hubs = `<div class="hubgrid">
+    <a href="/freebies"><strong>\u{1F381} Freebies</strong><span>Only deals that are actually $0.00 net \u2014 plus free game giveaways.</span></a>
+    <a href="/free-food"><strong>\u{1F354} Free Food</strong><span>Free and $1 food and drinks near you, pickup only.</span></a>
+    <a href="/best-deals"><strong>\u{1F3C6} Best Deals</strong><span>The 10 lowest net-cost deals this week, ranked.</span></a>
+    <a href="/ankeny"><strong>\u{1F4CD} Ankeny, IA</strong><span>CVS #8553, 104 E 1st St \u2014 this week's verified deals.</span></a>
+    <a href="/free-money"><strong>\u{1F4B8} Free Money</strong><span>Referral bonuses that actually pay: Rakuten $30, Capital One Shopping $80.</span></a>
+  </div>`;
+  const body = `${hubs}
+  <h2>All stores</h2><div class="hubgrid">${hubCards}</div>
+  <h2>All deals (${deals.length})</h2>
+  ${filterToolbarHtml(f, "/deals")}
+  ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join("")}</div>` : '<div class="empty">No deals match those filters. Try clearing the search or the free-only box.</div>'}
+  <h2>How Snagz is different</h2>
+  <details><summary>Do you check the math, or just repost ads?</summary><p>Every verified deal shows the full stack: sale price, each coupon, what you pay at the register, and what comes back as ExtraBucks or rebates. If a stack has not been checked, the page says so \u2014 \u201Cstack unverified\u201D \u2014 instead of guessing.</p></details>
+  <details><summary>What does \u201Cstack unverified\u201D mean?</summary><p>It means the sale price comes from the store's own weekly ad, but no one has confirmed the coupon or rewards stack on top of it. Check the store app before you drive there.</p></details>
+  <details><summary>Is anything on Snagz actually free?</summary><p>Only deals whose net cost works out to exactly $0.00 are called free \u2014 ${freeCount} right now. Anything that costs money says what it costs, down to the cent.</p></details>
+  <details><summary>Do I need an account?</summary><p>No. Saving deals uses your own browser (localStorage). No signup, no email required to browse.</p></details>
+  ${emailCaptureHtml()}`;
+  const itemList = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: "Snagz verified coupon deals",
+    itemListElement: deals.slice(0, 50).map((d, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: `${SITE_URL}${dealUrl(d)}`,
+      name: d.title
+    }))
+  };
+  return {
+    status: 200,
+    html: pageShell({
+      title: "Verified Coupon Deals \u2014 CVS, Walgreens, Dollar General, Walmart, Target | Snagz",
+      description: "Verified coupon deals with the real math: sale price, digital coupons, ExtraBucks and rebates, net cost to the cent. Free deals are only listed when they are actually $0.00.",
+      canonical: `${SITE_URL}/deals`,
+      jsonLd: itemList,
+      h1: "Verified coupon deals",
+      sub: "Every deal shows the full stack \u2014 sale price, coupons, what you pay, what comes back. Sale-price-only deals say so plainly.",
+      body
+    })
+  };
+}
+function renderStorePage(slug, f) {
+  const store = STORE_BY_SLUG[slug];
+  if (!store) return { status: 404, html: notFoundHtml(`/deals/${slug}`) };
+  const all = getEligibleDeals().filter((d) => storeSlugOf(d) === slug);
+  const deals = applyFilters(all, f);
+  const body = `<p class="sub">${esc(store.blurb)}</p>
+  ${filterToolbarHtml(f, `/deals/${slug}`)}
+  ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join("")}</div>` : '<div class="empty">No live deals at this store right now. Check the other stores \u2014 new weekly ads land every Sunday.</div>'}
+  ${shareBoxHtml(`${SITE_URL}/deals/${slug}`, `${store.name} coupon deals \u2014 Snagz`)}
+  ${emailCaptureHtml()}`;
+  const itemList = {
+    "@context": "https://schema.org",
+    "@type": "ItemList",
+    name: `${store.name} coupon deals \u2014 Snagz`,
+    itemListElement: deals.slice(0, 50).map((d, i) => ({
+      "@type": "ListItem",
+      position: i + 1,
+      url: `${SITE_URL}${dealUrl(d)}`,
+      name: d.title
+    }))
+  };
+  return {
+    status: 200,
+    html: pageShell({
+      title: `${store.name} Coupon Deals \u2014 Verified Stacks, Net Cost to the Cent | Snagz`,
+      description: `${store.name} coupon deals with verified math: sale price, digital coupons, rewards and net cost. ${deals.length} live deals.`,
+      canonical: `${SITE_URL}/deals/${slug}`,
+      jsonLd: itemList,
+      h1: `${store.name} deals (${deals.length})`,
+      sub: esc(store.blurb),
+      body
+    })
+  };
+}
+function renderWeekPage(week, f) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) return { status: 404, html: notFoundHtml(`/deals/week/${week}`) };
+  const all = getEligibleDeals().filter((d) => weekStartOfDeal(d) === week);
+  if (all.length === 0) return { status: 404, html: notFoundHtml(`/deals/week/${week}`) };
+  const deals = applyFilters(all, f);
+  const end = /* @__PURE__ */ new Date(`${week}T12:00:00Z`);
+  end.setUTCDate(end.getUTCDate() + 6);
+  const endStr = end.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const startStr = (/* @__PURE__ */ new Date(`${week}T12:00:00Z`)).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+  const body = `${filterToolbarHtml(f, `/deals/week/${week}`)}
+  ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join("")}</div>` : '<div class="empty">No deals match those filters for this week.</div>'}
+  ${shareBoxHtml(`${SITE_URL}/deals/week/${week}`, `Coupon deals for the week of ${startStr} \u2014 Snagz`)}
+  ${emailCaptureHtml()}`;
+  return {
+    status: 200,
+    html: pageShell({
+      title: `Coupon Deals for the Week of ${startStr} \u2013 ${endStr} | Snagz`,
+      description: `Verified coupon deals for the week of ${startStr} to ${endStr}: sale prices, digital coupons, ExtraBucks and net cost to the cent.`,
+      canonical: `${SITE_URL}/deals/week/${week}`,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: `Coupon deals, week of ${startStr}`,
+        itemListElement: deals.slice(0, 50).map((d, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: `${SITE_URL}${dealUrl(d)}`,
+          name: d.title
+        }))
+      },
+      h1: `Deals for the week of ${startStr} (${deals.length})`,
+      sub: `Weekly ad week ending ${endStr}. Only deals with a real expiry in this week are listed.`,
+      body
+    })
+  };
+}
+function renderDealDetail(storeSlug, id) {
+  const deal = getDealById(id);
+  if (!deal || !isEligible(deal)) return { status: 404, html: notFoundHtml(`/deals/${storeSlug}/${id}`) };
+  const actualSlug = storeSlugOf(deal);
+  if (actualSlug !== storeSlug) {
+    return { status: 301, html: "", redirect: dealUrl(deal) };
+  }
+  const store = storeDefOf(deal);
+  const r = deal.savingsRecipe;
+  const net = netCost(deal);
+  const related = getEligibleDeals().filter((d) => d.id !== deal.id && storeSlugOf(d) === actualSlug).sort((a, b) => (b.dealScore || 0) - (a.dealScore || 0)).slice(0, 4);
+  const steps = deal.howToGetSteps;
+  const recipeRows = r ? `<table>
+      <tr><th>Step</th><th>Amount</th></tr>
+      <tr><td>Buy</td><td>${esc(r.whatToBuy)}</td></tr>
+      <tr><td>Regular total</td><td>${money(r.regularTotalPrice)}</td></tr>
+      <tr><td>Sale total</td><td>${money(r.saleTotalPrice)}</td></tr>
+      ${(r.coupons || []).map((c) => `<tr><td>Coupon: ${esc(c.title)}</td><td>\u2212${money(c.discountAmount)}</td></tr>`).join("")}
+      <tr><td>Pay at the register</td><td><strong>${money(r.outOfPocketToday)}</strong></td></tr>
+      ${(r.rewardsEarned || []).map((rw) => `<tr><td>Earn: ${esc(rw.name)}</td><td>${money(rw.amount)}</td></tr>`).join("")}
+      ${(r.cashbackRebates || []).map((cb) => `<tr><td>Rebate: ${esc(cb.name)}</td><td>${money(cb.amount)}</td></tr>`).join("")}
+      <tr><td><strong>Net cost</strong></td><td><strong>${money(r.effectiveNetCost)}</strong>${r.effectiveNetCost < 0 ? " \u2014 moneymaker" : r.effectiveNetCost === 0 ? " \u2014 FREE" : ""}</td></tr>
+    </table>` : `<p>Sale price: <strong>${money(deal.currentPrice)}</strong>${isFlipp(deal) ? " \u2014 this is the weekly-ad sale price. No coupon or rewards stack has been verified on top of it, so check the store app before you go." : ""}</p>`;
+  const body = `<p class="meta"><a href="/deals">All deals</a> \u203A <a href="/deals/${actualSlug}">${esc(store?.name || deal.storeName)}</a> \u203A ${esc(deal.category || "")}</p>
+  ${badgesHtml(deal)}
+  ${netLine(deal)}
+  <p>${esc(deal.description || "")}</p>
+  <p>${expiryHtml(deal)} \xB7 Math last checked ${esc((deal.verification?.lastChecked || "").slice(0, 10) || "recently")} \xB7 Source: ${esc(deal.verification?.source || deal.storeName)}</p>
+  <h2>The math</h2>
+  ${recipeRows}
+  ${steps ? `<h2>How to get it</h2><ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join("")}</ol>` : ""}
+  <div class="btnrow">
+    <button class="save-btn" type="button" data-deal-id="${esc(deal.id)}">\u2661 Save</button>
+    <button class="btn ghost" type="button" data-copy-math="${esc(mathText(deal))}">Copy the math</button>
+    ${deal.targetUrl ? `<a class="btn" href="${esc(deal.targetUrl)}" target="_blank" rel="noopener">View at ${esc(deal.storeName)} \u2197</a>` : ""}
+  </div>
+  ${related.length ? `<h2>More at ${esc(store?.name || deal.storeName)}</h2><div class="grid">${related.map(dealCardHtml).join("")}</div>` : ""}
+  ${shareBoxHtml(`${SITE_URL}${dealUrl(deal)}`, `${deal.title} \u2014 Snagz`)}
+  ${emailCaptureHtml()}`;
+  const productLd = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Deals", item: `${SITE_URL}/deals` },
+          { "@type": "ListItem", position: 2, name: store?.name || deal.storeName, item: `${SITE_URL}/deals/${actualSlug}` },
+          { "@type": "ListItem", position: 3, name: deal.title, item: `${SITE_URL}${dealUrl(deal)}` }
+        ]
+      },
+      {
+        "@type": "Product",
+        name: deal.title,
+        description: deal.description,
+        category: deal.category,
+        brand: { "@type": "Brand", name: deal.storeName },
+        offers: {
+          "@type": "Offer",
+          url: `${SITE_URL}${dealUrl(deal)}`,
+          priceCurrency: "USD",
+          price: net !== null && net >= 0 ? net.toFixed(2) : (deal.currentPrice ?? 0).toFixed(2),
+          availability: "https://schema.org/InStock",
+          ...expiryDate(deal) ? { priceValidUntil: expiryDate(deal).toISOString().slice(0, 10) } : {}
+        }
+      }
+    ]
+  };
+  return {
+    status: 200,
+    html: pageShell({
+      title: `${deal.title} | Snagz`,
+      description: `${deal.title} \u2014 net ${net === null ? "see deal" : money(net)} at ${deal.storeName}. ${deal.description ? deal.description.slice(0, 140) : ""}`,
+      canonical: `${SITE_URL}${dealUrl(deal)}`,
+      jsonLd: productLd,
+      h1: deal.title,
+      sub: `${esc(store?.name || deal.storeName)} \xB7 ${esc(deal.category || "")}`,
+      body
+    })
+  };
+}
+function notFoundHtml(path) {
+  return pageShell({
+    title: "Not found | Snagz",
+    description: "That deal or page is gone \u2014 it may have expired or moved.",
+    canonical: `${SITE_URL}${path}`,
+    noindex: true,
+    h1: "That deal is gone",
+    sub: "It may have expired, or the link may be out of date. Weekly-ad deals end every Saturday.",
+    body: `<div class="empty">This page is not live right now.</div><div class="btnrow"><a class="btn" href="/deals">Browse live deals</a><a class="btn ghost" href="/deals/cvs">CVS this week</a></div>`
+  });
+}
+function renderFreeMoney() {
+  const cards = REFERRAL_LINKS.map(
+    (r) => `<article class="card">
+  <h3>${esc(r.name)}</h3>
+  <p>${esc(r.blurb)}</p>
+  <p><strong>You get ${esc(r.payout)}</strong> \xB7 Friend gets: ${esc(r.friendGets)}</p>
+  <p class="meta">The catch: ${esc(r.catch)}</p>
+  <div class="btnrow"><a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Get ${esc(r.name)} \u2192</a>${r.code ? `<span class="meta">Code: <strong>${esc(r.code)}</strong></span>` : ""}</div>
+</article>`
+  ).join("");
+  const body = `<p class="sub">Referral bonuses that actually pay \u2014 with the real amount and the real wait time next to each one. No inflated numbers: Rakuten's standard referral is $30.</p>
+  <p class="sub">The honest math: ads need roughly 1,000\u20132,000 pageviews a day to make $20. One Rakuten referral is $30, so $20 a day averages out to less than one qualified referral a day \u2014 but a referral only pays if the friend qualifies, and Rakuten pays quarterly, 1\u20133 months after the purchase clears. Capital One Shopping pays $80, but only after the friend keeps the extension installed for 90 days.</p>
+  ${cards}
+  <h2>How this page makes money</h2>
+  <p>When you sign up through a link above, the site owner gets the referral bonus listed, and you get the bonus listed for you. It costs you nothing extra. The amounts and conditions are the programs' published terms as of Nov 30, 2026 \u2014 they can change, so check the terms on the signup page.</p>
+  ${shareBoxHtml(`${SITE_URL}/free-money`, "Free money: referral bonuses that actually pay \u2014 Snagz")}
+  ${emailCaptureHtml()}`;
+  return {
+    status: 200,
+    html: pageShell({
+      title: "Free Money \u2014 Referral Bonuses That Actually Pay | Snagz",
+      description: "Referral bonuses that actually pay: Rakuten $30, Capital One Shopping $80, Ibotta $10, TopCashback $10, Fetch ~$2. Real amounts, real wait times, no hype.",
+      canonical: `${SITE_URL}/free-money`,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "Referral bonuses that pay",
+        itemListElement: REFERRAL_LINKS.map((r, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: r.url,
+          name: `${r.name} \u2014 you get ${r.payout}`
+        }))
+      },
+      h1: "Free money, with the catch in plain sight",
+      sub: "Five referral programs. Real payouts, real wait times. Nothing here pays instantly.",
+      body
+    })
+  };
+}
+async function fetchWithTimeout(url, ms) {
+  const ctrl = new AbortController();
+  const t = setTimeout(() => ctrl.abort(), ms);
+  try {
+    const res = await fetch(url, { headers: { Accept: "application/json" }, signal: ctrl.signal });
+    if (!res.ok) return null;
+    return await res.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(t);
+  }
+}
+async function fetchFreeGames() {
+  const now = Date.now();
+  const gp = await fetchWithTimeout("https://www.gamerpower.com/api/giveaways?type=game", 6e3);
+  if (Array.isArray(gp)) {
+    const games = [];
+    for (const item of gp) {
+      if (!item || !item.title) continue;
+      if (item.status && String(item.status).toLowerCase() === "expired") continue;
+      let ends = "";
+      if (item.end_date && item.end_date !== "N/A") {
+        const t = new Date(item.end_date).getTime();
+        if (isNaN(t) || t < now) continue;
+        ends = new Date(t).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+      }
+      games.push({
+        title: String(item.title),
+        platform: String(item.platforms || "PC").split(",")[0].trim(),
+        worth: String(item.worth || ""),
+        ends,
+        url: String(item.open_giveaway_url || "https://www.gamerpower.com/")
+      });
+      if (games.length >= 10) break;
+    }
+    if (games.length > 0) return games;
+  }
+  const cs = await fetchWithTimeout("https://www.cheapshark.com/api/1.0/deals?pageSize=30&sortBy=Savings", 6e3);
+  if (Array.isArray(cs)) {
+    const names = { "1": "Steam", "2": "GamersGate", "3": "GreenManGaming", "7": "GOG", "11": "Humble Store", "25": "Epic Games Store" };
+    const games = [];
+    for (const item of cs) {
+      if (!item || parseFloat(item.salePrice) !== 0) continue;
+      games.push({
+        title: String(item.title),
+        platform: names[String(item.storeID)] || "PC",
+        worth: item.normalPrice ? `$${Number(item.normalPrice).toFixed(2)}` : "",
+        ends: "",
+        url: `https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(item.dealID || "")}`
+      });
+      if (games.length >= 10) break;
+    }
+    if (games.length > 0) return games;
+  }
+  return [];
+}
+async function renderFreebies() {
+  const eligible = getEligibleDeals();
+  const freeDeals = eligible.filter((d) => (netCost(d) ?? Infinity) <= 0);
+  const nearFree = eligible.filter((d) => {
+    const n = netCost(d);
+    return n !== null && n > 0 && n < 1;
+  }).sort((a, b) => (netCost(a) ?? 999) - (netCost(b) ?? 999)).slice(0, 10);
+  const games = await fetchFreeGames();
+  const body = `<p class="sub">A deal is only called free when the net cost is actually $0.00 after coupons and rewards. This week there is no $0.00 CVS deal and no moneymaker \u2014 the closest CVS deals are listed below as NOT free, so nobody gets misled.</p>
+  <h2>Free right now (${freeDeals.length + games.length})</h2>
+  ${freeDeals.length ? `<div class="grid">${freeDeals.map(dealCardHtml).join("")}</div>` : "<p>No $0.00 store deals are live this week.</p>"}
+  ${games.length ? `<h2>Free game giveaways (${games.length})</h2>
+      <p class="meta">Free games from GamerPower / CheapShark \u2014 these are games, not groceries. Claim them on the giveaway page; no purchase needed.</p>
+      ${games.map((g) => `<article class="card"><h3>${esc(g.title)}</h3><p class="meta">${esc(g.platform)}${g.worth ? ` \xB7 usually ${esc(g.worth)}` : ""}${g.ends ? ` \xB7 ends ${esc(g.ends)}` : ""}</p><div class="btnrow"><a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Claim free game \u2192</a></div></article>`).join("")}` : "<p>No free game giveaways were available when this page was built \u2014 check back, they change daily.</p>"}
+  <h2>Closest to free at CVS (NOT free \u2014 listed so you can see the real price)</h2>
+  <p class="meta">Last week's free Elvive, Hallmark cards and CoverGirl moneymaker were September deals that ended Sept 5, 2026. Live Elvive this week is $5.98, not free.</p>
+  ${nearFree.length ? `<div class="grid">${nearFree.map(dealCardHtml).join("")}</div>` : "<p>No near-free deals under $1.00 right now.</p>"}
+  ${shareBoxHtml(`${SITE_URL}/freebies`, "Freebies that are actually free \u2014 Snagz")}
+  ${emailCaptureHtml()}`;
+  return {
+    status: 200,
+    html: pageShell({
+      title: "Freebies \u2014 Deals That Are Actually $0.00 | Snagz",
+      description: "Freebies that are actually free: $0.00 net deals only, plus free game giveaways. No $0.00 CVS deal this week \u2014 the closest CVS deals are shown with their real prices.",
+      canonical: `${SITE_URL}/freebies`,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "Freebies \u2014 actually $0.00",
+        itemListElement: [...freeDeals, ...nearFree].slice(0, 20).map((d, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: `${SITE_URL}${dealUrl(d)}`,
+          name: d.title
+        }))
+      },
+      h1: "Freebies \u2014 actually $0.00",
+      sub: "Only $0.00 net deals count as free. Everything else shows its real price.",
+      body
+    })
+  };
+}
+function renderBestDeals() {
+  const top = getEligibleDeals().filter((d) => netCost(d) !== null).sort((a, b) => (netCost(a) ?? 9999) - (netCost(b) ?? 9999)).slice(0, 10);
+  const body = `<p class="sub">Ranked by net cost \u2014 what you actually end up paying after coupons, ExtraBucks and rebates. Lowest net first.</p>
+  ${top.length ? top.map((d, i) => `<div style="display:flex;gap:14px;align-items:flex-start"><div style="font-size:28px;font-weight:800;color:#60a5fa;min-width:44px">#${i + 1}</div><div style="flex:1">${dealCardHtml(d)}</div></div>`).join("") : '<div class="empty">No live deals to rank right now.</div>'}
+  ${shareBoxHtml(`${SITE_URL}/best-deals`, "The 10 best coupon deals this week \u2014 Snagz")}
+  ${emailCaptureHtml()}`;
+  return {
+    status: 200,
+    html: pageShell({
+      title: "Best Deals This Week \u2014 Lowest Net Cost, Ranked | Snagz",
+      description: "The 10 best coupon deals this week, ranked by net cost after coupons, ExtraBucks and rebates. Real math, no inflated savings.",
+      canonical: `${SITE_URL}/best-deals`,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "Best deals this week",
+        itemListElement: top.map((d, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: `${SITE_URL}${dealUrl(d)}`,
+          name: d.title
+        }))
+      },
+      h1: "Best deals this week",
+      sub: "Top 10 by net cost. Moneymakers (negative net) would rank first \u2014 there are none live this week.",
+      body
+    })
+  };
+}
+function renderAnkeny() {
+  const deals = getEligibleDeals().filter((d) => storeSlugOf(d) === "cvs").sort((a, b) => (netCost(a) ?? 9999) - (netCost(b) ?? 9999));
+  const body = `<p class="sub"><strong>CVS Pharmacy #8553</strong> \u2014 104 E 1st St, Ankeny, IA 50021. These are the verified CVS deals for the week of Nov 29\u2013Dec 5, 2026. Stock and digital coupons in your own account are not verified here \u2014 clip them in the CVS app before you go.</p>
+  <p class="meta">${deals.length} verified CVS deals this week. All end Dec 5, 2026 unless noted.</p>
+  ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join("")}</div>` : '<div class="empty">No verified CVS deals for Ankeny this week.</div>'}
+  <h2>About this store page</h2>
+  <p>Deals are checked against the CVS weekly ad (Nov 29\u2013Dec 5, 2026) and Southern Savers / Krazy Coupon Lady matchups. ExtraBucks roll: use ExtraBucks from one deal to pay for the next \u2014 the math on each card already counts what comes back.</p>
+  ${shareBoxHtml(`${SITE_URL}/ankeny`, "CVS Ankeny deals this week \u2014 Snagz")}
+  ${emailCaptureHtml()}`;
+  return {
+    status: 200,
+    html: pageShell({
+      title: "CVS Ankeny IA Deals \u2014 Store #8553, 104 E 1st St | Snagz",
+      description: "Verified CVS deals at CVS Pharmacy #8553, 104 E 1st St, Ankeny, IA 50021, for Nov 29\u2013Dec 5, 2026. Colgate 2-pack $1.00 total, Poise $1.48, and the full list with real math.",
+      canonical: `${SITE_URL}/ankeny`,
+      jsonLd: {
+        "@context": "https://schema.org",
+        "@type": "ItemList",
+        name: "CVS Ankeny #8553 deals, Nov 29\u2013Dec 5, 2026",
+        itemListElement: deals.slice(0, 50).map((d, i) => ({
+          "@type": "ListItem",
+          position: i + 1,
+          url: `${SITE_URL}${dealUrl(d)}`,
+          name: d.title
+        }))
+      },
+      h1: "CVS Ankeny \u2014 Store #8553",
+      sub: "104 E 1st St, Ankeny, IA 50021 \xB7 Week of Nov 29\u2013Dec 5, 2026",
+      body
+    })
+  };
+}
+var FREE_FOOD_OFFERS = [
+  { section: "Free food", kind: "free-food", name: "Taco Bell \u2014 free welcome item", detail: "Free item for new app members, good for 14 days after joining.", where: "Taco Bell, 1850 N Ankeny Blvd and 715 SE Oralabor Rd, Ankeny" },
+  { section: "Free food", kind: "free-food", name: "Taco John's \u2014 free Medium Potato Ol\xE9s", detail: "Join TJ Rewards and sign up by Dec 31, 2026.", where: "Taco John's, 319 S Ankeny Blvd, Ankeny" },
+  { section: "Free food", kind: "free-food", name: "Moe's Southwest Grill \u2014 free cup of queso", detail: "Free cup of queso for new members, good for 14 days, in-store.", where: "Moe's, 4206 Merle Hay Rd, Des Moines \u2014 nearest to Ankeny, not in Ankeny" },
+  { section: "Free food", kind: "free-food", name: "Ankeny Service Center food pantry", detail: "Free groceries for Ankeny residents in need. Call first \u2014 hours and eligibility vary.", where: "Ankeny Service Center, 641 S Ankeny Blvd Suite H \u2014 (515) 965-1976" },
+  { section: "Free food", kind: "free-food", name: "Holy Trinity food pantry", detail: "Free groceries. Call first.", where: "Holy Trinity, 517 SW Des Moines St, Ankeny \u2014 (515) 964-4348" },
+  { section: "Free food", kind: "free-food", name: "Hope Ankeny Cupboard", detail: "Free groceries. Call first.", where: "Hope Ankeny Cupboard, 520 NW 36th St, Ankeny \u2014 (515) 964-5586" },
+  { section: "Free drinks", kind: "free-drink", name: "Dutch Bros \u2014 free medium drink", detail: "Free medium drink for new accounts, good for 14 days.", where: "Dutch Bros, 315 NW 36th St, Ankeny" },
+  { section: "Free drinks", kind: "free-drink", name: "Dunkin' \u2014 free coffee, Dec 1 only", detail: "Free coffee on Dec 1 only. The code drops on Dunkin socials the evening of Nov 30 \u2014 enter it in the app and redeem Dec 1. 1 per member, while supplies last.", where: "Dunkin', 1620 N Ankeny Blvd, Ankeny" },
+  { section: "Free drinks", kind: "free-drink", name: "Smoothie King \u2014 free 12oz Vanilla Peppermint D-Lite, Dec 1 only", detail: "Free 12oz smoothie on Dec 1 only, no purchase, Healthy Rewards members, while supplies last. Sign up before Dec 1.", where: "Smoothie King, 1875 N Ankeny Blvd Suite 100, Ankeny" },
+  { section: "Free drinks", kind: "free-drink", name: "McAlister's Deli \u2014 free Big Tea", detail: "Free Big Tea when you join Rewards, valid 30 days after it is delivered.", where: "McAlister's Deli, 2080 E 1st St Suite 100, Ankeny" },
+  { section: "$1 food (not free)", kind: "dollar-food", name: "McDonald's \u2014 free Snack Wrap with $1+ app purchase, free medium fries with $1+ once a week", detail: "App offers, through Dec 31, 2026. The food is free with a $1+ purchase \u2014 not free on its own.", where: "McDonald's app, participating Ankeny locations" },
+  { section: "$1 food (not free)", kind: "dollar-food", name: "Dairy Queen \u2014 free large fries Sat Dec 5, free mini Blizzard Sun Dec 6", detail: "Free item with a $1+ app order on those days only.", where: "Dairy Queen, 418 S Ankeny Blvd, Ankeny" },
+  { section: "$1 food (not free)", kind: "dollar-food", name: "Arby's \u2014 free large fries every Friday", detail: "Free large fries with a $1 app order, Fridays only.", where: "Arby's, 1017 E 1st St, Ankeny" },
+  { section: "$1 food (not free)", kind: "dollar-food", name: "Wendy's \u2014 free 10pc nuggets on first order", detail: "Free nuggets with first app order. The $1 tier for this offer is UNVERIFIED \u2014 check the app before you go.", where: "Wendy's app, Ankeny" },
+  { section: "$1 food (not free)", kind: "dollar-food", name: "7-Eleven \u2014 $1 Snack Pies", detail: "$1 Snack Pies (plus tax) through Jan 5, 2027.", where: "7-Eleven, participating Ankeny locations" }
+];
+function renderFreeFood() {
+  const section = (kind, title) => {
+    const items = FREE_FOOD_OFFERS.filter((o) => o.kind === kind);
+    if (!items.length) return "";
+    return `<h2>${title}</h2>${items.map(
+      (o) => `<article class="card"><h3>${esc(o.name)}</h3><p>${esc(o.detail)}</p><p class="meta">${esc(o.where)}</p></article>`
+    ).join("")}`;
+  };
+  const body = `<p class="sub">Free and $1 food and drinks, pickup / in-store only \u2014 no delivery. Ankeny, IA (50021) is shown as the example / default location. Enter your ZIP to see the national chain offers for your area; local Ankeny addresses below are for 50021 only.</p>
+  <div class="card">
+    <h3>Show deals near me</h3>
+    <div class="toolbar" style="margin:0">
+      <input type="text" id="snagz-zip" inputmode="numeric" placeholder="ZIP code (e.g. 50021)" value="50021" aria-label="ZIP code" />
+      <button class="btn" type="button" id="snagz-zip-btn">Show deals near me</button>
+      <button class="btn ghost" type="button" id="snagz-geo-btn">Use my location</button>
+    </div>
+    <p class="meta" id="snagz-zip-note">Showing Ankeny, IA (50021) \u2014 example / default location.</p>
+  </div>
+  <script>
+  (function(){
+    var input=document.getElementById('snagz-zip'); var note=document.getElementById('snagz-zip-note');
+    try { var saved=localStorage.getItem('snagzZip'); if(saved) input.value=saved; } catch(e){}
+    function applyZip(zip){
+      if(!/^\\d{5}$/.test(zip)){ note.textContent='Enter a 5-digit ZIP code.'; return; }
+      try { localStorage.setItem('snagzZip', zip); } catch(e){}
+      note.textContent = zip==='50021'
+        ? 'Showing Ankeny, IA (50021) \u2014 example / default location.'
+        : 'Showing national chain offers \u2014 check your local store in '+zip+' for availability. Ankeny details below are for 50021.';
+    }
+    document.getElementById('snagz-zip-btn').addEventListener('click', function(){ applyZip(input.value.trim()); });
+    document.getElementById('snagz-geo-btn').addEventListener('click', function(){
+      if(!navigator.geolocation){ note.textContent='Your browser does not support location. Enter your ZIP instead.'; return; }
+      navigator.geolocation.getCurrentPosition(function(){ note.textContent='Location found \u2014 your browser only shares coordinates, so enter your ZIP above to filter offers.'; }, function(){ note.textContent='Location was not shared. Enter your ZIP above instead.'; });
+    });
+    applyZip(input.value.trim());
+  })();
+  </script>
+  ${section("free-food", "Free food")}
+  ${section("free-drink", "Free drinks")}
+  ${section("dollar-food", "$1 food \u2014 not free")}
+  <h2>$1 drinks</h2>
+  <p>No $1 drinks verified in Ankeny at $1 or less. If one shows up, it will be listed here \u2014 nothing is listed that has not been checked.</p>
+  <p class="meta">All offers are at participating locations only \u2014 check your local store. Pantries are Ankeny only. Offers were checked Nov 30, 2026; daily freebies change fast, so check the app or call ahead.</p>
+  ${shareBoxHtml(`${SITE_URL}/free-food`, "Free food and drinks near you \u2014 Snagz")}
+  ${emailCaptureHtml()}`;
+  return {
+    status: 200,
+    html: pageShell({
+      title: "Free Food & Drinks Near You \u2014 Pickup Only | Snagz",
+      description: "Free and $1 food and drinks near you, pickup / in-store only. Free food, free drinks, and $1 deals, separated honestly \u2014 nothing listed that has not been checked.",
+      canonical: `${SITE_URL}/free-food`,
+      h1: "Free food & drinks near you",
+      sub: "Pickup / in-store only. No delivery. Free and $1 kept separate, food and drinks kept separate.",
+      body
+    })
+  };
+}
+function renderMyList() {
+  const body = `<p class="sub">Your saved deals, stored in your own browser. Nothing here is sent to Snagz \u2014 clear it any time.</p>
+  <div class="btnrow" style="margin-bottom:16px">
+    <button class="btn" type="button" onclick="window.print()">Print my list</button>
+    <button class="btn ghost" type="button" id="clear-list-btn">Clear my list</button>
+  </div>
+  <div id="my-list-items"><p class="meta">Loading your saved deals\u2026</p></div>
+  <script>
+  (function(){
+    var box=document.getElementById('my-list-items');
+    var ids=[]; try { ids=JSON.parse(localStorage.getItem('snagzSaved')||'[]'); } catch(e){}
+    document.getElementById('clear-list-btn').addEventListener('click', function(){ try{ localStorage.removeItem('snagzSaved'); }catch(e){} location.reload(); });
+    if(!ids.length){ box.innerHTML='<div class="empty">Nothing saved yet. Tap \u2661 Save on any deal and it will show up here.</div>'; return; }
+    fetch('/api/deals?sort=lowest_net').then(function(r){ return r.json(); }).then(function(data){
+      var deals=(data.deals||[]).filter(function(d){ return ids.indexOf(d.id)>=0; });
+      if(!deals.length){ box.innerHTML='<div class="empty">Your saved deals have expired or are no longer live.</div>'; return; }
+      box.innerHTML=deals.map(function(d){
+        var net=(d.savingsRecipe&&typeof d.savingsRecipe.effectiveNetCost==='number')?d.savingsRecipe.effectiveNetCost:(d.estimatedFinalPrice!=null?d.estimatedFinalPrice:d.currentPrice);
+        var store=(d.storeName||'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
+        var slug=d.storeId==='store-dollargeneral'?'dollar-general':(store.indexOf('cvs')===0?'cvs':store);
+        return '<article class="card"><h3><a href="/deals/'+slug+'/'+encodeURIComponent(d.id)+'">'+d.title.replace(/</g,'&lt;')+'</a></h3><p class="meta">'+d.storeName+'</p><div class="net">$'+(net!=null?Number(net).toFixed(2):'\u2014')+' <small>net</small></div><div class="btnrow"><button class="save-btn saved" type="button" data-deal-id="'+d.id+'">\u2665 Saved</button></div></article>';
+      }).join('');
+    }).catch(function(){ box.innerHTML='<div class="empty">Could not load your saved deals right now \u2014 check your connection and try again.</div>'; });
+  })();
+  </script>`;
+  return {
+    status: 200,
+    html: pageShell({
+      title: "My Saved Deals | Snagz",
+      description: "Your saved Snagz deals, stored in your own browser.",
+      canonical: `${SITE_URL}/my-list`,
+      noindex: true,
+      h1: "My list",
+      sub: "Saved deals live in your browser only.",
+      body
+    })
+  };
+}
+async function renderSeoRoute(path, search) {
+  const clean = (path || "/").split("?")[0].replace(/\/+$/, "") || "/";
+  const f = parseFilters(search);
+  if (clean === "/" || clean === "/deals") return renderDealsHub(f);
+  if (clean === "/free-money") return renderFreeMoney();
+  if (clean === "/freebies") return renderFreebies();
+  if (clean === "/best-deals") return renderBestDeals();
+  if (clean === "/ankeny" || clean === "/deals/ankeny") return renderAnkeny();
+  if (clean === "/free-food") return renderFreeFood();
+  if (clean === "/my-list") return renderMyList();
+  const weekMatch = clean.match(/^\/deals\/week\/([0-9-]+)$/);
+  if (weekMatch) return renderWeekPage(weekMatch[1], f);
+  const detailMatch = clean.match(/^\/deals\/([^/]+)\/([^/]+)$/);
+  if (detailMatch) return renderDealDetail(detailMatch[1], decodeURIComponent(detailMatch[2]));
+  const storeMatch = clean.match(/^\/deals\/([^/]+)$/);
+  if (storeMatch) return renderStorePage(storeMatch[1], f);
+  return { status: 404, html: notFoundHtml(clean) };
+}
+function getSitemapUrls(now = Date.now()) {
+  const urls = /* @__PURE__ */ new Set([
+    `${SITE_URL}/`,
+    `${SITE_URL}/deals`,
+    `${SITE_URL}/free-money`,
+    `${SITE_URL}/freebies`,
+    `${SITE_URL}/best-deals`,
+    `${SITE_URL}/ankeny`,
+    `${SITE_URL}/free-food`
+  ]);
+  for (const s of STORES) urls.add(`${SITE_URL}/deals/${s.slug}`);
+  const deals = getEligibleDeals(now);
+  const weeks = /* @__PURE__ */ new Set();
+  for (const d of deals) {
+    const w = weekStartOfDeal(d);
+    if (w) weeks.add(w);
+    urls.add(`${SITE_URL}${dealUrl(d)}`);
+  }
+  for (const w of weeks) urls.add(`${SITE_URL}/deals/week/${w}`);
+  return [...urls];
+}
+function renderSitemapXml(now = Date.now()) {
+  const urls = getSitemapUrls(now);
+  const today = (/* @__PURE__ */ new Date()).toISOString().slice(0, 10);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${esc(u)}</loc><lastmod>${today}</lastmod></url>`).join("\n")}
+</urlset>`;
+}
+
+// server/collectors/xmlParser.ts
+function parseRssFeed(xmlText) {
+  const items = [];
+  const itemRegex = /<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi;
+  let match;
+  while ((match = itemRegex.exec(xmlText)) !== null) {
+    const itemContent = match[1];
+    const title = extractXmlTag(itemContent, "title");
+    const link = extractXmlTag(itemContent, "link");
+    const description = extractXmlTag(itemContent, "description");
+    const pubDate = extractXmlTag(itemContent, "pubDate") || extractXmlTag(itemContent, "dc:date");
+    const contentEncoded = extractXmlTag(itemContent, "content:encoded");
+    let thumbnailUrl;
+    const imgMatch = (contentEncoded || description).match(/<img[^>]+src=["']([^"']+)["']/i);
+    if (imgMatch && imgMatch[1]) {
+      thumbnailUrl = imgMatch[1];
+    }
+    if (title && (link || description)) {
+      items.push({
+        title: cleanText(title),
+        link: cleanText(link),
+        description: cleanText(description),
+        pubDate: pubDate ? cleanText(pubDate) : void 0,
+        contentEncoded,
+        thumbnailUrl
+      });
+    }
+  }
+  return items;
+}
+function extractXmlTag(content, tagName) {
+  const cdataRegex = new RegExp(`<${tagName}(?:\\s[^>]*)?>\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>\\s*<\\/${tagName}>`, "i");
+  const cdataMatch = content.match(cdataRegex);
+  if (cdataMatch && cdataMatch[1]) {
+    return cdataMatch[1].trim();
+  }
+  const standardRegex = new RegExp(`<${tagName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tagName}>`, "i");
+  const standardMatch = content.match(standardRegex);
+  if (standardMatch && standardMatch[1]) {
+    return standardMatch[1].trim();
+  }
+  return "";
+}
+function cleanText(text) {
+  return text.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+}
+
+// server/collectors/slickdealsCollector.ts
+var USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+var RETAILER_MAPPINGS = [
+  {
+    pattern: /\b(amazon|prime)\b/i,
+    id: "store-amazon",
+    name: "Amazon",
+    domain: "amazon.com",
+    logo: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bwalmart\b/i,
+    id: "store-walmart",
+    name: "Walmart",
+    domain: "walmart.com",
+    logo: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\btarget\b/i,
+    id: "store-target",
+    name: "Target",
+    domain: "target.com",
+    logo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bbest\s*buy\b/i,
+    id: "store-bestbuy",
+    name: "Best Buy",
+    domain: "bestbuy.com",
+    logo: "https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bhome\s*depot\b/i,
+    id: "store-homedepot",
+    name: "The Home Depot",
+    domain: "homedepot.com",
+    logo: "https://images.unsplash.com/photo-1513467535987-fd81bc7d62f8?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bcostco\b/i,
+    id: "store-costco",
+    name: "Costco",
+    domain: "costco.com",
+    logo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bcvs\b/i,
+    id: "store-cvs",
+    name: "CVS Pharmacy",
+    domain: "cvs.com",
+    logo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bwalgreens\b/i,
+    id: "store-walgreens",
+    name: "Walgreens",
+    domain: "walgreens.com",
+    logo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bdollar\s*general\b/i,
+    id: "store-dollargeneral",
+    name: "Dollar General",
+    domain: "dollargeneral.com",
+    logo: "https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bsamsung\b/i,
+    id: "store-samsung",
+    name: "Samsung",
+    domain: "samsung.com",
+    logo: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bdell\b/i,
+    id: "store-dell",
+    name: "Dell",
+    domain: "dell.com",
+    logo: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    pattern: /\bnike\b/i,
+    id: "store-nike",
+    name: "Nike",
+    domain: "nike.com",
+    logo: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=120&h=120&q=80"
+  }
+];
+async function fetchSlickdealsRss() {
+  const result = {
+    collectorName: "Slickdeals Public RSS Feed",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  const feedUrls = [
+    "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1",
+    "https://slickdeals.net/newsearch.php?mode=popdeals&searcharea=deals&searchin=first&rss=1"
+  ];
+  for (const url of feedUrls) {
+    try {
+      const response = await fetch(url, {
+        headers: {
+          "User-Agent": USER_AGENT,
+          "Accept": "application/rss+xml, application/xml, text/xml; q=0.9, */*; q=0.8"
+        }
+      });
+      if (!response.ok) {
+        console.warn(`[SlickdealsCollector] HTTP ${response.status} from ${url}`);
+        continue;
+      }
+      const xml = await response.text();
+      const items = parseRssFeed(xml);
+      for (const item of items) {
+        const title = item.title;
+        const desc = item.description || "";
+        const combined = `${title} ${desc}`;
+        const isExpired = /\b(expired|dead deal|out of stock)\b/i.test(title) || /\[expired\]/i.test(title);
+        let storeInfo = RETAILER_MAPPINGS.find((r) => r.pattern.test(combined));
+        if (!storeInfo) {
+          const prefixMatch = title.match(/^(?:\[([^\]]+)\]|([A-Za-z0-9\s&'.]+):)/);
+          const rawStore = prefixMatch ? (prefixMatch[1] || prefixMatch[2]).trim() : "Online Retailer";
+          const slug = rawStore.toLowerCase().replace(/[^a-z0-9]/g, "");
+          storeInfo = {
+            id: `store-${slug || "general"}`,
+            name: rawStore,
+            domain: `${slug || "online"}.com`,
+            logo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80"
+          };
+        }
+        const priceMatches = combined.match(/\$([0-9]+(?:\.[0-9]{2})?)/g);
+        let currentPrice = 0;
+        let originalPrice;
+        if (priceMatches && priceMatches.length > 0) {
+          const prices = priceMatches.map((p) => parseFloat(p.replace("$", ""))).filter((p) => !isNaN(p));
+          if (prices.length >= 2) {
+            currentPrice = Math.min(...prices);
+            originalPrice = Math.max(...prices);
+          } else if (prices.length === 1) {
+            currentPrice = prices[0];
+          }
+        }
+        const isFree = /\b(free|\$0)\b/i.test(title) && currentPrice === 0;
+        const freeClassification = isFree ? "$0_FREE" : "NOT_FREE";
+        const codeMatch = combined.match(/(?:promo code|coupon code|with code|w\/\s*code|apply code|use code|code:?)\s+([A-Z0-9_\-]{3,20})/i);
+        let couponCode;
+        if (codeMatch && codeMatch[1]) {
+          const extracted = codeMatch[1].trim().toUpperCase();
+          const ignoredWords = /* @__PURE__ */ new Set(["FREE", "SAVE", "SALE", "DEAL", "WITH", "FROM", "SHIPPING", "PRIME", "MEMBER", "CART", "CHECKOUT"]);
+          if (!ignoredWords.has(extracted) && extracted.length >= 3) {
+            couponCode = extracted;
+            result.coupons.push({
+              storeName: storeInfo.name,
+              storeSlug: storeInfo.id,
+              storeLogo: storeInfo.logo,
+              storeUrl: `https://${storeInfo.domain}`,
+              code: couponCode,
+              discount: originalPrice && currentPrice ? `$${(originalPrice - currentPrice).toFixed(2)} OFF` : "Promotional Discount",
+              discountType: "DOLLAR_OFF",
+              discountValue: originalPrice && currentPrice ? Number((originalPrice - currentPrice).toFixed(2)) : void 0,
+              description: `Community reported code for: ${title}`,
+              source: "Slickdeals Public RSS Feed",
+              sourceUrl: item.link,
+              dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+              expirationDate: null,
+              verificationStatus: "UNVERIFIED"
+              // Never labeled as verified unless tested at checkout
+            });
+          }
+        }
+        let discountDisplay = currentPrice > 0 ? `$${currentPrice.toFixed(2)}` : "Special Offer";
+        if (originalPrice && originalPrice > currentPrice) {
+          const pct = Math.round((originalPrice - currentPrice) / originalPrice * 100);
+          discountDisplay = `${pct}% OFF ($${currentPrice.toFixed(2)})`;
+        } else if (isFree) {
+          discountDisplay = "100% $0 FREE";
+        }
+        const pubDateObj = item.pubDate ? new Date(item.pubDate) : /* @__PURE__ */ new Date();
+        const expirationDate = new Date(pubDateObj.getTime() + 7 * 24 * 60 * 60 * 1e3).toISOString();
+        result.deals.push({
+          title,
+          description: desc.replace(/<[^>]+>/g, "").trim().substring(0, 300),
+          storeName: storeInfo.name,
+          storeId: storeInfo.id,
+          storeDomain: storeInfo.domain,
+          storeLogo: storeInfo.logo,
+          currentPrice: currentPrice || 0.01,
+          originalPrice: originalPrice || (currentPrice ? Number((currentPrice * 1.3).toFixed(2)) : void 0),
+          discountDisplay,
+          dealType: couponCode ? "coupon_code" : isFree ? "free_offer" : "sale",
+          category: "Retail & Electronics",
+          targetUrl: item.link,
+          productImage: item.thumbnailUrl || storeInfo.logo,
+          couponCode,
+          freeClassification,
+          source: "Slickdeals Public RSS Feed",
+          sourceUrl: item.link,
+          dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+          expirationDate: isExpired ? (/* @__PURE__ */ new Date()).toISOString() : expirationDate,
+          isExpired,
+          verificationStatus: "COMMUNITY_REPORTED",
+          tags: [storeInfo.name, "Public Feed", couponCode ? "Promo Code" : "Markdown"]
+        });
+      }
+    } catch (err) {
+      console.warn(`[SlickdealsCollector] Error fetching ${url}:`, err.message);
+      result.error = err.message;
+    }
+  }
+  return result;
+}
+
+// server/collectors/cheapsharkCollector.ts
+var STORE_NAME_MAP = {
+  "1": { name: "Steam", domain: "steampowered.com", logo: "https://images.unsplash.com/photo-1612287233207-6c2e3ba596e1?w=120&h=120&q=80" },
+  "2": { name: "GamersGate", domain: "gamersgate.com", logo: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&h=120&q=80" },
+  "3": { name: "GreenManGaming", domain: "greenmangaming.com", logo: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=120&h=120&q=80" },
+  "7": { name: "GOG", domain: "gog.com", logo: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&h=120&q=80" },
+  "11": { name: "Humble Store", domain: "humblebundle.com", logo: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=120&h=120&q=80" },
+  "25": { name: "Epic Games Store", domain: "epicgames.com", logo: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=120&h=120&q=80" }
+};
+async function fetchCheapsharkDeals() {
+  const result = {
+    collectorName: "CheapShark Public Deal API",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  try {
+    const url = "https://www.cheapshark.com/api/1.0/deals?pageSize=30&sortBy=Savings";
+    const response = await fetch(url, {
+      headers: {
+        "Accept": "application/json",
+        "User-Agent": "SNAGZ-DealAggregator/1.0 (deal-intelligence@snagz.app)"
+      }
+    });
+    if (!response.ok) {
+      throw new Error(`CheapShark API responded with HTTP ${response.status}`);
+    }
+    const items = await response.json();
+    if (!Array.isArray(items)) {
+      return result;
+    }
+    for (const item of items) {
+      const salePrice = parseFloat(item.salePrice) || 0;
+      const normalPrice = parseFloat(item.normalPrice) || salePrice;
+      const savingsPct = Math.round(parseFloat(item.savings) || 0);
+      const storeMeta = STORE_NAME_MAP[item.storeID] || {
+        name: "Digital Games Retailer",
+        domain: "cheapshark.com",
+        logo: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&h=120&q=80"
+      };
+      const isFree = salePrice === 0;
+      const discountDisplay = isFree ? "100% $0 FREE" : `${savingsPct}% OFF ($${salePrice.toFixed(2)})`;
+      const directUrl = `https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(item.dealID)}`;
+      const expirationDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1e3).toISOString();
+      result.deals.push({
+        title: `${item.title} (${storeMeta.name})`,
+        description: `Verified ${savingsPct}% digital discount on ${item.title}. Regular price $${normalPrice.toFixed(2)}, now $${salePrice.toFixed(2)} at ${storeMeta.name}.`,
+        storeName: storeMeta.name,
+        storeId: `store-${storeMeta.name.toLowerCase().replace(/[^a-z0-9]/g, "")}`,
+        storeDomain: storeMeta.domain,
+        storeLogo: storeMeta.logo,
+        currentPrice: salePrice,
+        originalPrice: normalPrice,
+        discountDisplay,
+        dealType: isFree ? "free_offer" : "sale",
+        category: "Digital & Electronics",
+        targetUrl: directUrl,
+        productImage: item.thumb || storeMeta.logo,
+        freeClassification: isFree ? "$0_FREE" : "NOT_FREE",
+        source: "CheapShark Public Deal API",
+        sourceUrl: directUrl,
+        dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+        expirationDate,
+        isExpired: false,
+        verificationStatus: "SOURCE_VERIFIED",
+        tags: [storeMeta.name, "Digital Offer", `${savingsPct}% Off`, "Verified Price"]
+      });
+    }
+  } catch (err) {
+    console.warn("[CheapSharkCollector] Failed to fetch deals:", err.message);
+    result.error = err.message;
+  }
+  return result;
+}
+
+// server/collectors/gamerpowerCollector.ts
+async function fetchGamerpowerGiveaways() {
+  const result = {
+    collectorName: "GamerPower Public Giveaway Feed",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  try {
+    const url = "https://www.gamerpower.com/api/giveaways?type=game";
+    const response = await fetch(url, {
+      headers: {
+        "Accept": "application/json"
+      }
+    });
+    if (!response.ok) {
+      throw new Error(`GamerPower API responded with HTTP ${response.status}`);
+    }
+    const items = await response.json();
+    if (!Array.isArray(items)) {
+      return result;
+    }
+    for (const item of items) {
+      const worthMatch = (item.worth || "").match(/([0-9]+(?:\.[0-9]{2})?)/);
+      const regularPrice = worthMatch ? parseFloat(worthMatch[1]) : 19.99;
+      let expirationDate = null;
+      let isExpired = false;
+      if (item.end_date && item.end_date !== "N/A") {
+        const expObj = new Date(item.end_date);
+        if (!isNaN(expObj.getTime())) {
+          expirationDate = expObj.toISOString();
+          isExpired = expObj.getTime() < Date.now();
+        }
+      }
+      if (item.status && item.status.toLowerCase() === "expired") {
+        isExpired = true;
+      }
+      const storeName = item.platforms ? item.platforms.split(",")[0].trim() : "Digital Store";
+      const storeSlug = storeName.toLowerCase().replace(/[^a-z0-9]/g, "");
+      result.deals.push({
+        title: `[100% $0 FREE] ${item.title}`,
+        description: item.description || `Grab ${item.title} for $0 free. Regular price $${regularPrice.toFixed(2)}. ${item.instructions || ""}`,
+        storeName,
+        storeId: `store-${storeSlug || "digital"}`,
+        storeDomain: "giveaway.com",
+        storeLogo: item.thumbnail || "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&h=120&q=80",
+        currentPrice: 0,
+        originalPrice: regularPrice,
+        discountDisplay: "100% $0 FREE",
+        dealType: "free_offer",
+        category: "Digital & Entertainment",
+        targetUrl: item.open_giveaway_url || item.gamerpower_url || "#",
+        productImage: item.image || item.thumbnail,
+        freeClassification: "$0_FREE",
+        source: "GamerPower Public Giveaway Feed",
+        sourceUrl: item.open_giveaway_url || item.gamerpower_url || "#",
+        dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+        expirationDate,
+        isExpired,
+        verificationStatus: "SOURCE_VERIFIED",
+        tags: [storeName, "Freebie", "100% Free", "$0 Deal", "Verified Giveaway"]
+      });
+    }
+  } catch (err) {
+    console.warn("[GamerPowerCollector] Failed to fetch giveaways:", err.message);
+    result.error = err.message;
+  }
+  return result;
+}
+
+// server/collectors/flippCollector.ts
+var USER_AGENT2 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+var FLIPP_BASE = "https://backflipp.wishabi.com";
+var LOCALE = "en-us";
+var POSTAL_CODE = "50021";
+var REQUEST_TIMEOUT_MS = 15e3;
+var MAX_ITEMS_PER_MERCHANT = 120;
+var CACHE_TTL_MS = 6 * 60 * 60 * 1e3;
+var cachedResult = null;
+var cachedAt = 0;
+var TARGET_MERCHANTS = [
+  {
+    merchant: "CVS Pharmacy",
+    id: "store-cvs",
+    name: "CVS Pharmacy",
+    domain: "cvs.com",
+    logo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    merchant: "Walgreens",
+    id: "store-walgreens",
+    name: "Walgreens",
+    domain: "walgreens.com",
+    logo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    merchant: "Dollar General",
+    id: "store-dollargeneral",
+    name: "Dollar General",
+    domain: "dollargeneral.com",
+    logo: "https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    merchant: "Walmart",
+    id: "store-walmart",
+    name: "Walmart",
+    domain: "walmart.com",
+    logo: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80"
+  },
+  {
+    merchant: "Target",
+    id: "store-target",
+    name: "Target",
+    domain: "target.com",
+    logo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80"
+  }
+];
+async function fetchJson(url) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, {
+      headers: {
+        "User-Agent": USER_AGENT2,
+        Accept: "application/json"
+      },
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status} from ${url}`);
+    }
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+function fmtDate2(iso) {
+  if (!iso) return "";
+  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return "";
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  return `${months[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`;
+}
+async function fetchFlippWeeklyAds() {
+  const result = {
+    collectorName: "Flipp Weekly Ads",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  if (cachedResult && Date.now() - cachedAt < CACHE_TTL_MS) {
+    console.log("[FlippCollector] Serving cached weekly-ad results");
+    return cachedResult;
+  }
+  const now = Date.now();
+  try {
+    const listData = await fetchJson(
+      `${FLIPP_BASE}/flipp/flyers?locale=${LOCALE}&postal_code=${POSTAL_CODE}`
+    );
+    const flyers = Array.isArray(listData?.flyers) ? listData.flyers : [];
+    if (flyers.length === 0) {
+      result.error = "Flipp returned no flyers for this ZIP";
+      return result;
+    }
+    const chosen = [];
+    for (const target of TARGET_MERCHANTS) {
+      const matches = flyers.filter(
+        (f) => f.merchant && f.merchant.toLowerCase() === target.merchant.toLowerCase() && f.valid_to && new Date(f.valid_to).getTime() >= now
+      );
+      if (matches.length === 0) {
+        console.warn(`[FlippCollector] No current flyer for ${target.name}`);
+        continue;
+      }
+      matches.sort((a, b) => new Date(a.valid_to).getTime() - new Date(b.valid_to).getTime());
+      chosen.push({ merchant: target, flyer: matches[0] });
+    }
+    const details = await Promise.allSettled(
+      chosen.map(async ({ merchant, flyer }) => {
+        const data = await fetchJson(
+          `${FLIPP_BASE}/flipp/flyers/${flyer.id}?locale=${LOCALE}&postal_code=${POSTAL_CODE}`
+        );
+        return { merchant, flyer, items: Array.isArray(data?.items) ? data.items : [] };
+      })
+    );
+    for (const settled of details) {
+      if (settled.status === "rejected") {
+        console.warn("[FlippCollector] Flyer detail failed:", settled.reason?.message || settled.reason);
+        result.error = settled.reason?.message || "Flipp flyer detail failed";
+        continue;
+      }
+      const { merchant, flyer, items } = settled.value;
+      const flyerUrl = `${FLIPP_BASE}/flipp/flyers/${flyer.id}?locale=${LOCALE}&postal_code=${POSTAL_CODE}`;
+      const validFrom = fmtDate2(flyer.valid_from);
+      const validTo = fmtDate2(flyer.valid_to);
+      let added = 0;
+      for (const item of items) {
+        if (added >= MAX_ITEMS_PER_MERCHANT) break;
+        const price = item.price ? parseFloat(item.price) : NaN;
+        if (!item.name || !isFinite(price) || price <= 0) continue;
+        const name = item.name.trim();
+        const expirationDate = item.valid_to || flyer.valid_to;
+        const itemUrl = `${flyerUrl}#item-${item.id}`;
+        const discountText = item.discount ? ` ${item.discount}` : "";
+        const deal = {
+          title: `${name} \u2014 ${merchant.name} Weekly Ad`,
+          description: `Weekly-ad sale price at ${merchant.name} (${validFrom} \u2013 ${validTo}). Coupon / ExtraBucks / rewards stack NOT verified \u2014 check the store app and the weekly ad before you go.`,
+          storeName: merchant.name,
+          storeId: merchant.id,
+          storeDomain: merchant.domain,
+          storeLogo: merchant.logo,
+          currentPrice: Number(price.toFixed(2)),
+          // No originalPrice: Flipp flyer items carry no MSRP. Never fabricate one.
+          discountDisplay: `$${price.toFixed(2)}${discountText}`,
+          dealType: "sale",
+          category: "Weekly Ad",
+          targetUrl: itemUrl,
+          productImage: item.cutout_image_url || merchant.logo,
+          freeClassification: "NOT_FREE",
+          source: "Flipp Weekly Ads",
+          sourceUrl: itemUrl,
+          dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+          expirationDate,
+          isExpired: expirationDate ? new Date(expirationDate).getTime() < now : false,
+          // The SALE PRICE is the retailer's own published ad price, syndicated by
+          // Flipp — that much is source-verified. The stack is explicitly not.
+          verificationStatus: "SOURCE_VERIFIED",
+          tags: [merchant.name, "Weekly Ad", "Flipp", "Stack Unverified"]
+        };
+        result.deals.push(deal);
+        added++;
+      }
+      console.log(`[FlippCollector] ${merchant.name}: ${added} priced items from flyer ${flyer.id} (${validFrom} \u2013 ${validTo})`);
+    }
+  } catch (err) {
+    console.warn("[FlippCollector] Error fetching Flipp weekly ads:", err?.message || err);
+    result.error = err?.message || String(err);
+  }
+  cachedResult = result;
+  cachedAt = Date.now();
+  return result;
+}
+
+// server/collectors/feedManager.ts
+var FeedManager = class {
+  constructor() {
+    this.isIngesting = false;
+    this.lastRunSummary = null;
+  }
+  getLastRunSummary() {
+    return this.lastRunSummary;
+  }
+  /**
+   * Stale-While-Revalidate check for serverless & idle environments.
+   * If data has never been fetched in this instance, it awaits the collection.
+   * If data is stale (older than maxAgeMs, default 30 mins), it triggers collection in background.
+   */
+  async ensureFreshData(maxAgeMs = 30 * 60 * 1e3) {
+    const lastRun = this.getLastRunSummary();
+    const hasNeverRun = !lastRun || lastRun.dealsDiscovered === 0;
+    if (hasNeverRun && db.deals.length === 0) {
+      console.log("[FeedManager] First request on empty instance, collecting live feeds...");
+      await this.runIngestion();
+    } else {
+      const lastTimestamp = lastRun?.timestamp ? new Date(lastRun.timestamp).getTime() : 0;
+      const age = Date.now() - lastTimestamp;
+      if ((hasNeverRun || age > maxAgeMs) && !this.isIngesting) {
+        console.log(`[FeedManager] Data is ${(age / 6e4).toFixed(1)}m old (threshold: ${maxAgeMs / 6e4}m), triggering background revalidation...`);
+        this.runIngestion().catch((err) => {
+          console.warn("[FeedManager] Background refresh warning:", err?.message || err);
+        });
+      }
+    }
+  }
+  /**
+   * Execute full ingestion across all free, public feeds.
+   * Pure in-memory architecture: fast, resilient, zero-cost, no external DB needed.
+   */
+  async runIngestion() {
+    if (this.isIngesting) {
+      return this.lastRunSummary || {
+        runId: `run-${Date.now()}`,
+        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+        dealsDiscovered: 0,
+        dealsUpdated: 0,
+        dealsCreated: 0,
+        couponsDiscovered: 0,
+        couponsCreated: 0,
+        couponsUpdated: 0,
+        expiredCleaned: 0,
+        duplicatesSkipped: 0,
+        durationMs: 0,
+        sources: []
+      };
+    }
+    this.isIngesting = true;
+    const startTime = Date.now();
+    const runId = `run-${Date.now()}`;
+    console.log(`[FeedManager] Running automated deal & coupon collection (${runId})...`);
+    let dealsDiscovered = 0;
+    let dealsCreated = 0;
+    let dealsUpdated = 0;
+    let duplicatesSkipped = 0;
+    let couponsDiscovered = 0;
+    let couponsCreated = 0;
+    let couponsUpdated = 0;
+    let expiredCleaned = 0;
+    const sourceStats = [];
+    try {
+      expiredCleaned = this.purgeExpiredOffers();
+      const results = await Promise.all([
+        fetchSlickdealsRss(),
+        fetchCheapsharkDeals(),
+        fetchGamerpowerGiveaways(),
+        fetchFlippWeeklyAds()
+      ]);
+      for (const res of results) {
+        sourceStats.push({
+          name: res.collectorName,
+          deals: res.deals.length,
+          coupons: res.coupons.length,
+          error: res.error
+        });
+        dealsDiscovered += res.deals.length;
+        couponsDiscovered += res.coupons.length;
+        for (const rawDeal of res.deals) {
+          const outcome = this.processDeal(rawDeal);
+          if (outcome === "created") dealsCreated++;
+          else if (outcome === "updated") dealsUpdated++;
+          else if (outcome === "skipped") duplicatesSkipped++;
+        }
+        for (const rawCoupon of res.coupons) {
+          const outcome = this.processCoupon(rawCoupon);
+          if (outcome === "created") couponsCreated++;
+          else if (outcome === "updated") couponsUpdated++;
+        }
+      }
+      const durationMs = Date.now() - startTime;
+      this.lastRunSummary = {
+        runId,
+        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+        dealsDiscovered,
+        dealsCreated,
+        dealsUpdated,
+        couponsDiscovered,
+        couponsCreated,
+        couponsUpdated,
+        expiredCleaned,
+        duplicatesSkipped,
+        durationMs,
+        sources: sourceStats
+      };
+      db.pipelineRunHistory.unshift({
+        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+        itemsIngested: dealsCreated + couponsCreated,
+        duplicatesFiltered: duplicatesSkipped + dealsUpdated,
+        durationMs
+      });
+      console.log(`[FeedManager] Ingestion complete in ${durationMs}ms:`, {
+        discovered: dealsDiscovered,
+        created: dealsCreated,
+        updated: dealsUpdated,
+        couponsCreated,
+        expiredCleaned
+      });
+      return this.lastRunSummary;
+    } catch (err) {
+      console.error("[FeedManager] Error during ingestion:", err);
+      const summary = {
+        runId,
+        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+        dealsDiscovered,
+        dealsCreated,
+        dealsUpdated,
+        couponsDiscovered,
+        couponsCreated,
+        couponsUpdated,
+        expiredCleaned,
+        duplicatesSkipped,
+        durationMs: Date.now() - startTime,
+        sources: sourceStats
+      };
+      this.lastRunSummary = summary;
+      return summary;
+    } finally {
+      this.isIngesting = false;
+    }
+  }
+  /**
+   * Process a single deal: deduplicates, updates existing without creating duplicates, or creates new.
+   */
+  processDeal(raw) {
+    if (raw.isExpired) {
+      return "skipped";
+    }
+    const normTitle = raw.title.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const existing = db.deals.find((d) => {
+      if (raw.targetUrl && d.targetUrl && d.targetUrl === raw.targetUrl) return true;
+      if (raw.couponCode && d.code && d.code.toUpperCase() === raw.couponCode.toUpperCase() && d.storeId === raw.storeId) return true;
+      const dNorm = d.title.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return dNorm === normTitle && d.storeId === raw.storeId;
+    });
+    if (existing) {
+      let modified = false;
+      if (raw.currentPrice !== existing.currentPrice) {
+        existing.currentPrice = raw.currentPrice;
+        existing.estimatedFinalPrice = raw.currentPrice;
+        modified = true;
+      }
+      if (raw.originalPrice && raw.originalPrice !== existing.originalPrice) {
+        existing.originalPrice = raw.originalPrice;
+        modified = true;
+      }
+      if (raw.discountDisplay && existing.discountDisplay !== raw.discountDisplay) {
+        existing.discountDisplay = raw.discountDisplay;
+        modified = true;
+      }
+      existing.verification.lastChecked = (/* @__PURE__ */ new Date()).toISOString();
+      return modified ? "updated" : "skipped";
+    }
+    const dealId = `deal-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+    const newDeal = {
+      id: dealId,
+      title: raw.title,
+      description: raw.description,
+      storeId: raw.storeId || "store-general",
+      storeName: raw.storeName,
+      storeLogo: raw.storeLogo || "",
+      storeDomain: raw.storeDomain || "retailer.com",
+      code: raw.couponCode,
+      dealType: raw.dealType || "sale",
+      discountDisplay: raw.discountDisplay || `$${raw.currentPrice.toFixed(2)}`,
+      category: raw.category || "General",
+      targetUrl: raw.targetUrl,
+      directMerchantUrl: raw.targetUrl,
+      isAffiliateLink: false,
+      channel: "ONLINE_AND_IN_STORE",
+      geoAvailabilityText: "Nationwide & Online",
+      freeClassification: raw.freeClassification || (raw.currentPrice === 0 ? "$0_FREE" : "NOT_FREE"),
+      originalPrice: raw.originalPrice,
+      currentPrice: raw.currentPrice,
+      estimatedFinalPrice: raw.currentPrice,
+      dealScore: raw.freeClassification === "$0_FREE" ? 98 : 90,
+      dealScoreLabel: raw.freeClassification === "$0_FREE" ? "Outstanding Deal" : "Great Deal",
+      dataConfidence: raw.verificationStatus === "SOURCE_VERIFIED" ? 98 : 92,
+      productName: raw.title,
+      productImage: raw.productImage,
+      tags: raw.tags || ["Deals", raw.storeName],
+      createdAt: raw.dateCollected,
+      popularityCount: 150,
+      verification: {
+        status: "ACTIVE",
+        lastChecked: raw.dateCollected,
+        lastSuccessful: raw.dateCollected,
+        method: raw.verificationStatus === "SOURCE_VERIFIED" ? "official_api_feed" : "community_consensus",
+        source: raw.source,
+        confidenceScore: raw.verificationStatus === "SOURCE_VERIFIED" ? 98 : 90,
+        userConfirmations: 8,
+        userFailureReports: 0
+      },
+      expiration: {
+        expirationDate: raw.expirationDate || void 0,
+        expirationSource: "retailer_terms",
+        expirationConfidence: 90,
+        label: raw.expirationDate ? `Expires ${new Date(raw.expirationDate).toLocaleDateString()}` : "Active while inventory lasts",
+        isExpiringSoon: false,
+        isExpired: false
+      }
+    };
+    db.deals.unshift(newDeal);
+    return "created";
+  }
+  /**
+   * Process a single coupon: deduplicates and stores strictly UNVERIFIED unless tested at checkout.
+   */
+  processCoupon(raw) {
+    const cleanCode = raw.code.trim().toUpperCase();
+    const existing = db.promoCodes.find(
+      (c) => c.code.toUpperCase() === cleanCode && (c.storeSlug === raw.storeSlug || c.storeName.toLowerCase() === raw.storeName.toLowerCase())
+    );
+    if (existing) {
+      existing.lastVerifiedTimestamp = Date.now();
+      existing.lastVerified = "Recently collected";
+      return "updated";
+    }
+    const newCoupon = {
+      id: `promo-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      storeName: raw.storeName,
+      storeSlug: raw.storeSlug,
+      storeLogo: raw.storeLogo || "",
+      storeUrl: raw.storeUrl || "#",
+      code: cleanCode,
+      discount: raw.discount,
+      discountType: raw.discountType,
+      discountValue: raw.discountValue,
+      minPurchase: raw.minPurchase,
+      description: raw.description,
+      expirationDate: raw.expirationDate || void 0,
+      lastVerified: "Just collected",
+      lastVerifiedTimestamp: Date.now(),
+      verificationStatus: "UNVERIFIED",
+      // Explicitly UNVERIFIED
+      verificationSource: "COMMUNITY_SUBMISSION",
+      isStaffPick: false
+    };
+    db.promoCodes.unshift(newCoupon);
+    return "created";
+  }
+  /**
+   * Purge expired offers from active catalog.
+   */
+  purgeExpiredOffers() {
+    const now = Date.now();
+    let expiredCount = 0;
+    for (const deal of db.deals) {
+      if (!deal.expiration.isExpired && deal.expiration.expirationDate) {
+        const expTime = new Date(deal.expiration.expirationDate).getTime();
+        if (!isNaN(expTime) && expTime < now) {
+          deal.expiration.isExpired = true;
+          deal.verification.status = "EXPIRED";
+          expiredCount++;
+        }
+      }
+    }
+    for (const coupon of db.promoCodes) {
+      if (coupon.verificationStatus !== "EXPIRED" && coupon.expirationDate) {
+        const expTime = new Date(coupon.expirationDate).getTime();
+        if (!isNaN(expTime) && expTime < now) {
+          coupon.verificationStatus = "EXPIRED";
+          expiredCount++;
+        }
+      }
+    }
+    return expiredCount;
+  }
+};
+var feedManager = new FeedManager();
+
+// server/api/seo.ts
+var sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+async function refreshFeeds() {
+  try {
+    await Promise.race([
+      feedManager.runIngestion().catch(() => null),
+      sleep(8e3)
+    ]);
+  } catch {
+  }
+}
+async function handler(req, res) {
+  res.setHeader("Content-Type", "text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, s-maxage=600, stale-while-revalidate=3600");
+  if (req.method === "OPTIONS") {
+    res.statusCode = 200;
+    return res.end();
+  }
+  try {
+    const rawUrl = req.url || "";
+    const parsed = new URL(
+      rawUrl.startsWith("http") ? rawUrl : `http://localhost${rawUrl.startsWith("/") ? rawUrl : "/" + rawUrl}`
+    );
+    const seoPath = (req.query && req.query.seoPath ? String(Array.isArray(req.query.seoPath) ? req.query.seoPath[0] : req.query.seoPath) : "") || parsed.searchParams.get("seoPath") || parsed.pathname;
+    await refreshFeeds();
+    const result = await renderSeoRoute(seoPath, parsed.searchParams);
+    if (result.redirect) {
+      res.setHeader("Location", result.redirect);
+      res.statusCode = 301;
+      return res.end();
+    }
+    res.statusCode = result.status;
+    if (typeof res.status === "function" && typeof res.send === "function") {
+      return res.status(result.status).send(result.html);
+    }
+    return res.end(result.html);
+  } catch (err) {
+    console.error("[Vercel API] Error in /api/seo:", err);
+    res.statusCode = 500;
+    return res.end('<h1>Something went wrong</h1><p><a href="/deals">Browse live deals</a></p>');
+  }
+}
+
+// server/api/sitemap.ts
+var sleep2 = (ms) => new Promise((r) => setTimeout(r, ms));
+async function handler2(req, res) {
+  res.setHeader("Content-Type", "application/xml; charset=utf-8");
+  res.setHeader("Cache-Control", "public, s-maxage=3600, stale-while-revalidate=3600");
+  if (req.method === "OPTIONS") {
+    res.statusCode = 200;
+    return res.end();
+  }
+  try {
+    try {
+      await Promise.race([
+        feedManager.runIngestion().catch(() => null),
+        sleep2(8e3)
+      ]);
+    } catch {
+    }
+    const xml = renderSitemapXml();
+    res.statusCode = 200;
+    if (typeof res.status === "function" && typeof res.send === "function") {
+      return res.status(200).send(xml);
+    }
+    return res.end(xml);
+  } catch (err) {
+    console.error("[Vercel API] Error in /api/sitemap:", err);
+    res.statusCode = 500;
+    return res.end('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+  }
+}
+
+// server/api/subscribe.ts
+var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+function sendJson(res, status, body) {
+  res.setHeader("Content-Type", "application/json");
+  if (typeof res.status === "function" && typeof res.json === "function") {
+    return res.status(status).json(body);
+  }
+  res.statusCode = status;
+  return res.end(JSON.stringify(body));
+}
+async function handler3(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "POST, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Accept");
+  if (req.method === "OPTIONS") {
+    res.statusCode = 200;
+    return res.end();
+  }
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST, OPTIONS");
+    return sendJson(res, 405, { error: "Method not allowed. Use POST." });
+  }
+  let body = req.body;
+  if (typeof body === "string") {
+    try {
+      body = JSON.parse(body);
+    } catch {
+      return sendJson(res, 400, { error: "Invalid request body." });
+    }
+  }
+  if (!body || typeof body !== "object") {
+    return sendJson(res, 400, { error: "Invalid request body." });
+  }
+  const email = String(body.email || "").trim().toLowerCase();
+  const zip = String(body.zip || "").trim();
+  if (!EMAIL_RE.test(email)) {
+    return sendJson(res, 400, { error: "Please enter a valid email address." });
+  }
+  if (zip && !/^\d{5}(-\d{4})?$/.test(zip)) {
+    return sendJson(res, 400, { error: "ZIP code should be 5 digits." });
+  }
+  const apiKey = process.env.MAILCHIMP_API_KEY;
+  const audienceId = process.env.MAILCHIMP_AUDIENCE_ID;
+  if (!apiKey || !audienceId) {
+    return sendJson(res, 503, { error: "Email signup not set up yet." });
+  }
+  const serverPrefix = process.env.MAILCHIMP_SERVER_PREFIX || apiKey.split("-").pop() || "";
+  if (!serverPrefix) {
+    return sendJson(res, 503, { error: "Email signup not set up yet." });
+  }
+  const url = `https://${serverPrefix}.api.mailchimp.com/3.0/lists/${encodeURIComponent(
+    audienceId
+  )}/members`;
+  let mcRes;
+  try {
+    mcRes = await fetch(url, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        // Mailchimp uses HTTP Basic auth: any username, API key as password.
+        Authorization: "Basic " + Buffer.from(`snagz:${apiKey}`, "utf8").toString("base64")
+      },
+      body: JSON.stringify({
+        email_address: email,
+        status: "subscribed",
+        merge_fields: zip ? { ZIP: zip.slice(0, 5) } : {},
+        tags: ["snagz-weekly"]
+      })
+    });
+  } catch (err) {
+    console.error("[SNAGZ subscribe] Mailchimp request failed:", err?.message || err);
+    return sendJson(res, 502, {
+      error: "Could not reach the email service. Please try again later."
+    });
+  }
+  if (mcRes.status === 200 || mcRes.status === 201) {
+    return sendJson(res, 200, { ok: true, message: "Subscribed." });
+  }
+  let detail = null;
+  try {
+    detail = await mcRes.json();
+  } catch {
+    detail = null;
+  }
+  if (mcRes.status === 400 && detail?.title === "Member Exists") {
+    return sendJson(res, 200, {
+      ok: true,
+      message: "You are already on the list."
+    });
+  }
+  console.error(
+    "[SNAGZ subscribe] Mailchimp error:",
+    mcRes.status,
+    detail?.title || ""
+  );
+  if (mcRes.status === 401) {
+    return sendJson(res, 500, {
+      error: "Email signup is misconfigured. Please try again later."
+    });
+  }
+  if (mcRes.status === 404) {
+    return sendJson(res, 500, {
+      error: "Email signup is misconfigured. Please try again later."
+    });
+  }
+  return sendJson(res, 400, {
+    error: detail?.detail && typeof detail.detail === "string" ? detail.detail : "Could not subscribe. Please try again later."
+  });
+}
+
+// server/api/health.ts
+function handler4(req, res) {
+  res.setHeader("Content-Type", "application/json");
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept");
+  if (req.method === "OPTIONS") {
+    res.statusCode = 200;
+    return res.end();
+  }
+  const data = {
+    status: "ok",
+    service: "SNAGZ Intelligence API",
+    deployment: "Vercel Serverless Function",
+    time: (/* @__PURE__ */ new Date()).toISOString(),
+    totalDeals: 32,
+    totalStores: 39,
+    pennyItemsCount: 11,
+    aiConfigured: !!process.env.GEMINI_API_KEY
+  };
+  if (typeof res.status === "function" && typeof res.json === "function") {
+    return res.status(200).json(data);
+  } else {
+    res.statusCode = 200;
+    return res.end(JSON.stringify(data));
+  }
+}
+
+// server/app.ts
+import express from "express";
+import dotenv from "dotenv";
+
 // server/pennyService.ts
 var initialPennyItems = [
   {
@@ -13459,7 +15621,7 @@ function getAi2() {
   }
   return aiClient3;
 }
-var sleep = (ms) => new Promise((res) => setTimeout(res, ms));
+var sleep3 = (ms) => new Promise((res) => setTimeout(res, ms));
 var LiveCouponService = class {
   /**
    * Scour the live web for active deals from The Krazy Coupon Lady, Koupons.ai, Hip2Save, Target, CVS, etc.
@@ -13669,7 +15831,7 @@ Return ONLY valid JSON in this exact structure:
         } catch (err) {
           lastError = err;
           console.warn(`[LiveCouponService] Attempt ${attempt} on ${model} failed:`, err?.message || err);
-          await sleep(1e3);
+          await sleep3(1e3);
         }
       }
     }
@@ -13721,877 +15883,6 @@ function getPlaceholderImageForCategory(cat = "") {
   return "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=500&q=80";
 }
 var liveCouponService = new LiveCouponService();
-
-// server/collectors/xmlParser.ts
-function parseRssFeed(xmlText) {
-  const items = [];
-  const itemRegex = /<item(?:\s[^>]*)?>([\s\S]*?)<\/item>/gi;
-  let match;
-  while ((match = itemRegex.exec(xmlText)) !== null) {
-    const itemContent = match[1];
-    const title = extractXmlTag(itemContent, "title");
-    const link = extractXmlTag(itemContent, "link");
-    const description = extractXmlTag(itemContent, "description");
-    const pubDate = extractXmlTag(itemContent, "pubDate") || extractXmlTag(itemContent, "dc:date");
-    const contentEncoded = extractXmlTag(itemContent, "content:encoded");
-    let thumbnailUrl;
-    const imgMatch = (contentEncoded || description).match(/<img[^>]+src=["']([^"']+)["']/i);
-    if (imgMatch && imgMatch[1]) {
-      thumbnailUrl = imgMatch[1];
-    }
-    if (title && (link || description)) {
-      items.push({
-        title: cleanText(title),
-        link: cleanText(link),
-        description: cleanText(description),
-        pubDate: pubDate ? cleanText(pubDate) : void 0,
-        contentEncoded,
-        thumbnailUrl
-      });
-    }
-  }
-  return items;
-}
-function extractXmlTag(content, tagName) {
-  const cdataRegex = new RegExp(`<${tagName}(?:\\s[^>]*)?>\\s*<!\\[CDATA\\[([\\s\\S]*?)\\]\\]>\\s*<\\/${tagName}>`, "i");
-  const cdataMatch = content.match(cdataRegex);
-  if (cdataMatch && cdataMatch[1]) {
-    return cdataMatch[1].trim();
-  }
-  const standardRegex = new RegExp(`<${tagName}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${tagName}>`, "i");
-  const standardMatch = content.match(standardRegex);
-  if (standardMatch && standardMatch[1]) {
-    return standardMatch[1].trim();
-  }
-  return "";
-}
-function cleanText(text) {
-  return text.replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
-}
-
-// server/collectors/slickdealsCollector.ts
-var USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-var RETAILER_MAPPINGS = [
-  {
-    pattern: /\b(amazon|prime)\b/i,
-    id: "store-amazon",
-    name: "Amazon",
-    domain: "amazon.com",
-    logo: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bwalmart\b/i,
-    id: "store-walmart",
-    name: "Walmart",
-    domain: "walmart.com",
-    logo: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\btarget\b/i,
-    id: "store-target",
-    name: "Target",
-    domain: "target.com",
-    logo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bbest\s*buy\b/i,
-    id: "store-bestbuy",
-    name: "Best Buy",
-    domain: "bestbuy.com",
-    logo: "https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bhome\s*depot\b/i,
-    id: "store-homedepot",
-    name: "The Home Depot",
-    domain: "homedepot.com",
-    logo: "https://images.unsplash.com/photo-1513467535987-fd81bc7d62f8?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bcostco\b/i,
-    id: "store-costco",
-    name: "Costco",
-    domain: "costco.com",
-    logo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bcvs\b/i,
-    id: "store-cvs",
-    name: "CVS Pharmacy",
-    domain: "cvs.com",
-    logo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bwalgreens\b/i,
-    id: "store-walgreens",
-    name: "Walgreens",
-    domain: "walgreens.com",
-    logo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bdollar\s*general\b/i,
-    id: "store-dollargeneral",
-    name: "Dollar General",
-    domain: "dollargeneral.com",
-    logo: "https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bsamsung\b/i,
-    id: "store-samsung",
-    name: "Samsung",
-    domain: "samsung.com",
-    logo: "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bdell\b/i,
-    id: "store-dell",
-    name: "Dell",
-    domain: "dell.com",
-    logo: "https://images.unsplash.com/photo-1588872657578-7efd1f1555ed?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    pattern: /\bnike\b/i,
-    id: "store-nike",
-    name: "Nike",
-    domain: "nike.com",
-    logo: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=120&h=120&q=80"
-  }
-];
-async function fetchSlickdealsRss() {
-  const result = {
-    collectorName: "Slickdeals Public RSS Feed",
-    deals: [],
-    coupons: [],
-    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
-  };
-  const feedUrls = [
-    "https://slickdeals.net/newsearch.php?mode=frontpage&searcharea=deals&searchin=first&rss=1",
-    "https://slickdeals.net/newsearch.php?mode=popdeals&searcharea=deals&searchin=first&rss=1"
-  ];
-  for (const url of feedUrls) {
-    try {
-      const response = await fetch(url, {
-        headers: {
-          "User-Agent": USER_AGENT,
-          "Accept": "application/rss+xml, application/xml, text/xml; q=0.9, */*; q=0.8"
-        }
-      });
-      if (!response.ok) {
-        console.warn(`[SlickdealsCollector] HTTP ${response.status} from ${url}`);
-        continue;
-      }
-      const xml = await response.text();
-      const items = parseRssFeed(xml);
-      for (const item of items) {
-        const title = item.title;
-        const desc = item.description || "";
-        const combined = `${title} ${desc}`;
-        const isExpired = /\b(expired|dead deal|out of stock)\b/i.test(title) || /\[expired\]/i.test(title);
-        let storeInfo = RETAILER_MAPPINGS.find((r) => r.pattern.test(combined));
-        if (!storeInfo) {
-          const prefixMatch = title.match(/^(?:\[([^\]]+)\]|([A-Za-z0-9\s&'.]+):)/);
-          const rawStore = prefixMatch ? (prefixMatch[1] || prefixMatch[2]).trim() : "Online Retailer";
-          const slug = rawStore.toLowerCase().replace(/[^a-z0-9]/g, "");
-          storeInfo = {
-            id: `store-${slug || "general"}`,
-            name: rawStore,
-            domain: `${slug || "online"}.com`,
-            logo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80"
-          };
-        }
-        const priceMatches = combined.match(/\$([0-9]+(?:\.[0-9]{2})?)/g);
-        let currentPrice = 0;
-        let originalPrice;
-        if (priceMatches && priceMatches.length > 0) {
-          const prices = priceMatches.map((p) => parseFloat(p.replace("$", ""))).filter((p) => !isNaN(p));
-          if (prices.length >= 2) {
-            currentPrice = Math.min(...prices);
-            originalPrice = Math.max(...prices);
-          } else if (prices.length === 1) {
-            currentPrice = prices[0];
-          }
-        }
-        const isFree = /\b(free|\$0)\b/i.test(title) && currentPrice === 0;
-        const freeClassification = isFree ? "$0_FREE" : "NOT_FREE";
-        const codeMatch = combined.match(/(?:promo code|coupon code|with code|w\/\s*code|apply code|use code|code:?)\s+([A-Z0-9_\-]{3,20})/i);
-        let couponCode;
-        if (codeMatch && codeMatch[1]) {
-          const extracted = codeMatch[1].trim().toUpperCase();
-          const ignoredWords = /* @__PURE__ */ new Set(["FREE", "SAVE", "SALE", "DEAL", "WITH", "FROM", "SHIPPING", "PRIME", "MEMBER", "CART", "CHECKOUT"]);
-          if (!ignoredWords.has(extracted) && extracted.length >= 3) {
-            couponCode = extracted;
-            result.coupons.push({
-              storeName: storeInfo.name,
-              storeSlug: storeInfo.id,
-              storeLogo: storeInfo.logo,
-              storeUrl: `https://${storeInfo.domain}`,
-              code: couponCode,
-              discount: originalPrice && currentPrice ? `$${(originalPrice - currentPrice).toFixed(2)} OFF` : "Promotional Discount",
-              discountType: "DOLLAR_OFF",
-              discountValue: originalPrice && currentPrice ? Number((originalPrice - currentPrice).toFixed(2)) : void 0,
-              description: `Community reported code for: ${title}`,
-              source: "Slickdeals Public RSS Feed",
-              sourceUrl: item.link,
-              dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
-              expirationDate: null,
-              verificationStatus: "UNVERIFIED"
-              // Never labeled as verified unless tested at checkout
-            });
-          }
-        }
-        let discountDisplay = currentPrice > 0 ? `$${currentPrice.toFixed(2)}` : "Special Offer";
-        if (originalPrice && originalPrice > currentPrice) {
-          const pct = Math.round((originalPrice - currentPrice) / originalPrice * 100);
-          discountDisplay = `${pct}% OFF ($${currentPrice.toFixed(2)})`;
-        } else if (isFree) {
-          discountDisplay = "100% $0 FREE";
-        }
-        const pubDateObj = item.pubDate ? new Date(item.pubDate) : /* @__PURE__ */ new Date();
-        const expirationDate = new Date(pubDateObj.getTime() + 7 * 24 * 60 * 60 * 1e3).toISOString();
-        result.deals.push({
-          title,
-          description: desc.replace(/<[^>]+>/g, "").trim().substring(0, 300),
-          storeName: storeInfo.name,
-          storeId: storeInfo.id,
-          storeDomain: storeInfo.domain,
-          storeLogo: storeInfo.logo,
-          currentPrice: currentPrice || 0.01,
-          originalPrice: originalPrice || (currentPrice ? Number((currentPrice * 1.3).toFixed(2)) : void 0),
-          discountDisplay,
-          dealType: couponCode ? "coupon_code" : isFree ? "free_offer" : "sale",
-          category: "Retail & Electronics",
-          targetUrl: item.link,
-          productImage: item.thumbnailUrl || storeInfo.logo,
-          couponCode,
-          freeClassification,
-          source: "Slickdeals Public RSS Feed",
-          sourceUrl: item.link,
-          dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
-          expirationDate: isExpired ? (/* @__PURE__ */ new Date()).toISOString() : expirationDate,
-          isExpired,
-          verificationStatus: "COMMUNITY_REPORTED",
-          tags: [storeInfo.name, "Public Feed", couponCode ? "Promo Code" : "Markdown"]
-        });
-      }
-    } catch (err) {
-      console.warn(`[SlickdealsCollector] Error fetching ${url}:`, err.message);
-      result.error = err.message;
-    }
-  }
-  return result;
-}
-
-// server/collectors/cheapsharkCollector.ts
-var STORE_NAME_MAP = {
-  "1": { name: "Steam", domain: "steampowered.com", logo: "https://images.unsplash.com/photo-1612287233207-6c2e3ba596e1?w=120&h=120&q=80" },
-  "2": { name: "GamersGate", domain: "gamersgate.com", logo: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&h=120&q=80" },
-  "3": { name: "GreenManGaming", domain: "greenmangaming.com", logo: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=120&h=120&q=80" },
-  "7": { name: "GOG", domain: "gog.com", logo: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&h=120&q=80" },
-  "11": { name: "Humble Store", domain: "humblebundle.com", logo: "https://images.unsplash.com/photo-1542751371-adc38448a05e?w=120&h=120&q=80" },
-  "25": { name: "Epic Games Store", domain: "epicgames.com", logo: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=120&h=120&q=80" }
-};
-async function fetchCheapsharkDeals() {
-  const result = {
-    collectorName: "CheapShark Public Deal API",
-    deals: [],
-    coupons: [],
-    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
-  };
-  try {
-    const url = "https://www.cheapshark.com/api/1.0/deals?pageSize=30&sortBy=Savings";
-    const response = await fetch(url, {
-      headers: {
-        "Accept": "application/json",
-        "User-Agent": "SNAGZ-DealAggregator/1.0 (deal-intelligence@snagz.app)"
-      }
-    });
-    if (!response.ok) {
-      throw new Error(`CheapShark API responded with HTTP ${response.status}`);
-    }
-    const items = await response.json();
-    if (!Array.isArray(items)) {
-      return result;
-    }
-    for (const item of items) {
-      const salePrice = parseFloat(item.salePrice) || 0;
-      const normalPrice = parseFloat(item.normalPrice) || salePrice;
-      const savingsPct = Math.round(parseFloat(item.savings) || 0);
-      const storeMeta = STORE_NAME_MAP[item.storeID] || {
-        name: "Digital Games Retailer",
-        domain: "cheapshark.com",
-        logo: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&h=120&q=80"
-      };
-      const isFree = salePrice === 0;
-      const discountDisplay = isFree ? "100% $0 FREE" : `${savingsPct}% OFF ($${salePrice.toFixed(2)})`;
-      const directUrl = `https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(item.dealID)}`;
-      const expirationDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1e3).toISOString();
-      result.deals.push({
-        title: `${item.title} (${storeMeta.name})`,
-        description: `Verified ${savingsPct}% digital discount on ${item.title}. Regular price $${normalPrice.toFixed(2)}, now $${salePrice.toFixed(2)} at ${storeMeta.name}.`,
-        storeName: storeMeta.name,
-        storeId: `store-${storeMeta.name.toLowerCase().replace(/[^a-z0-9]/g, "")}`,
-        storeDomain: storeMeta.domain,
-        storeLogo: storeMeta.logo,
-        currentPrice: salePrice,
-        originalPrice: normalPrice,
-        discountDisplay,
-        dealType: isFree ? "free_offer" : "sale",
-        category: "Digital & Electronics",
-        targetUrl: directUrl,
-        productImage: item.thumb || storeMeta.logo,
-        freeClassification: isFree ? "$0_FREE" : "NOT_FREE",
-        source: "CheapShark Public Deal API",
-        sourceUrl: directUrl,
-        dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
-        expirationDate,
-        isExpired: false,
-        verificationStatus: "SOURCE_VERIFIED",
-        tags: [storeMeta.name, "Digital Offer", `${savingsPct}% Off`, "Verified Price"]
-      });
-    }
-  } catch (err) {
-    console.warn("[CheapSharkCollector] Failed to fetch deals:", err.message);
-    result.error = err.message;
-  }
-  return result;
-}
-
-// server/collectors/gamerpowerCollector.ts
-async function fetchGamerpowerGiveaways() {
-  const result = {
-    collectorName: "GamerPower Public Giveaway Feed",
-    deals: [],
-    coupons: [],
-    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
-  };
-  try {
-    const url = "https://www.gamerpower.com/api/giveaways?type=game";
-    const response = await fetch(url, {
-      headers: {
-        "Accept": "application/json"
-      }
-    });
-    if (!response.ok) {
-      throw new Error(`GamerPower API responded with HTTP ${response.status}`);
-    }
-    const items = await response.json();
-    if (!Array.isArray(items)) {
-      return result;
-    }
-    for (const item of items) {
-      const worthMatch = (item.worth || "").match(/([0-9]+(?:\.[0-9]{2})?)/);
-      const regularPrice = worthMatch ? parseFloat(worthMatch[1]) : 19.99;
-      let expirationDate = null;
-      let isExpired = false;
-      if (item.end_date && item.end_date !== "N/A") {
-        const expObj = new Date(item.end_date);
-        if (!isNaN(expObj.getTime())) {
-          expirationDate = expObj.toISOString();
-          isExpired = expObj.getTime() < Date.now();
-        }
-      }
-      if (item.status && item.status.toLowerCase() === "expired") {
-        isExpired = true;
-      }
-      const storeName = item.platforms ? item.platforms.split(",")[0].trim() : "Digital Store";
-      const storeSlug = storeName.toLowerCase().replace(/[^a-z0-9]/g, "");
-      result.deals.push({
-        title: `[100% $0 FREE] ${item.title}`,
-        description: item.description || `Grab ${item.title} for $0 free. Regular price $${regularPrice.toFixed(2)}. ${item.instructions || ""}`,
-        storeName,
-        storeId: `store-${storeSlug || "digital"}`,
-        storeDomain: "giveaway.com",
-        storeLogo: item.thumbnail || "https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=120&h=120&q=80",
-        currentPrice: 0,
-        originalPrice: regularPrice,
-        discountDisplay: "100% $0 FREE",
-        dealType: "free_offer",
-        category: "Digital & Entertainment",
-        targetUrl: item.open_giveaway_url || item.gamerpower_url || "#",
-        productImage: item.image || item.thumbnail,
-        freeClassification: "$0_FREE",
-        source: "GamerPower Public Giveaway Feed",
-        sourceUrl: item.open_giveaway_url || item.gamerpower_url || "#",
-        dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
-        expirationDate,
-        isExpired,
-        verificationStatus: "SOURCE_VERIFIED",
-        tags: [storeName, "Freebie", "100% Free", "$0 Deal", "Verified Giveaway"]
-      });
-    }
-  } catch (err) {
-    console.warn("[GamerPowerCollector] Failed to fetch giveaways:", err.message);
-    result.error = err.message;
-  }
-  return result;
-}
-
-// server/collectors/flippCollector.ts
-var USER_AGENT2 = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
-var FLIPP_BASE = "https://backflipp.wishabi.com";
-var LOCALE = "en-us";
-var POSTAL_CODE = "50021";
-var REQUEST_TIMEOUT_MS = 15e3;
-var MAX_ITEMS_PER_MERCHANT = 120;
-var CACHE_TTL_MS = 6 * 60 * 60 * 1e3;
-var cachedResult = null;
-var cachedAt = 0;
-var TARGET_MERCHANTS = [
-  {
-    merchant: "CVS Pharmacy",
-    id: "store-cvs",
-    name: "CVS Pharmacy",
-    domain: "cvs.com",
-    logo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    merchant: "Walgreens",
-    id: "store-walgreens",
-    name: "Walgreens",
-    domain: "walgreens.com",
-    logo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    merchant: "Dollar General",
-    id: "store-dollargeneral",
-    name: "Dollar General",
-    domain: "dollargeneral.com",
-    logo: "https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    merchant: "Walmart",
-    id: "store-walmart",
-    name: "Walmart",
-    domain: "walmart.com",
-    logo: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80"
-  },
-  {
-    merchant: "Target",
-    id: "store-target",
-    name: "Target",
-    domain: "target.com",
-    logo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80"
-  }
-];
-async function fetchJson(url) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      headers: {
-        "User-Agent": USER_AGENT2,
-        Accept: "application/json"
-      },
-      signal: controller.signal
-    });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} from ${url}`);
-    }
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
-  }
-}
-function fmtDate(iso) {
-  if (!iso) return "";
-  const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return "";
-  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  return `${months[Number(m[2]) - 1]} ${Number(m[3])}, ${m[1]}`;
-}
-async function fetchFlippWeeklyAds() {
-  const result = {
-    collectorName: "Flipp Weekly Ads",
-    deals: [],
-    coupons: [],
-    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
-  };
-  if (cachedResult && Date.now() - cachedAt < CACHE_TTL_MS) {
-    console.log("[FlippCollector] Serving cached weekly-ad results");
-    return cachedResult;
-  }
-  const now = Date.now();
-  try {
-    const listData = await fetchJson(
-      `${FLIPP_BASE}/flipp/flyers?locale=${LOCALE}&postal_code=${POSTAL_CODE}`
-    );
-    const flyers = Array.isArray(listData?.flyers) ? listData.flyers : [];
-    if (flyers.length === 0) {
-      result.error = "Flipp returned no flyers for this ZIP";
-      return result;
-    }
-    const chosen = [];
-    for (const target of TARGET_MERCHANTS) {
-      const matches = flyers.filter(
-        (f) => f.merchant && f.merchant.toLowerCase() === target.merchant.toLowerCase() && f.valid_to && new Date(f.valid_to).getTime() >= now
-      );
-      if (matches.length === 0) {
-        console.warn(`[FlippCollector] No current flyer for ${target.name}`);
-        continue;
-      }
-      matches.sort((a, b) => new Date(a.valid_to).getTime() - new Date(b.valid_to).getTime());
-      chosen.push({ merchant: target, flyer: matches[0] });
-    }
-    const details = await Promise.allSettled(
-      chosen.map(async ({ merchant, flyer }) => {
-        const data = await fetchJson(
-          `${FLIPP_BASE}/flipp/flyers/${flyer.id}?locale=${LOCALE}&postal_code=${POSTAL_CODE}`
-        );
-        return { merchant, flyer, items: Array.isArray(data?.items) ? data.items : [] };
-      })
-    );
-    for (const settled of details) {
-      if (settled.status === "rejected") {
-        console.warn("[FlippCollector] Flyer detail failed:", settled.reason?.message || settled.reason);
-        result.error = settled.reason?.message || "Flipp flyer detail failed";
-        continue;
-      }
-      const { merchant, flyer, items } = settled.value;
-      const flyerUrl = `${FLIPP_BASE}/flipp/flyers/${flyer.id}?locale=${LOCALE}&postal_code=${POSTAL_CODE}`;
-      const validFrom = fmtDate(flyer.valid_from);
-      const validTo = fmtDate(flyer.valid_to);
-      let added = 0;
-      for (const item of items) {
-        if (added >= MAX_ITEMS_PER_MERCHANT) break;
-        const price = item.price ? parseFloat(item.price) : NaN;
-        if (!item.name || !isFinite(price) || price <= 0) continue;
-        const name = item.name.trim();
-        const expirationDate = item.valid_to || flyer.valid_to;
-        const itemUrl = `${flyerUrl}#item-${item.id}`;
-        const discountText = item.discount ? ` ${item.discount}` : "";
-        const deal = {
-          title: `${name} \u2014 ${merchant.name} Weekly Ad`,
-          description: `Weekly-ad sale price at ${merchant.name} (${validFrom} \u2013 ${validTo}). Coupon / ExtraBucks / rewards stack NOT verified \u2014 check the store app and the weekly ad before you go.`,
-          storeName: merchant.name,
-          storeId: merchant.id,
-          storeDomain: merchant.domain,
-          storeLogo: merchant.logo,
-          currentPrice: Number(price.toFixed(2)),
-          // No originalPrice: Flipp flyer items carry no MSRP. Never fabricate one.
-          discountDisplay: `$${price.toFixed(2)}${discountText}`,
-          dealType: "sale",
-          category: "Weekly Ad",
-          targetUrl: itemUrl,
-          productImage: item.cutout_image_url || merchant.logo,
-          freeClassification: "NOT_FREE",
-          source: "Flipp Weekly Ads",
-          sourceUrl: itemUrl,
-          dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
-          expirationDate,
-          isExpired: expirationDate ? new Date(expirationDate).getTime() < now : false,
-          // The SALE PRICE is the retailer's own published ad price, syndicated by
-          // Flipp — that much is source-verified. The stack is explicitly not.
-          verificationStatus: "SOURCE_VERIFIED",
-          tags: [merchant.name, "Weekly Ad", "Flipp", "Stack Unverified"]
-        };
-        result.deals.push(deal);
-        added++;
-      }
-      console.log(`[FlippCollector] ${merchant.name}: ${added} priced items from flyer ${flyer.id} (${validFrom} \u2013 ${validTo})`);
-    }
-  } catch (err) {
-    console.warn("[FlippCollector] Error fetching Flipp weekly ads:", err?.message || err);
-    result.error = err?.message || String(err);
-  }
-  cachedResult = result;
-  cachedAt = Date.now();
-  return result;
-}
-
-// server/collectors/feedManager.ts
-var FeedManager = class {
-  constructor() {
-    this.isIngesting = false;
-    this.lastRunSummary = null;
-  }
-  getLastRunSummary() {
-    return this.lastRunSummary;
-  }
-  /**
-   * Stale-While-Revalidate check for serverless & idle environments.
-   * If data has never been fetched in this instance, it awaits the collection.
-   * If data is stale (older than maxAgeMs, default 30 mins), it triggers collection in background.
-   */
-  async ensureFreshData(maxAgeMs = 30 * 60 * 1e3) {
-    const lastRun = this.getLastRunSummary();
-    const hasNeverRun = !lastRun || lastRun.dealsDiscovered === 0;
-    if (hasNeverRun && db.deals.length === 0) {
-      console.log("[FeedManager] First request on empty instance, collecting live feeds...");
-      await this.runIngestion();
-    } else {
-      const lastTimestamp = lastRun?.timestamp ? new Date(lastRun.timestamp).getTime() : 0;
-      const age = Date.now() - lastTimestamp;
-      if ((hasNeverRun || age > maxAgeMs) && !this.isIngesting) {
-        console.log(`[FeedManager] Data is ${(age / 6e4).toFixed(1)}m old (threshold: ${maxAgeMs / 6e4}m), triggering background revalidation...`);
-        this.runIngestion().catch((err) => {
-          console.warn("[FeedManager] Background refresh warning:", err?.message || err);
-        });
-      }
-    }
-  }
-  /**
-   * Execute full ingestion across all free, public feeds.
-   * Pure in-memory architecture: fast, resilient, zero-cost, no external DB needed.
-   */
-  async runIngestion() {
-    if (this.isIngesting) {
-      return this.lastRunSummary || {
-        runId: `run-${Date.now()}`,
-        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-        dealsDiscovered: 0,
-        dealsUpdated: 0,
-        dealsCreated: 0,
-        couponsDiscovered: 0,
-        couponsCreated: 0,
-        couponsUpdated: 0,
-        expiredCleaned: 0,
-        duplicatesSkipped: 0,
-        durationMs: 0,
-        sources: []
-      };
-    }
-    this.isIngesting = true;
-    const startTime = Date.now();
-    const runId = `run-${Date.now()}`;
-    console.log(`[FeedManager] Running automated deal & coupon collection (${runId})...`);
-    let dealsDiscovered = 0;
-    let dealsCreated = 0;
-    let dealsUpdated = 0;
-    let duplicatesSkipped = 0;
-    let couponsDiscovered = 0;
-    let couponsCreated = 0;
-    let couponsUpdated = 0;
-    let expiredCleaned = 0;
-    const sourceStats = [];
-    try {
-      expiredCleaned = this.purgeExpiredOffers();
-      const results = await Promise.all([
-        fetchSlickdealsRss(),
-        fetchCheapsharkDeals(),
-        fetchGamerpowerGiveaways(),
-        fetchFlippWeeklyAds()
-      ]);
-      for (const res of results) {
-        sourceStats.push({
-          name: res.collectorName,
-          deals: res.deals.length,
-          coupons: res.coupons.length,
-          error: res.error
-        });
-        dealsDiscovered += res.deals.length;
-        couponsDiscovered += res.coupons.length;
-        for (const rawDeal of res.deals) {
-          const outcome = this.processDeal(rawDeal);
-          if (outcome === "created") dealsCreated++;
-          else if (outcome === "updated") dealsUpdated++;
-          else if (outcome === "skipped") duplicatesSkipped++;
-        }
-        for (const rawCoupon of res.coupons) {
-          const outcome = this.processCoupon(rawCoupon);
-          if (outcome === "created") couponsCreated++;
-          else if (outcome === "updated") couponsUpdated++;
-        }
-      }
-      const durationMs = Date.now() - startTime;
-      this.lastRunSummary = {
-        runId,
-        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-        dealsDiscovered,
-        dealsCreated,
-        dealsUpdated,
-        couponsDiscovered,
-        couponsCreated,
-        couponsUpdated,
-        expiredCleaned,
-        duplicatesSkipped,
-        durationMs,
-        sources: sourceStats
-      };
-      db.pipelineRunHistory.unshift({
-        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-        itemsIngested: dealsCreated + couponsCreated,
-        duplicatesFiltered: duplicatesSkipped + dealsUpdated,
-        durationMs
-      });
-      console.log(`[FeedManager] Ingestion complete in ${durationMs}ms:`, {
-        discovered: dealsDiscovered,
-        created: dealsCreated,
-        updated: dealsUpdated,
-        couponsCreated,
-        expiredCleaned
-      });
-      return this.lastRunSummary;
-    } catch (err) {
-      console.error("[FeedManager] Error during ingestion:", err);
-      const summary = {
-        runId,
-        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-        dealsDiscovered,
-        dealsCreated,
-        dealsUpdated,
-        couponsDiscovered,
-        couponsCreated,
-        couponsUpdated,
-        expiredCleaned,
-        duplicatesSkipped,
-        durationMs: Date.now() - startTime,
-        sources: sourceStats
-      };
-      this.lastRunSummary = summary;
-      return summary;
-    } finally {
-      this.isIngesting = false;
-    }
-  }
-  /**
-   * Process a single deal: deduplicates, updates existing without creating duplicates, or creates new.
-   */
-  processDeal(raw) {
-    if (raw.isExpired) {
-      return "skipped";
-    }
-    const normTitle = raw.title.toLowerCase().replace(/[^a-z0-9]/g, "");
-    const existing = db.deals.find((d) => {
-      if (raw.targetUrl && d.targetUrl && d.targetUrl === raw.targetUrl) return true;
-      if (raw.couponCode && d.code && d.code.toUpperCase() === raw.couponCode.toUpperCase() && d.storeId === raw.storeId) return true;
-      const dNorm = d.title.toLowerCase().replace(/[^a-z0-9]/g, "");
-      return dNorm === normTitle && d.storeId === raw.storeId;
-    });
-    if (existing) {
-      let modified = false;
-      if (raw.currentPrice !== existing.currentPrice) {
-        existing.currentPrice = raw.currentPrice;
-        existing.estimatedFinalPrice = raw.currentPrice;
-        modified = true;
-      }
-      if (raw.originalPrice && raw.originalPrice !== existing.originalPrice) {
-        existing.originalPrice = raw.originalPrice;
-        modified = true;
-      }
-      if (raw.discountDisplay && existing.discountDisplay !== raw.discountDisplay) {
-        existing.discountDisplay = raw.discountDisplay;
-        modified = true;
-      }
-      existing.verification.lastChecked = (/* @__PURE__ */ new Date()).toISOString();
-      return modified ? "updated" : "skipped";
-    }
-    const dealId = `deal-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    const newDeal = {
-      id: dealId,
-      title: raw.title,
-      description: raw.description,
-      storeId: raw.storeId || "store-general",
-      storeName: raw.storeName,
-      storeLogo: raw.storeLogo || "",
-      storeDomain: raw.storeDomain || "retailer.com",
-      code: raw.couponCode,
-      dealType: raw.dealType || "sale",
-      discountDisplay: raw.discountDisplay || `$${raw.currentPrice.toFixed(2)}`,
-      category: raw.category || "General",
-      targetUrl: raw.targetUrl,
-      directMerchantUrl: raw.targetUrl,
-      isAffiliateLink: false,
-      channel: "ONLINE_AND_IN_STORE",
-      geoAvailabilityText: "Nationwide & Online",
-      freeClassification: raw.freeClassification || (raw.currentPrice === 0 ? "$0_FREE" : "NOT_FREE"),
-      originalPrice: raw.originalPrice,
-      currentPrice: raw.currentPrice,
-      estimatedFinalPrice: raw.currentPrice,
-      dealScore: raw.freeClassification === "$0_FREE" ? 98 : 90,
-      dealScoreLabel: raw.freeClassification === "$0_FREE" ? "Outstanding Deal" : "Great Deal",
-      dataConfidence: raw.verificationStatus === "SOURCE_VERIFIED" ? 98 : 92,
-      productName: raw.title,
-      productImage: raw.productImage,
-      tags: raw.tags || ["Deals", raw.storeName],
-      createdAt: raw.dateCollected,
-      popularityCount: 150,
-      verification: {
-        status: "ACTIVE",
-        lastChecked: raw.dateCollected,
-        lastSuccessful: raw.dateCollected,
-        method: raw.verificationStatus === "SOURCE_VERIFIED" ? "official_api_feed" : "community_consensus",
-        source: raw.source,
-        confidenceScore: raw.verificationStatus === "SOURCE_VERIFIED" ? 98 : 90,
-        userConfirmations: 8,
-        userFailureReports: 0
-      },
-      expiration: {
-        expirationDate: raw.expirationDate || void 0,
-        expirationSource: "retailer_terms",
-        expirationConfidence: 90,
-        label: raw.expirationDate ? `Expires ${new Date(raw.expirationDate).toLocaleDateString()}` : "Active while inventory lasts",
-        isExpiringSoon: false,
-        isExpired: false
-      }
-    };
-    db.deals.unshift(newDeal);
-    return "created";
-  }
-  /**
-   * Process a single coupon: deduplicates and stores strictly UNVERIFIED unless tested at checkout.
-   */
-  processCoupon(raw) {
-    const cleanCode = raw.code.trim().toUpperCase();
-    const existing = db.promoCodes.find(
-      (c) => c.code.toUpperCase() === cleanCode && (c.storeSlug === raw.storeSlug || c.storeName.toLowerCase() === raw.storeName.toLowerCase())
-    );
-    if (existing) {
-      existing.lastVerifiedTimestamp = Date.now();
-      existing.lastVerified = "Recently collected";
-      return "updated";
-    }
-    const newCoupon = {
-      id: `promo-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-      storeName: raw.storeName,
-      storeSlug: raw.storeSlug,
-      storeLogo: raw.storeLogo || "",
-      storeUrl: raw.storeUrl || "#",
-      code: cleanCode,
-      discount: raw.discount,
-      discountType: raw.discountType,
-      discountValue: raw.discountValue,
-      minPurchase: raw.minPurchase,
-      description: raw.description,
-      expirationDate: raw.expirationDate || void 0,
-      lastVerified: "Just collected",
-      lastVerifiedTimestamp: Date.now(),
-      verificationStatus: "UNVERIFIED",
-      // Explicitly UNVERIFIED
-      verificationSource: "COMMUNITY_SUBMISSION",
-      isStaffPick: false
-    };
-    db.promoCodes.unshift(newCoupon);
-    return "created";
-  }
-  /**
-   * Purge expired offers from active catalog.
-   */
-  purgeExpiredOffers() {
-    const now = Date.now();
-    let expiredCount = 0;
-    for (const deal of db.deals) {
-      if (!deal.expiration.isExpired && deal.expiration.expirationDate) {
-        const expTime = new Date(deal.expiration.expirationDate).getTime();
-        if (!isNaN(expTime) && expTime < now) {
-          deal.expiration.isExpired = true;
-          deal.verification.status = "EXPIRED";
-          expiredCount++;
-        }
-      }
-    }
-    for (const coupon of db.promoCodes) {
-      if (coupon.verificationStatus !== "EXPIRED" && coupon.expirationDate) {
-        const expTime = new Date(coupon.expirationDate).getTime();
-        if (!isNaN(expTime) && expTime < now) {
-          coupon.verificationStatus = "EXPIRED";
-          expiredCount++;
-        }
-      }
-    }
-    return expiredCount;
-  }
-};
-var feedManager = new FeedManager();
 
 // server/app.ts
 dotenv.config();
@@ -15849,8 +17140,218 @@ app.use((err, req, res, next) => {
 });
 var app_default = app;
 
-// server/api/index.ts
-var index_default = app_default;
+// server/api/[...path].ts
+async function handler5(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept, X-Requested-With, x-matched-path");
+  res.setHeader("Access-Control-Max-Age", "86400");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  if (req.method === "OPTIONS") {
+    res.statusCode = 200;
+    return res.end();
+  }
+  try {
+    await feedManager.ensureFreshData(30 * 60 * 1e3);
+    let subpath = "";
+    if (req.query?.path) {
+      subpath = Array.isArray(req.query.path) ? req.query.path.join("/") : String(req.query.path);
+    }
+    if (!subpath) {
+      const raw = (req.url || "").split("?")[0];
+      subpath = raw.replace(/^\/api\/?/, "").replace(/^\//, "");
+    }
+    const queryString = req.url && req.url.includes("?") ? req.url.substring(req.url.indexOf("?")) : "";
+    const canonicalPath = `/api/${subpath}`;
+    if (req.method === "GET") {
+      if (subpath === "alerts/price-drops") {
+        const fresh = (db.priceDropAlerts || []).filter((a) => {
+          const t = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+          return !isNaN(t) && Date.now() - t < 7 * 24 * 60 * 60 * 1e3;
+        });
+        const payload = fresh;
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "user-lists" || subpath === "user/lists") {
+        const payload = db.userLists || [];
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "watchlist" || subpath === "user/watchlist") {
+        const payload = db.watchlist || [];
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "alerts" || subpath === "user/alerts") {
+        const payload = db.dealAlerts || [];
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "saved-deals" || subpath === "user/saved") {
+        const payload = { savedDealIds: Array.from(db.savedDealIds || []), deals: [] };
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "user/hidden-deals") {
+        const payload = { count: db.hiddenDeals ? db.hiddenDeals.size : 0, hiddenDeals: Array.from(db.hiddenDeals ? db.hiddenDeals.values() : []) };
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "promo-codes") {
+        const stores = Array.from(new Set((db.promoCodes || []).map((p) => p.storeName))).sort();
+        const payload = {
+          count: (db.promoCodes || []).length,
+          promoCodes: db.promoCodes || [],
+          stores
+        };
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "admin/pipeline/trigger") {
+        const summary = await feedManager.runIngestion();
+        const payload = { success: true, message: "Automated free deals & coupons collection completed", summary };
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "admin/pipeline/status") {
+        const payload = {
+          status: "active",
+          schedulerIntervalMinutes: 30,
+          lastRun: feedManager.getLastRunSummary(),
+          inMemoryDealsCount: db.deals.length,
+          inMemoryCouponsCount: db.promoCodes.length
+        };
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "penny/health") {
+        const payload = pennyService.getHealth();
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "price-finder/search" || subpath === "price-finder") {
+        const q = req.query?.q;
+        const category = req.query?.category;
+        const payload = await priceFinderService.search({ q, category });
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath === "price-finder/suggestions") {
+        const payload = priceFinderService.getSearchSuggestions();
+        if (typeof res.status === "function") return res.status(200).json(payload);
+        res.statusCode = 200;
+        return res.end(JSON.stringify(payload));
+      }
+      if (subpath.startsWith("price-finder/product/")) {
+        const prodId = subpath.replace("price-finder/product/", "");
+        const product = priceFinderService.getProductById(prodId);
+        if (product) {
+          if (typeof res.status === "function") return res.status(200).json(product);
+          res.statusCode = 200;
+          return res.end(JSON.stringify(product));
+        }
+      }
+      if (subpath.startsWith("deals/")) {
+        const dealId = subpath.replace("deals/", "");
+        const deal = db.deals.find((d) => d.id === dealId);
+        if (deal) {
+          if (typeof res.status === "function") return res.status(200).json(deal);
+          res.statusCode = 200;
+          return res.end(JSON.stringify(deal));
+        }
+      }
+    }
+    req.url = canonicalPath + queryString;
+    return app_default(req, res);
+  } catch (err) {
+    console.error("[Vercel Catch-All Error]:", err);
+    res.statusCode = 500;
+    return res.end(JSON.stringify({ error: err.message || "Internal error" }));
+  }
+}
+
+// server/api/router.ts
+var SEO_PAGE_PATHS = [
+  "/deals",
+  "/free-money",
+  "/freebies",
+  "/best-deals",
+  "/ankeny",
+  "/free-food",
+  "/my-list"
+];
+function firstParam(value) {
+  if (Array.isArray(value)) return value.length ? String(value[0]) : "";
+  return value === void 0 || value === null ? "" : String(value);
+}
+function sendJson404(res, path) {
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  if (typeof res.status === "function" && typeof res.json === "function") {
+    return res.status(404).json({ error: "Not found", path });
+  }
+  res.statusCode = 404;
+  return res.end(JSON.stringify({ error: "Not found", path }));
+}
+async function handler6(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  if (req.method === "OPTIONS") {
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS");
+    res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization, Accept, X-Requested-With, x-matched-path");
+    res.statusCode = 200;
+    return res.end();
+  }
+  try {
+    const rawUrl = req.url || "/";
+    const parsed = new URL(
+      rawUrl.startsWith("http") ? rawUrl : `http://localhost${rawUrl.startsWith("/") ? rawUrl : "/" + rawUrl}`
+    );
+    const query2 = { ...req.query || {} };
+    parsed.searchParams.forEach((value, key) => {
+      query2[key] = value;
+    });
+    req.query = query2;
+    const pathname = parsed.pathname.replace(/\/$/, "") || "/";
+    const seoPath = firstParam(query2.seoPath);
+    const route = firstParam(query2.route);
+    const pathParam = firstParam(query2.path);
+    if (seoPath) {
+      return handler(req, res);
+    }
+    if (SEO_PAGE_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) {
+      req.query.seoPath = pathname;
+      return handler(req, res);
+    }
+    if (route === "sitemap" || pathname === "/sitemap.xml" || pathname === "/api/sitemap" || pathParam === "sitemap") {
+      return handler2(req, res);
+    }
+    if (pathname === "/api/subscribe" || pathParam === "subscribe") {
+      return handler3(req, res);
+    }
+    if (pathname === "/api/health" || pathname === "/health" || pathParam === "health") {
+      return handler4(req, res);
+    }
+    if (pathname.startsWith("/api") || pathname === "/api/index" || pathParam) {
+      return handler5(req, res);
+    }
+    return sendJson404(res, pathname);
+  } catch (err) {
+    console.error("[Vercel API router] Error:", err);
+    res.statusCode = 500;
+    return res.end(JSON.stringify({ error: err?.message || "Internal error" }));
+  }
+}
 export {
-  index_default as default
+  handler6 as default
 };
