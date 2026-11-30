@@ -10,6 +10,54 @@
   ],
   "rewrites": [
     {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/deals/week/:week",
+      "destination": "/api/seo?seoPath=/deals/week/:week"
+    },
+    {
+      "source": "/deals/:store/:id",
+      "destination": "/api/seo?seoPath=/deals/:store/:id"
+    },
+    {
+      "source": "/deals/:store",
+      "destination": "/api/seo?seoPath=/deals/:store"
+    },
+    {
+      "source": "/deals",
+      "destination": "/api/seo?seoPath=/deals"
+    },
+    {
+      "source": "/free-money",
+      "destination": "/api/seo?seoPath=/free-money"
+    },
+    {
+      "source": "/freebies",
+      "destination": "/api/seo?seoPath=/freebies"
+    },
+    {
+      "source": "/best-deals",
+      "destination": "/api/seo?seoPath=/best-deals"
+    },
+    {
+      "source": "/ankeny",
+      "destination": "/api/seo?seoPath=/ankeny"
+    },
+    {
+      "source": "/deals/ankeny",
+      "destination": "/api/seo?seoPath=/ankeny"
+    },
+    {
+      "source": "/free-food",
+      "destination": "/api/seo?seoPath=/free-food"
+    },
+    {
+      "source": "/my-list",
+      "destination": "/api/seo?seoPath=/my-list"
+    },
+    {
       "source": "/api/deals/:id",
       "destination": "/api/deals?id=:id"
     },
