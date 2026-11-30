@@ -2,6 +2,7 @@ import { db } from '../db';
 import { fetchSlickdealsRss } from './slickdealsCollector';
 import { fetchCheapsharkDeals } from './cheapsharkCollector';
 import { fetchGamerpowerGiveaways } from './gamerpowerCollector';
+import { fetchFlippWeeklyAds } from './flippCollector';
 import { CollectorResult, IngestionRunSummary, RawDiscoveredDeal, RawDiscoveredCoupon } from './types';
 import { Deal, PromoCode } from '../../src/types';
 
@@ -85,7 +86,8 @@ export class FeedManager {
       const results: CollectorResult[] = await Promise.all([
         fetchSlickdealsRss(),
         fetchCheapsharkDeals(),
-        fetchGamerpowerGiveaways()
+        fetchGamerpowerGiveaways(),
+        fetchFlippWeeklyAds()
       ]);
 
       // 3. Ingest and deduplicate items
