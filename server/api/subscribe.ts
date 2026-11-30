@@ -1,11 +1,10 @@
 // Vercel Serverless Function: POST /api/subscribe
 // Snagz weekly-deals email signup, via Mailchimp API 3.0.
 //
-// DROP-IN: copy this file to server/api/subscribe.ts in the Snagz repo.
-// No vercel.json rewrite is needed: the build script runs
-//   esbuild server/api/*.ts --bundle --platform=node --format=esm --packages=external --outdir=api
-// so this builds to api/subscribe.js and Vercel serves it at /api/subscribe.
-// (The SPA catch-all rewrite excludes api/ paths, so it cannot shadow this.)
+// Reached only through server/api/router.ts (the single api/index.js
+// function — Hobby plan allows 12 functions, Snagz had 13). The build
+// bundles server/api/router.ts to api/index.js and vercel.json rewrites
+// /api/* to /api/index?path=..., so this is served at /api/subscribe.
 //
 // Env vars required (set in Vercel Project Settings > Environment Variables):
 //   MAILCHIMP_API_KEY        e.g. abc123-us21  (never paste this in chat, only in Vercel)

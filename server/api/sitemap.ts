@@ -1,5 +1,7 @@
 // Vercel Serverless Function: GET /sitemap.xml
-// Vercel rewrites /sitemap.xml to /api/sitemap. Lists every SEO page:
+// Reached only through server/api/router.ts (the single api/index.js
+// function — Hobby plan allows 12 functions, Snagz had 13). Vercel rewrites
+// /sitemap.xml to /api/index?route=sitemap. Lists every SEO page:
 // the hubs, each store, each ad week, and every deal with a real future
 // expiry. /my-list is excluded (noindex, personal page).
 
