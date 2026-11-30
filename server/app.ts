@@ -623,7 +623,13 @@ app.get('/api/best-deal', (req, res) => {
 
 // GET /api/alerts/price-drops (Price Drop + Coupon combination alert stream)
 app.get('/api/alerts/price-drops', (req, res) => {
-  res.json(db.priceDropAlerts);
+  // Only serve fresh alerts — see server/api/[...path].ts for why: alerts
+  // older than 7 days are stale and must never stick on the bell forever.
+  const fresh = (db.priceDropAlerts || []).filter(a => {
+    const t = a.timestamp ? new Date(a.timestamp).getTime() : 0;
+    return !isNaN(t) && Date.now() - t < 7 * 24 * 60 * 60 * 1000;
+  });
+  res.json(fresh);
 });
 
 // GET /api/savings-tracker (Personal Savings Dashboard & Audit Stats)

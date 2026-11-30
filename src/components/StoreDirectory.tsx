@@ -92,6 +92,14 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
 
   const selectedStore = stores.find(s => s.id === selectedStoreId);
   const allStoreDeals = deals.filter(d => d.storeId === selectedStoreId || (selectedStore && d.storeDomain === selectedStore.domain));
+
+  // Live count for the directory cards: count the deals actually loaded for
+  // this store, with the exact same predicate the detail view above uses.
+  // The old code showed store.dealCount — a static number baked into the
+  // store record (falling back to 8) — so a card could claim "54 Active Deals"
+  // while the detail view was empty.
+  const liveDealCount = (store: Store) =>
+    deals.filter(d => d.storeId === store.id || d.storeDomain === store.domain).length;
   
   const selectedStoreDeals = allStoreDeals.filter(d => {
     if (storeDealTypeFilter === 'ALL') return true;
@@ -405,7 +413,7 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
               </div>
 
               <div className="pt-2.5 border-t border-[#1f2638] flex items-center justify-between text-xs">
-                <span className="text-slate-300 font-semibold">{store.dealCount || store.couponCount || 8} Active Deals</span>
+                <span className="text-slate-300 font-semibold">{liveDealCount(store)} Active Deals</span>
                 <span className="text-blue-400 font-bold text-xs group-hover:translate-x-0.5 transition-transform flex items-center gap-0.5">
                   View Deals →
                 </span>

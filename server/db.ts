@@ -1086,69 +1086,12 @@ export const initialDeals: Deal[] = [
 
 // Initial Price Drop Combination Alerts Feed
 export const initialPriceDropAlerts: PriceDropCombinationAlert[] = [
-  {
-    id: 'alert-tv-drop-1',
-    dealId: 'deal-55-inch-tv-drop',
-    productName: 'Hisense 55-inch 4K ULED Google Smart TV',
-    storeName: 'Best Buy',
-    storeLogo: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80',
-    imageUrl: 'https://images.unsplash.com/photo-1593359677879-a4bb92f829d1?auto=format&fit=crop&w=400&h=300&q=80',
-    previousPrice: 399.00,
-    newPrice: 349.00,
-    couponCode: 'TV50SAVE',
-    couponSavings: 50.00,
-    cashbackAmount: 0.00,
-    freeShipping: true,
-    effectivePrice: 299.00,
-    totalSaved: 100.00,
-    lowestIn12Months: true,
-    lowestPrice12Months: 299.00,
-    headline: 'HUGE PRICE DROP + $50 COUPON COMBINATION',
-    description: 'Your watched 55-inch TV is now $299 after combining the store markdown ($349) with newly discovered coupon TV50SAVE. Lowest recorded price in the last 12 months!',
-    timestamp: '2026-08-30T18:45:00Z'
-  },
-  {
-    id: 'alert-headphones-drop-2',
-    dealId: 'deal-wireless-headphones-best-deal',
-    productName: 'Sony WH-1000XM5 Wireless Noise-Canceling Headphones',
-    storeName: 'Best Buy',
-    storeLogo: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80',
-    imageUrl: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&h=300&q=80',
-    previousPrice: 199.00,
-    newPrice: 179.00,
-    couponCode: 'SONIC20',
-    couponSavings: 20.00,
-    cashbackAmount: 8.00,
-    freeShipping: true,
-    effectivePrice: 151.00,
-    totalSaved: 48.00,
-    lowestIn12Months: true,
-    lowestPrice12Months: 151.00,
-    headline: 'BEST DEAL DETECTED: $151 EFFECTIVE FINAL PRICE',
-    description: 'Sony WH-1000XM5 hit an all-time low of $151 after stacking code SONIC20 (-$20) and 4.5% cashback (-$8). Lowest price in 12 months.',
-    timestamp: '2026-08-30T18:52:00Z'
-  },
-  {
-    id: 'alert-macbook-drop-3',
-    dealId: 'deal-macbook-air-m3',
-    productName: 'Apple MacBook Air 13-inch M3 (16GB RAM)',
-    storeName: 'Best Buy',
-    storeLogo: 'https://images.unsplash.com/photo-1550009158-9ebf69173e03?auto=format&fit=crop&w=120&h=120&q=80',
-    imageUrl: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=400&h=300&q=80',
-    previousPrice: 1099.00,
-    newPrice: 899.00,
-    couponCode: 'MAC100',
-    couponSavings: 100.00,
-    cashbackAmount: 0.00,
-    freeShipping: true,
-    effectivePrice: 799.00,
-    totalSaved: 300.00,
-    lowestIn12Months: true,
-    lowestPrice12Months: 799.00,
-    headline: 'ALL-TIME LOW: $300 SAVINGS ON MACBOOK AIR M3',
-    description: 'Apple MacBook Air M3 dropped from $1,099 to $899 sale price plus $100 off coupon MAC100. Net price $799.',
-    timestamp: '2026-08-30T18:50:00Z'
-  }
+  // Intentionally empty. Three stale seed alerts lived here (a TV, Sony
+  // headphones and a MacBook Air, all timestamped 2026-08-30 with unverified
+  // coupon codes). They loaded into db.priceDropAlerts on every server start,
+  // so the bell badge showed "3" forever on every device, and the drawer had
+  // no way to dismiss them. Real alerts are created by the alerting flow;
+  // until one exists, the badge must read 0 — never a hardcoded seed.
 ];
 
 // Initial Savings Tracker State (Audited & Confirmed)

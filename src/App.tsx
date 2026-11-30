@@ -72,6 +72,19 @@ export function App() {
   const [deals, setDeals] = useState<Deal[]>([]);
   const [bestDealData, setBestDealData] = useState<{ bestDeal: Deal; evaluation: BestDealEvaluation } | null>(null);
   const [priceDropAlerts, setPriceDropAlerts] = useState<PriceDropCombinationAlert[]>([]);
+  // Dismissed price-drop alerts, kept in localStorage so a dismissed alert
+  // stays dismissed on this device. (Server state is in-memory per instance,
+  // so there is no server-side dismissal to sync across devices; the
+  // 7-day freshness filter on /api/alerts/price-drops is what stops stale
+  // alerts sticking on the bell everywhere.)
+  const [dismissedAlertIds, setDismissedAlertIds] = useState<Set<string>>(() => {
+    try {
+      const raw = localStorage.getItem('snagz-dismissed-alerts');
+      return raw ? new Set(JSON.parse(raw) as string[]) : new Set();
+    } catch {
+      return new Set();
+    }
+  });
   const [stores, setStores] = useState<Store[]>([]);
   const [categories, setCategories] = useState<{ name: string; count: number }[]>([]);
   const [userLists, setUserLists] = useState<UserList[]>([]);
@@ -138,6 +151,21 @@ export function App() {
   const visibleDeals = useMemo(() => {
     return hiddenDealsManager.filterVisibleDeals(deals);
   }, [deals, hiddenVersion]);
+
+  const visiblePriceDropAlerts = priceDropAlerts.filter(a => !dismissedAlertIds.has(a.id));
+
+  const handleDismissPriceDropAlert = (alertId: string) => {
+    setDismissedAlertIds(prev => {
+      const next = new Set(prev);
+      next.add(alertId);
+      try {
+        localStorage.setItem('snagz-dismissed-alerts', JSON.stringify([...next]));
+      } catch {
+        // localStorage unavailable — dismissal lasts for this session only
+      }
+      return next;
+    });
+  };
 
   const handleOpenBestDealComparison = () => {
     if (!bestDealData) return;
@@ -468,7 +496,7 @@ export function App() {
         expiringOnly={expiringOnly}
         onToggleExpiringOnly={() => setExpiringOnly(!expiringOnly)}
         onOpenAlertsDrawer={() => setIsAlertsDrawerOpen(true)}
-        alertsCount={priceDropAlerts.length}
+        alertsCount={visiblePriceDropAlerts.length}
         onOpenSavingsTracker={() => setActiveTab('savings')}
         onOpenPrivacySettings={() => setIsPrivacyModalOpen(true)}
         channelFilter={channelFilter}
@@ -879,8 +907,9 @@ export function App() {
       <PriceDropAlertsDrawer
         isOpen={isAlertsDrawerOpen}
         onClose={() => setIsAlertsDrawerOpen(false)}
-        alerts={priceDropAlerts}
+        alerts={visiblePriceDropAlerts}
         currency={currency}
+        onDismissAlert={handleDismissPriceDropAlert}
         onSelectDeal={(dealId) => {
           setIsAlertsDrawerOpen(false);
           const found = visibleDeals.find(d => d.id === dealId);
