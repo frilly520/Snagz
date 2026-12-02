@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { 
   X, 
-  Send, 
   User, 
   RotateCcw,
   Sparkles,
-  Zap
+  Zap,
+  Volume2,
+  VolumeX,
+  Brain
 } from 'lucide-react';
 import { api } from '../services/api';
 import { 
@@ -43,7 +45,51 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
   ]);
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Strip markdown/formatting so the spoken text sounds clean.
+  const stripMarkdownForSpeech = (text: string): string => {
+    return text
+      .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/gu, '')
+      .replace(/(\*\*|__)(.*?)\1/g, '$2')
+      .replace(/`([^`]*)`/g, '$1')
+      .replace(/^#{1,6}\s+/gm, '')
+      .replace(/^\s*[•\-*]\s+/gm, '')
+      .replace(/^\s*>\s?/gm, '')
+      .replace(/^\s*\d+\.\s+/gm, '')
+      .replace(/[~*_]+/g, '')
+      .replace(/\s*\n\s*/g, '. ')
+      .replace(/\s{2,}/g, ' ')
+      .replace(/\.(\s*\.)+/g, '.')
+      .trim();
+  };
+
+  const toggleSpeak = (idx: number, text: string) => {
+    if (!('speechSynthesis' in window)) return;
+    if (speakingIdx === idx) {
+      window.speechSynthesis.cancel();
+      setSpeakingIdx(null);
+      return;
+    }
+    window.speechSynthesis.cancel();
+    const clean = stripMarkdownForSpeech(text);
+    if (!clean) return;
+    const utterance = new SpeechSynthesisUtterance(clean);
+    utterance.onend = () => setSpeakingIdx(null);
+    utterance.onerror = () => setSpeakingIdx(null);
+    setSpeakingIdx(idx);
+    window.speechSynthesis.speak(utterance);
+  };
+
+  // Stop any speech when the drawer closes or the component unmounts.
+  useEffect(() => {
+    if (!isOpen) {
+      window.speechSynthesis?.cancel();
+      setSpeakingIdx(null);
+    }
+  }, [isOpen]);
+  useEffect(() => () => window.speechSynthesis?.cancel(), []);
 
   const samplePrompts = [
     "🏪 What's the best deal at CVS?",
@@ -104,6 +150,8 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
   };
 
   const handleResetConversation = () => {
+    window.speechSynthesis?.cancel();
+    setSpeakingIdx(null);
     setMessages([
       {
         role: 'assistant',
@@ -180,6 +228,19 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
                   <div className="flex items-center gap-1 text-[10px] font-bold text-blue-400 uppercase tracking-wider mb-1">
                     <Zap className="w-3 h-3 fill-blue-400 text-blue-400" />
                     <span>ZIG</span>
+                    <button
+                      type="button"
+                      onClick={() => toggleSpeak(idx, m.content)}
+                      title={speakingIdx === idx ? 'Stop reading aloud' : 'Read aloud'}
+                      aria-label={speakingIdx === idx ? 'Stop reading aloud' : 'Read ZIG response aloud'}
+                      className="ml-auto p-1 rounded-md text-slate-500 hover:text-blue-300 hover:bg-[#1a2133] transition-colors"
+                    >
+                      {speakingIdx === idx ? (
+                        <VolumeX className="w-3.5 h-3.5" />
+                      ) : (
+                        <Volume2 className="w-3.5 h-3.5" />
+                      )}
+                    </button>
                   </div>
                 )}
                 <div className="whitespace-pre-wrap font-sans space-y-2">
@@ -256,9 +317,10 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
             type="submit"
             disabled={!inputText.trim() || isLoading}
             aria-label="Send to ZIG"
-            className="p-2 rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white font-bold transition-all shadow-md flex items-center justify-center shrink-0"
+            title="Send to ZIG"
+            className="p-2 rounded-lg bg-[#141926] hover:bg-[#1a2133] disabled:opacity-40 disabled:cursor-not-allowed border border-blue-500/40 text-blue-400 hover:text-blue-300 transition-all shadow-md flex items-center justify-center shrink-0"
           >
-            <Send className="w-4 h-4" />
+            <Brain className="w-4 h-4" />
           </button>
         </form>
       </div>
