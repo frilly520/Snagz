@@ -53,6 +53,8 @@ import { AiShoppingAssistant } from './components/AiShoppingAssistant';
 import { LocationPickerModal } from './components/LocationPickerModal';
 import { ZigAvatar } from './components/ZigMascot';
 import { FreeDealsHub } from './components/FreeDealsHub';
+import { ChristmasAdvent, useCountdown } from './components/ChristmasAdvent';
+import { CHRISTMAS_2026 } from './data/christmasAdvent';
 import { StoreDirectory } from './components/StoreDirectory';
 import { SavedAndLists } from './components/SavedAndLists';
 import { AdminDashboard } from './components/AdminDashboard';
@@ -64,7 +66,7 @@ import { hiddenDealsManager } from './services/hiddenDealsManager';
 import { testFirestoreConnection, isFirebaseConfigured } from './services/firebase';
 import { buildDealShareUrl, getDisplayDescription, hasLiveExpiry, updatePageMeta } from './utils/seo';
 
-export type AppNavTab = 'home' | 'deals' | 'stores' | 'promocodes' | 'pricefinder' | 'free' | 'saved' | 'penny' | 'savings' | 'admin';
+export type AppNavTab = 'home' | 'deals' | 'stores' | 'promocodes' | 'pricefinder' | 'free' | 'saved' | 'penny' | 'savings' | 'admin' | 'christmas';
 
 export function App() {
   // Navigation
@@ -150,6 +152,9 @@ export function App() {
   const [isLocationPickerOpen, setIsLocationPickerOpen] = useState(false);
   const [isInitialSplash, setIsInitialSplash] = useState(true);
 
+  // Live countdown to Christmas Day for the homepage promo banner
+  const christmasCountdown = useCountdown(CHRISTMAS_2026);
+
   useEffect(() => {
     const timer = setTimeout(() => setIsInitialSplash(false), 400);
     return () => clearTimeout(timer);
@@ -203,7 +208,7 @@ export function App() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const tabParam = params.get('tab') as AppNavTab | null;
-    const validTabs: AppNavTab[] = ['home', 'deals', 'stores', 'promocodes', 'pricefinder', 'free', 'saved', 'penny', 'savings', 'admin'];
+    const validTabs: AppNavTab[] = ['home', 'deals', 'stores', 'promocodes', 'pricefinder', 'free', 'saved', 'penny', 'savings', 'admin', 'christmas'];
     if (tabParam && validTabs.includes(tabParam)) {
       setActiveTab(tabParam);
     }
@@ -292,6 +297,10 @@ export function App() {
       admin: {
         title: 'Operations & Telemetry | SNAGZ',
         description: 'Snagz deal pipeline telemetry and moderation.'
+      },
+      christmas: {
+        title: '25 Days til Christmas — Advent Deals & Countdown | SNAGZ',
+        description: 'A free item or deal every day Dec 1–25, 2026 from Kwik Trip, Casey’s, 7-Eleven, Murphy USA and more — verified daily advent deals with a live countdown to Christmas.'
       }
     };
 
@@ -649,7 +658,27 @@ export function App() {
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
         {/* DESTINATION 1: HOMEPAGE (5-Second Value Hook) */}
         {activeTab === 'home' && (
-          <CleanHomeView
+          <>
+            {/* 25 Days til Christmas promo banner */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('christmas')}
+              className="w-full mb-5 rounded-2xl bg-gradient-to-r from-[#12203d] via-[#0d1a33] to-[#0a0d14] border border-blue-500/40 hover:border-blue-400 px-4 sm:px-5 py-4 flex items-center gap-3 text-left transition-colors active:scale-[0.99]"
+            >
+              <span className="text-2xl leading-none shrink-0" aria-hidden="true">🎄</span>
+              <span className="flex-1 min-w-0">
+                <span className="block text-sm sm:text-base font-black text-white">
+                  25 Days til Christmas — {christmasCountdown.done ? 'Merry Christmas!' : `${christmasCountdown.days} days, ${christmasCountdown.hours}h ${christmasCountdown.minutes}m to go`}
+                </span>
+                <span className="block text-xs sm:text-sm text-slate-400 truncate">
+                  A free item every day — Kwik Trip, Casey&rsquo;s, 7-Eleven, Murphy USA &amp; more. Tap to open the advent calendar.
+                </span>
+              </span>
+              <span className="shrink-0 text-xs sm:text-sm font-bold text-white bg-blue-600 hover:bg-blue-500 px-3 py-2 rounded-xl">
+                Open Calendar
+              </span>
+            </button>
+            <CleanHomeView
             deals={visibleDeals}
             stores={stores}
             currency={currency}
@@ -682,6 +711,12 @@ export function App() {
             }}
             onNotify={showActionToast}
           />
+          </>
+        )}
+
+        {/* 25 DAYS TIL CHRISTMAS: Advent calendar + countdown */}
+        {activeTab === 'christmas' && (
+          <ChristmasAdvent />
         )}
 
         {/* DESTINATION 2: DEALS (Full Filtered Feed) */}

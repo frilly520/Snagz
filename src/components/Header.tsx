@@ -21,7 +21,8 @@ import {
   Globe,
   Tag,
   EyeOff,
-  ArrowUpDown
+  ArrowUpDown,
+  TreePine
 } from 'lucide-react';
 import { NaturalSearchIntent, SupportedCurrency } from '../types';
 import { SnagzLogo } from './SnagzLogo';
@@ -120,12 +121,14 @@ export const Header: React.FC<HeaderProps> = ({
 
   // Core Destinations
   const primaryNavDestinations: {
-    id: 'deals' | 'promocodes' | 'pricefinder' | 'stores' | 'free' | 'penny' | 'saved';
+    id: 'deals' | 'promocodes' | 'pricefinder' | 'stores' | 'free' | 'penny' | 'saved' | 'christmas';
     label: string;
     icon: React.ReactNode;
     isPenny?: boolean;
+    isChristmas?: boolean;
   }[] = [
     { id: 'deals', label: 'Deals', icon: <Flame className="w-4 h-4" /> },
+    { id: 'christmas', label: 'Christmas', icon: <TreePine className="w-4 h-4" />, isChristmas: true },
     { id: 'promocodes', label: 'Promo Codes', icon: <Tag className="w-4 h-4" /> },
     { id: 'pricefinder', label: 'Price Finder', icon: <ArrowUpDown className="w-4 h-4" /> },
     { id: 'stores', label: 'Stores', icon: <StoreIcon className="w-4 h-4" /> },
@@ -359,7 +362,9 @@ export const Header: React.FC<HeaderProps> = ({
                     isActive
                       ? item.isPenny
                         ? 'bg-amber-400/15 text-amber-200 border border-amber-400/35'
-                        : 'bg-blue-600 text-white shadow-sm shadow-blue-950/50'
+                        : item.isChristmas
+                          ? 'bg-red-500/20 text-red-100 border border-red-400/40 shadow-sm'
+                          : 'bg-blue-600 text-white shadow-sm shadow-blue-950/50'
                       : 'text-slate-300 hover:text-white hover:bg-[#131a2c]'
                   }`}
                 >

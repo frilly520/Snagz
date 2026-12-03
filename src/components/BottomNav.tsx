@@ -9,7 +9,8 @@ import {
   Settings,
   PiggyBank,
   X,
-  ArrowUpDown
+  ArrowUpDown,
+  TreePine
 } from 'lucide-react';
 
 interface BottomNavProps {
@@ -54,6 +55,25 @@ export const BottomNav: React.FC<BottomNavProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMoreMenu(false);
+                  onTabChange('christmas');
+                }}
+                className={`min-h-[56px] p-3 rounded-xl border flex items-center gap-2.5 text-left transition-colors ${
+                  activeTab === 'christmas'
+                    ? 'bg-red-500/20 text-red-100 border-red-400/50 font-bold'
+                    : 'bg-[#151d30] text-slate-200 border-[#25324e] hover:bg-[#1c2640]'
+                }`}
+              >
+                <TreePine className="w-5 h-5 text-red-300 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold">Christmas</div>
+                  <div className="text-xs text-slate-400 truncate">25 Days til Xmas</div>
+                </div>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {
@@ -220,7 +240,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           type="button"
           onClick={() => setShowMoreMenu(!showMoreMenu)}
           className={`min-h-[48px] min-w-[58px] flex flex-col items-center justify-center gap-1 py-1 px-2 rounded-xl transition-colors ${
-            activeTab === 'free' || activeTab === 'penny' || activeTab === 'saved' || activeTab === 'savings' || showMoreMenu
+            activeTab === 'free' || activeTab === 'penny' || activeTab === 'saved' || activeTab === 'savings' || activeTab === 'christmas' || showMoreMenu
               ? 'text-blue-400 font-bold'
               : 'text-slate-400 hover:text-white'
           }`}
