@@ -3,6 +3,11 @@ import { fetchSlickdealsRss } from './slickdealsCollector';
 import { fetchCheapsharkDeals } from './cheapsharkCollector';
 import { fetchGamerpowerGiveaways } from './gamerpowerCollector';
 import { fetchFlippWeeklyAds } from './flippCollector';
+import { fetchSouthernSaversDeals } from './southernSaversCollector';
+import { fetchHip2SaveDeals } from './hip2SaveCollector';
+import { fetchMoneySavingMomDeals } from './moneySavingMomCollector';
+import { fetchDealNewsDeals } from './dealNewsCollector';
+import { fetchEpicGamesFreebies } from './epicGamesCollector';
 import { CollectorResult, IngestionRunSummary, RawDiscoveredDeal, RawDiscoveredCoupon } from './types';
 import { Deal, PromoCode } from '../../src/types';
 
@@ -110,7 +115,12 @@ export class FeedManager {
         fetchSlickdealsRss(),
         fetchCheapsharkDeals(),
         fetchGamerpowerGiveaways(),
-        fetchFlippWeeklyAds()
+        fetchFlippWeeklyAds(),
+        fetchSouthernSaversDeals(),
+        fetchHip2SaveDeals(),
+        fetchMoneySavingMomDeals(),
+        fetchDealNewsDeals(),
+        fetchEpicGamesFreebies()
       ]);
 
       // 3. Ingest and deduplicate items
@@ -206,13 +216,27 @@ export class FeedManager {
     }
 
     const normTitle = raw.title.toLowerCase().replace(/[^a-z0-9]/g, '');
+    // Free-game giveaways from different sources are the same deal, but
+    // each source titles it differently:
+    //   GamerPower: "[100% $0 FREE] Strange Antiquities (Epic Games) Giveaway"
+    //   CheapShark: "Strange Antiquities (Epic Games Store)"
+    //   Epic:       "[100% $0 FREE] Strange Antiquities"
+    // Compare the core title (no $0-free prefix, no platform in
+    // parentheses, no "Giveaway") so they collapse to one card instead
+    // of duplicating. Only for $0 free_offers — never for paid deals.
+    const isGiveaway = raw.dealType === 'free_offer' && raw.freeClassification === '$0_FREE';
+    const giveawayCore = (t: string) =>
+      t.toLowerCase().replace(/^\[100%\s*\$0\s*free\]\s*/, '').replace(/\([^)]*\)/g, ' ').replace(/\bgiveaway\b/g, ' ').replace(/[^a-z0-9]/g, '');
+    const rawCore = isGiveaway ? giveawayCore(raw.title) : '';
 
     // Deduplication check
     const existing = db.deals.find(d => {
       if (raw.targetUrl && d.targetUrl && d.targetUrl === raw.targetUrl) return true;
       if (raw.couponCode && d.code && d.code.toUpperCase() === raw.couponCode.toUpperCase() && d.storeId === raw.storeId) return true;
       const dNorm = d.title.toLowerCase().replace(/[^a-z0-9]/g, '');
-      return dNorm === normTitle && d.storeId === raw.storeId;
+      if (dNorm === normTitle && d.storeId === raw.storeId) return true;
+      if (isGiveaway && rawCore && d.dealType === 'free_offer' && d.freeClassification === '$0_FREE' && giveawayCore(d.title) === rawCore) return true;
+      return false;
     });
 
     if (existing) {
@@ -230,6 +254,19 @@ export class FeedManager {
       if (raw.discountDisplay && existing.discountDisplay !== raw.discountDisplay) {
         existing.discountDisplay = raw.discountDisplay;
         modified = true;
+      }
+      // Enrich the expiry when a source supplies a real date the stored
+      // deal lacks (e.g. Epic's exact end date for a GamerPower giveaway
+      // stored with no date). Never overwrite a real date with none, and
+      // never invent one.
+      if (raw.expirationDate && !existing.expiration.expirationDate) {
+        const expMs = new Date(raw.expirationDate).getTime();
+        if (Number.isFinite(expMs) && expMs > Date.now()) {
+          existing.expiration.expirationDate = raw.expirationDate;
+          existing.expiration.label = `Expires ${new Date(raw.expirationDate).toLocaleDateString()}`;
+          existing.expiration.isExpired = false;
+          modified = true;
+        }
       }
 
       existing.verification.lastChecked = new Date().toISOString();

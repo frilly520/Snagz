@@ -50,8 +50,10 @@ export async function fetchCheapsharkDeals(): Promise<CollectorResult> {
       const discountDisplay = isFree ? '100% $0 FREE' : `${savingsPct}% OFF ($${salePrice.toFixed(2)})`;
       const directUrl = `https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(item.dealID)}`;
 
-      // 14 day standard digital promotion window
-      const expirationDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+      // CheapShark publishes no expiry for its deals — never invent one.
+      // Free games are exempt from the expiry requirement; dated deals
+      // carry real dates from their own source.
+      const expirationDate: string | null = null;
 
       result.deals.push({
         title: `${item.title} (${storeMeta.name})`,

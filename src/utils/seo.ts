@@ -181,16 +181,33 @@ export function isDealExpiredNow(deal: Deal): boolean {
 
 /**
  * A moneymaker / FREE claim is only trustworthy when the deal carries a real
- * expiry date still in the future. Dateless seed deals (e.g. the old Crest /
- * CoverGirl moneymaker claims) must never be badged as free or moneymakers —
- * there is no dated offer behind the claim, so the badge is a lie.
- * Display-only rule: the deal data itself is untouched.
+ * expiry date still in the future — OR when the deal honestly has no expiry
+ * date by design (see isExpiryExempt). Dateless seed deals (e.g. the old
+ * Crest / CoverGirl moneymaker claims) must never be badged as free or
+ * moneymakers — there is no dated offer behind the claim, so the badge is
+ * a lie. Display-only rule: the deal data itself is untouched.
  */
 export function hasLiveExpiry(deal: Deal): boolean {
+  if (isExpiryExempt(deal)) return true;
   const raw = deal.expiration?.expirationDate;
   if (!raw) return false;
   const ms = new Date(raw).getTime();
   return Number.isFinite(ms) && ms > Date.now();
+}
+
+/**
+ * Deals that honestly have no expiry date by design — they must not render
+ * "Not verified". Free-game giveaways (GamerPower / Epic publish no end
+ * date; they end when keys run out) and rollback / everyday-price items
+ * with no published end date (explicitly tagged RollbackNoExpiry in the
+ * data, e.g. the Airwick Walmart $7.48 rollback). The exemption is explicit
+ * in the data — a $0 free_offer, or the RollbackNoExpiry tag — never
+ * inferred from a missing date alone, so dateless coupon stacks (e.g. the
+ * undetermined Amazon promo-code seeds) still show "Not verified".
+ */
+export function isExpiryExempt(deal: Deal): boolean {
+  if (deal.dealType === 'free_offer' && deal.freeClassification === '$0_FREE') return true;
+  return (deal.tags || []).includes('RollbackNoExpiry');
 }
 
 export function getDealNetPrice(deal: Deal): number | undefined {

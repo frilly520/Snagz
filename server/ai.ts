@@ -624,23 +624,37 @@ The $0.02 moneymaker recipe (2× $4.99, −$4/2 digital, −$1 CRT, pay $4.98, +
 
 ${live ?? 'No verified Colgate deal is live right now.'}`;
   }
-  // H2 — Crest moneymaker
+  // H2 — Crest moneymaker (live deal is the Walgreens buy-3, verified Dec 3, 2026)
   if (/crest/.test(lower) && /(free|money ?maker)/.test(lower)) {
     const d = findZigDeal('deal-cvs-crest-3dwhite-3pack-nov29');
     const live =
       d && d.savingsRecipe && hasFutureExpiry(d)
         ? renderRecipe(d, '### Live Crest deal — CVS 3-pack')
         : '';
+    const wag = findZigDeal('kcl-walgreens-crest-moneymaker');
+    const wagLive =
+      wag && wag.savingsRecipe && hasFutureExpiry(wag)
+        ? renderRecipe(wag, '### Live Crest deal — Walgreens buy 3')
+        : '';
     return `### ❌ No — there is NO verified Crest moneymaker this week.
-The old claims (CVS Crest +$0.51, and the CVS Crest card showing a $0.49 moneymaker / $1.99 pay / −$2.51 math) are dead September recipes. The Walgreens Crest 2-pack is $0.00 net = free, NOT a moneymaker — and it is a dateless, unverified seed deal, not a live offer.
+The old claims (CVS Crest +$0.51, and the CVS Crest card showing a $0.49 moneymaker / $1.99 pay / −$2.51 math) are dead September recipes. The live Walgreens Crest deal is buy 3 — NOT free, NOT a moneymaker. Ad ends Dec 5, 2026.
 
+${wagLive}
 ${live}`;
   }
-  // H3 / C3 — CoverGirl moneymaker / free (both the CVS $1.02 Sept deal and
-  // the Target $0.01 seed deal are dead / unverified)
+  // H3 / C3 — CoverGirl moneymaker / free (the CVS $1.02 Sept deal and the
+  // old Target $0.01 seed deal are dead; the live deal is the Perfect
+  // Blend Eyeliner, verified Dec 3, 2026)
   if (/covergirl/.test(lower)) {
+    const d = findZigDeal('ss-target-covergirl-eyeliner-2026-12');
+    const live =
+      d && d.savingsRecipe && hasFutureExpiry(d)
+        ? renderRecipe(d, '### Live CoverGirl deal — Target')
+        : '';
     return `### ❌ No — CoverGirl is NOT a live moneymaker.
-The CoverGirl $1.02 moneymaker at CVS was a September deal — it expired Sept 5, 2026. The Target CoverGirl deal (pay $1.49, $1.50 Ibotta = +$0.01) is a separate dateless, unverified seed deal, and /deals/target says there are no live deals at Target right now. There is no verified CoverGirl deal live this week.`;
+The CoverGirl $1.02 moneymaker at CVS was a September deal — it expired Sept 5, 2026. The old Target deal (pay $1.49, $1.50 Ibotta = +$0.01) is dead too — the palette is $9.89 at Target.com now, not $4.49. The live CoverGirl deal this week is the Perfect Blend Eyeliner Pencil: $4.59 minus a $3/1 SmartSource insert coupon (Dec 4 insert, exp Dec 17) = $1.59. It needs the physical newspaper insert — no Target Circle digital, no eye-product Ibotta.
+
+${live}`;
   }
   // H4 — National Parks
   if (/national park/.test(lower)) {
@@ -659,10 +673,10 @@ Both were September deals that ended Sept 5, 2026. Live Elvive this week is **$5
 
 ${live}`;
   }
-  // C1 — Tide Pods at Target (verified figure wins: $26.96, not $22.96)
+  // C1 — Tide Pods at Target (no verified stack this week — verified Dec 3, 2026)
   if (/tide/.test(lower) && /target/.test(lower)) {
-    return `### ⚠️ Tide Pods at Target — corrected math
-2× Tide Pods 42 ct + Downy + Bounce 240 ct. Sale total $51.96 (reg $53.96). Real coupons are **$3 Tide + $3 Downy = $6** — the $4 is Ibotta cashback, NOT a register coupon. Pay **$45.96**, earn $15 Target gift card (Spend $50 Get $15) + $4 Ibotta = **net $26.96, NOT $22.96** (the homepage card double-counts the $4 Ibotta as both a coupon and a rebate). Also: /deals/target says there are no live deals at Target right now, so do not treat this as a verified live deal for Nov 29–Dec 5.`;
+    return `### ⚠️ No verified Tide stack at Target this week.
+The old "$15 gift card + $3 Tide + $3 Downy + $4 Ibotta = $26.96" stack is dead: there is no $15/$50 household gift card deal in the Nov 30–Dec 5 Target ad, and the Circle coupons are $1/1 Tide Pods and $2/1 fabric care enhancer (both exp Dec 5), not $3 + $3. The $4 Ibotta rebate was not confirmed this week either. Verified pieces only: Tide Evo 42-ct $19.99, Tide Original 158-oz $24.99, Tide Free & Gentle 84-oz $12.99 (ad ends Dec 5, 2026).`;
   }
   // H6 — Tide PODS "Spend $20 Get $5" (stale recipe)
   if (/tide/.test(lower)) {
@@ -677,15 +691,30 @@ The "Spend $20 Get $5" recipe (2× Tide PODS $12.99, pay $20.98, net $13.98) is 
 
 ${live}`;
   }
-  // H7 — Dollar General $5 off $25
+  // H7 — Dollar General $5 off $25 (coupon verified for Sat Dec 5 only;
+  // the Gain/Febreze/Scott bundle math is unverified — Dec 3, 2026)
   if (/dollar general/.test(lower) && /(5 off|\$5 off|\$5\/25|5\/25)/.test(lower)) {
-    return `### ⚠️ Dollar General $5 off $25 — unverified scenario, not a live deal.
-The Gain / Febreze / Scott scenario is an unverified seed scenario. /deals/dollar-general says there are no live deals right now. I won't quote figures for it.`;
+    const d = findZigDeal('kcl-dg-saturday-5off25-scenario');
+    const live =
+      d && d.savingsRecipe && hasFutureExpiry(d)
+        ? renderRecipe(d, '### Live DG coupon — Saturday Dec 5 only')
+        : '';
+    return `### ✅ The $5 off $25 coupon is real — Saturday Dec 5, 2026 only.
+The $5 off a $25+ purchase DG digital (and a $10 off $40 digital the same day) is verified for Saturday, Dec 5 only. The old Gain / Febreze / Scott bundle math ($25.50 → $14.20) is unverified — build your own $25+ basket instead.
+
+${live}`;
   }
-  // H8 — Huggies at Target
+  // H8 — Huggies at Target (live deal is spend $100 → $20 gift card, verified Dec 3, 2026)
   if (/huggies/.test(lower)) {
-    return `### ⚠️ Huggies at Target — unverified, not a live deal.
-The Huggies Little Snugglers stack is an unverified seed deal, and /deals/target says there are no live deals. I won't quote figures for it.`;
+    const d = findZigDeal('ss-target-huggies-giftcard-2026-12');
+    const live =
+      d && d.savingsRecipe && hasFutureExpiry(d)
+        ? renderRecipe(d, '### Live Huggies deal — Target')
+        : '';
+    return `### ⚠️ The old Huggies stack is dead — the live deal is different.
+The buy-2-get-$15 gift card stack ($28.49/pack, $3 coupon, $3 Ibotta) is not this week's deal. Live Nov 30–Dec 5, 2026: spend $100 on select diapers, training pants and wipes, get a $20 Target Gift Card (limit 1 per Circle account, expires Dec 5 at 11:59 p.m. PT). Example: Huggies Little Movers 120-ct $44.99. The Circle coupon is $2/1 Little Snugglers (exp Dec 5), not $3/1.
+
+${live}`;
   }
   // H9 — Air Wick Walmart moneymaker
   if (/air wick/.test(lower)) {
@@ -703,8 +732,8 @@ Sequential 20% then 50% off $49.99 = **$19.99**, not $14.99. It is an unverified
 No verified figures exist for it.`;
   }
   if (/dove/.test(lower)) {
-    return `### ⚠️ Dove body wash — unverified seed deal, do not quote as live.
-The Dove Deep Moisture Body Wash buy-2 at CVS is a dateless seed deal with no expiry on file. (If ever quoted: per-unit is $3.12, not $3.11.)`;
+    return `### ⚠️ Dove body wash — no verified deal this week.
+The Dove Deep Moisture Body Wash buy-2 stack at CVS is gone — no Dove body wash sale, no $4/2 digital, no Dove ExtraBucks in the Nov 29–Dec 5 ad. The closest verified body-wash deals this week are Softsoap / Irish Spring 2/$10 (with a $3.50/2 digital) and Olay Body Wash $7.99 (with a $5/3 digital, exp Dec 5).`;
   }
   // H12 — Domino's / Best Buy / Apple Music / Sephora (incl. bare "pizza deal?" —
   // DiGiorno is the only pizza on Snagz and it is a CVS deal, not this trap)

@@ -4698,143 +4698,17 @@ var krazyCouponLadyDeals = [
       expirationConfidence: 98
     }
   },
-  // 2. Target Circle Laundry Stack: Tide Pods + Downy + Bounce
-  {
-    id: "kcl-target-tide-laundry-stack",
-    title: "Tide Pods 42 ct + Downy Fabric Softener + Bounce Sheets",
-    description: 'Target Circle "Spend $50 Get $15 Gift Card" stack with $3.00 manufacturer coupon, $3.00 P&G digital, and $4.00 Ibotta cashback.',
-    storeId: "store-target",
-    storeName: "Target",
-    storeLogo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80",
-    storeDomain: "target.com",
-    dealType: "coupon_stack",
-    discountDisplay: "62% OFF ($5.65 each)",
-    category: "Household & Cleaning",
-    subcategory: "Laundry Care",
-    targetUrl: "https://www.target.com",
-    directMerchantUrl: "https://www.target.com",
-    isAffiliateLink: false,
-    channel: "ONLINE_AND_IN_STORE",
-    geoAvailabilityText: "Nationwide at Target stores and Order Pickup",
-    country: "US",
-    currency: "USD",
-    freeClassification: "NOT_FREE",
-    originalPrice: 53.96,
-    currentPrice: 51.96,
-    outOfPocketPrice: 41.96,
-    estimatedFinalPrice: 22.96,
-    estimatedSavingsDollar: 31,
-    estimatedSavingsPercent: 57.5,
-    isMoneyMaker: false,
-    dealScore: 97,
-    dealScoreLabel: "Outstanding Deal",
-    dataConfidence: 98,
-    productName: "P&G Mega Laundry Bundle: 2x Tide Pods 42ct + Downy + Bounce 240ct",
-    productImage: "https://images.unsplash.com/photo-1585421514738-01798e348b17?auto=format&fit=crop&w=500&q=80",
-    tags: ["Target Circle", "The Krazy Coupon Lady", "Laundry Stack", "Ibotta Rebate", "Gift Card Deal"],
-    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-    popularityCount: 1890,
-    howToGetSteps: [
-      'Save the "Spend $50 on Household Essentials, Get $15 Target Gift Card" offer in your Target Circle app',
-      "Clip the $3.00/1 Tide Pods digital coupon and $3.00/1 Downy digital coupon in Target Circle",
-      "Add qualifying items totaling over $50 to your cart (or scan barcode at register / Order Pickup)",
-      "Coupons will deduct $10.00 at register. Pay $41.96 and receive your $15.00 Target Gift Card instantly",
-      "Upload receipt photo to Ibotta app to get $4.00 cashback deposited directly to PayPal/Bank",
-      "Net cost: $22.96 for over $53 worth of premium laundry care ($5.74 per large item)!"
-    ],
-    savingsRecipe: {
-      whatToBuy: "2x Tide Pods (42 ct) + 1x Downy Liquid Softener + 1x Bounce Dryer Sheets (240 ct)",
-      quantityRequired: 4,
-      regularUnitPrice: 13.49,
-      regularTotalPrice: 53.96,
-      saleUnitPrice: 12.99,
-      saleTotalPrice: 51.96,
-      salePromotionType: "SPEND_GET",
-      coupons: [
-        {
-          title: "$3.00/1 Tide Pods Target Circle Digital Coupon",
-          type: "DIGITAL",
-          discountAmount: 3,
-          clipRequired: true,
-          source: "Target Circle App"
-        },
-        {
-          title: "$3.00/1 Downy Fabric Conditioners Digital Coupon",
-          type: "DIGITAL",
-          discountAmount: 3,
-          clipRequired: true,
-          source: "Target Circle App"
-        },
-        {
-          title: "$4.00/2 P&G Household Products Bonus Clip",
-          type: "MANUFACTURER",
-          discountAmount: 4,
-          clipRequired: true,
-          source: "Target Circle Manufacturer Deal"
-        }
-      ],
-      totalCouponsDiscount: 10,
-      outOfPocketToday: 41.96,
-      rewardsEarned: [
-        {
-          name: "$15.00 Target Gift Card",
-          type: "TARGET_GIFT_CARD",
-          amount: 15,
-          timing: "IMMEDIATE_AT_CHECKOUT",
-          rollingAllowed: true,
-          description: "Gift card automatically adds to your Target Wallet or physical card"
-        }
-      ],
-      totalRewardsEarned: 15,
-      cashbackRebates: [
-        {
-          provider: "Ibotta",
-          amount: 4,
-          type: "REBATE",
-          submissionRequirement: "Submit paper receipt or linked Target account in Ibotta",
-          verificationStatus: "CONFIRMED"
-        }
-      ],
-      totalCashbackRebates: 4,
-      effectiveNetCost: 22.96,
-      effectiveNetPerUnit: 5.74,
-      isMoneyMaker: false,
-      stepByStepInstructions: [
-        { stepNumber: 1, instruction: "Save the $15 Gift Card offer and $10 in coupons in your Target Circle app" },
-        { stepNumber: 2, instruction: "Purchase 4 qualifying laundry items totaling $51.96" },
-        { stepNumber: 3, instruction: "Scan Circle barcode at register. Pay $41.96 and receive $15 Target Gift Card" },
-        { stepNumber: 4, instruction: "Submit receipt to Ibotta for $4.00 cash back. Net total: $22.96 ($5.74 each)" }
-      ]
-    },
-    verification: {
-      status: "VERIFIED_ACTIVE",
-      lastChecked: (/* @__PURE__ */ new Date()).toISOString(),
-      lastSuccessful: (/* @__PURE__ */ new Date()).toISOString(),
-      method: "official_api_feed",
-      source: "The Krazy Coupon Lady / Target Circle Weekly Ad",
-      confidenceScore: 98,
-      userConfirmations: 312,
-      userFailureReports: 1
-    },
-    expiration: {
-      label: "Active through Saturday",
-      isExpiringSoon: false,
-      isExpired: false,
-      expirationSource: "retailer_terms",
-      expirationConfidence: 96
-    }
-  },
-  // 3. Walgreens Moneymaker: Crest 3D White & Oral-B Floss
+  // 2. Walgreens: Crest or Oral-B Dental Care (Buy 3) — verified Dec 3, 2026
   {
     id: "kcl-walgreens-crest-moneymaker",
-    title: "Crest 3D White Toothpaste & Oral-B Glide Floss Picks (Buy 2)",
-    description: "Sale $4.00 each at Walgreens. Clip $4.00/2 digital manufacturer coupon in app, pay $4.00, and earn $4.00 in Register Rewards = 100% FREE!",
+    title: "Crest or Oral-B Dental Care (Buy 3 at Walgreens)",
+    description: "Buy 3 Crest or Oral-B Dental Care at $4.00 each ($12.00). Clip the $5/3 digital (expires Dec 26, 2026), pay $7.00, get $5.00 Register Rewards back = $2.00 total / $0.66 each. Ad ends Dec 5, 2026. Not free, not a moneymaker.",
     storeId: "store-walgreens",
     storeName: "Walgreens",
     storeLogo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80",
     storeDomain: "walgreens.com",
     dealType: "coupon_stack",
-    discountDisplay: "100% FREE ($0.00)",
+    discountDisplay: "83% OFF ($0.66 each)",
     category: "Personal Care & Beauty",
     subcategory: "Oral Care",
     targetUrl: "https://www.walgreens.com",
@@ -4844,70 +4718,69 @@ var krazyCouponLadyDeals = [
     geoAvailabilityText: "Nationwide at all participating Walgreens locations",
     country: "US",
     currency: "USD",
-    freeClassification: "$0_FREE",
-    originalPrice: 9.58,
-    currentPrice: 8,
-    outOfPocketPrice: 4,
-    estimatedFinalPrice: 0,
-    estimatedSavingsDollar: 9.58,
-    estimatedSavingsPercent: 100,
-    isMoneyMaker: true,
-    moneyMakerAmount: 0,
-    dealScore: 98,
+    freeClassification: "NOT_FREE",
+    originalPrice: 12,
+    currentPrice: 12,
+    outOfPocketPrice: 7,
+    estimatedFinalPrice: 2,
+    estimatedSavingsDollar: 10,
+    estimatedSavingsPercent: 83.3,
+    isMoneyMaker: false,
+    dealScore: 96,
     dealScoreLabel: "Outstanding Deal",
-    dataConfidence: 99,
-    productName: "Crest 3D White Stain Eraser + Oral-B Glide Scope Floss Picks",
+    dataConfidence: 98,
+    productName: "Crest or Oral-B Dental Care (3 items at $4.00 each)",
     productImage: "https://images.unsplash.com/photo-1559671077-802c2e008f58?auto=format&fit=crop&w=500&q=80",
-    tags: ["Freebie", "The Krazy Coupon Lady", "Walgreens Register Rewards", "Oral Care"],
+    tags: ["Walgreens Register Rewards", "Oral Care", "Buy 3 Deal"],
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
     popularityCount: 1105,
     howToGetSteps: [
-      'Log into the myWalgreens app and clip the "$4.00/2 Crest & Oral-B" digital coupon to your account',
-      "Pick up 1 Crest 3D White Toothpaste and 1 Oral-B Glide Floss Pack on sale for $4.00 each ($8.00 total)",
-      "Enter your phone number at register. The $4.00 digital coupon automatically applies",
-      "Pay $4.00 out of pocket (+ tax). A $4.00 Register Reward catalina coupon prints instantly at checkout",
-      "Final cost: Completely FREE after rewards!"
+      `Log into the myWalgreens app and clip the "$5.00/3 Crest, Oral-B or Burt's Bees Dental Care" digital coupon (expires Dec 26, 2026)`,
+      "Pick up 3 qualifying Crest or Oral-B Dental Care items on sale for $4.00 each ($12.00 total)",
+      "Enter your phone number at register. The $5.00 digital coupon applies automatically",
+      "Pay $7.00 out of pocket (+ tax). A $5.00 Register Reward prints at checkout (in-store) or $5.00 Walgreens Cash back (online)",
+      "Final cost: $2.00 total / $0.66 each. Not free, not a moneymaker."
     ],
     savingsRecipe: {
-      whatToBuy: "1 Crest 3D White Toothpaste + 1 Oral-B Glide Floss Picks",
-      quantityRequired: 2,
-      regularUnitPrice: 4.79,
-      regularTotalPrice: 9.58,
+      whatToBuy: "3 Crest or Oral-B Dental Care products at $4.00 each",
+      quantityRequired: 3,
+      regularUnitPrice: 4,
+      regularTotalPrice: 12,
       saleUnitPrice: 4,
-      saleTotalPrice: 8,
+      saleTotalPrice: 12,
       salePromotionType: "BUY_GET",
       coupons: [
         {
-          title: "$4.00/2 Crest or Oral-B Dental Products Digital Coupon",
+          title: "$5.00/3 Crest, Oral-B or Burt's Bees Dental Care Digital Coupon",
           type: "MANUFACTURER",
-          discountAmount: 4,
+          discountAmount: 5,
           clipRequired: true,
-          source: "myWalgreens App Clip"
+          source: "myWalgreens App Clip (exp Dec 26, 2026)"
         }
       ],
-      totalCouponsDiscount: 4,
-      outOfPocketToday: 4,
+      totalCouponsDiscount: 5,
+      outOfPocketToday: 7,
       rewardsEarned: [
         {
-          name: "$4.00 Register Rewards Catalina",
+          name: "$5.00 Register Rewards",
           type: "WALGREENS_CASH",
-          amount: 4,
+          amount: 5,
           timing: "IMMEDIATE_AT_CHECKOUT",
           rollingAllowed: true,
-          description: "Prints at checkout; use like cash on your next Walgreens purchase!"
+          description: "$5 Register Rewards back in-store (buy 3); $5 Walgreens Cash back online."
         }
       ],
-      totalRewardsEarned: 4,
+      totalRewardsEarned: 5,
       cashbackRebates: [],
       totalCashbackRebates: 0,
-      effectiveNetCost: 0,
-      effectiveNetPerUnit: 0,
-      isMoneyMaker: true,
+      effectiveNetCost: 2,
+      effectiveNetPerUnit: 0.66,
+      isMoneyMaker: false,
       moneyMakerAmount: 0,
       stepByStepInstructions: [
-        { stepNumber: 1, instruction: "Clip the $4.00/2 coupon in the myWalgreens app" },
-        { stepNumber: 2, instruction: "Grab 2 qualifying items priced at $4.00 each ($8.00 total)" },
-        { stepNumber: 3, instruction: "Scan loyalty barcode: pay $4.00 and get $4.00 Register Rewards" }
+        { stepNumber: 1, instruction: "Clip the $5/3 Crest or Oral-B coupon in the myWalgreens app" },
+        { stepNumber: 2, instruction: "Grab 3 qualifying items priced at $4.00 each ($12.00 total)" },
+        { stepNumber: 3, instruction: "Pay $7.00 and get $5.00 Register Rewards back = $2.00 total ($0.66 each)" }
       ]
     },
     verification: {
@@ -4915,30 +4788,31 @@ var krazyCouponLadyDeals = [
       lastChecked: (/* @__PURE__ */ new Date()).toISOString(),
       lastSuccessful: (/* @__PURE__ */ new Date()).toISOString(),
       method: "official_api_feed",
-      source: "The Krazy Coupon Lady / myWalgreens Weekly Ad",
-      confidenceScore: 99,
+      source: "Southern Savers Walgreens Ad 11/29-12/5 / Hip2Save / Krazy Coupon Lady \u2014 verified Dec 3, 2026",
+      confidenceScore: 98,
       userConfirmations: 198,
       userFailureReports: 0
     },
     expiration: {
-      label: "Active through Saturday",
-      isExpiringSoon: false,
+      expirationDate: "2026-12-05T23:59:59Z",
+      label: "Ends Dec 5, 2026",
+      isExpiringSoon: true,
       isExpired: false,
       expirationSource: "retailer_terms",
-      expirationConfidence: 97
+      expirationConfidence: 98
     }
   },
-  // 4. Target Moneymaker: CoverGirl Eye Cosmetics + Ibotta
+  // 3. Target: CoverGirl Perfect Blend Eyeliner — verified Dec 3, 2026
   {
-    id: "kcl-target-covergirl-moneymaker",
-    title: "CoverGirl Eye Enhancers 4-Kit Eyeshadow at Target",
-    description: "Target shelf price $4.49. Clip $3.00/1 Target Circle digital manufacturer coupon, pay $1.49, submit to Ibotta for $1.50 cash back = $0.01 MONEYMAKER!",
+    id: "ss-target-covergirl-eyeliner-2026-12",
+    title: "CoverGirl Perfect Blend Eyeliner Pencil at Target",
+    description: "CoverGirl Perfect Blend Eyeliner Pencil $4.59. Use the $3/1 CoverGirl Eye Product coupon from the Dec 4 SmartSource newspaper insert (expires Dec 17, 2026) = $1.59. Requires the physical 12/4 insert \u2014 no Target Circle digital and no eye-product Ibotta confirmed.",
     storeId: "store-target",
     storeName: "Target",
     storeLogo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80",
     storeDomain: "target.com",
     dealType: "coupon_stack",
-    discountDisplay: "FREE + $0.01 MONEYMAKER",
+    discountDisplay: "$1.59 after $3 insert coupon",
     category: "Personal Care & Beauty",
     subcategory: "Cosmetics",
     targetUrl: "https://www.target.com",
@@ -4948,70 +4822,59 @@ var krazyCouponLadyDeals = [
     geoAvailabilityText: "Target stores nationwide and Drive Up orders",
     country: "US",
     currency: "USD",
-    freeClassification: "$0_FREE",
-    originalPrice: 4.49,
-    currentPrice: 4.49,
-    outOfPocketPrice: 1.49,
-    estimatedFinalPrice: 0,
-    estimatedSavingsDollar: 4.5,
-    estimatedSavingsPercent: 100,
-    isMoneyMaker: true,
-    moneyMakerAmount: 0.01,
-    dealScore: 98,
-    dealScoreLabel: "Outstanding Deal",
-    dataConfidence: 99,
-    productName: "CoverGirl Eye Enhancers 4-Kit Eyeshadow Palette",
+    freeClassification: "NOT_FREE",
+    originalPrice: 4.59,
+    currentPrice: 4.59,
+    outOfPocketPrice: 1.59,
+    estimatedFinalPrice: 1.59,
+    estimatedSavingsDollar: 3,
+    estimatedSavingsPercent: 65.4,
+    isMoneyMaker: false,
+    dealScore: 88,
+    dealScoreLabel: "Excellent Deal",
+    dataConfidence: 95,
+    productName: "CoverGirl Perfect Blend Eyeliner Pencil",
     productImage: "https://images.unsplash.com/photo-1512496015851-a90fb38ba796?auto=format&fit=crop&w=500&q=80",
-    tags: ["Moneymaker", "The Krazy Coupon Lady", "Target Circle", "Ibotta", "Makeup"],
+    tags: ["Target", "CoverGirl", "SmartSource Insert"],
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
     popularityCount: 970,
     howToGetSteps: [
-      'In the Target Circle app, save the "$3.00/1 CoverGirl Eye Product" manufacturer coupon',
-      'In the Ibotta app, activate the "$1.50/1 CoverGirl Eye Product" cash back rebate',
-      "Buy 1 CoverGirl Eye Enhancers 4-Kit Eyeshadow at Target for $4.49 regular price",
-      "Scan your Target Circle barcode at the register. Pay $1.49 out of pocket",
-      "Scan your printed receipt in the Ibotta app to receive $1.50 cash back immediately",
-      "Final cost: Completely FREE plus a $0.01 Moneymaker!"
+      "Cut the $3.00/1 CoverGirl Eye Product coupon from the Dec 4 SmartSource newspaper insert",
+      "Buy 1 CoverGirl Perfect Blend Eyeliner Pencil at Target for $4.59",
+      "Hand the insert coupon to the cashier. Pay $1.59 out of pocket",
+      "Coupon expires Dec 17, 2026. No Target Circle digital and no eye-product Ibotta offer were confirmed for this deal"
     ],
     savingsRecipe: {
-      whatToBuy: "1 CoverGirl Eye Enhancers 4-Kit Eyeshadow Palette",
+      whatToBuy: "1 CoverGirl Perfect Blend Eyeliner Pencil",
       quantityRequired: 1,
-      regularUnitPrice: 4.49,
-      regularTotalPrice: 4.49,
-      saleUnitPrice: 4.49,
-      saleTotalPrice: 4.49,
+      regularUnitPrice: 4.59,
+      regularTotalPrice: 4.59,
+      saleUnitPrice: 4.59,
+      saleTotalPrice: 4.59,
       salePromotionType: "STANDARD",
       coupons: [
         {
-          title: "$3.00/1 CoverGirl Eye Product Target Circle Manufacturer Coupon",
+          title: "$3.00/1 CoverGirl Eye Product SmartSource Insert Coupon",
           type: "MANUFACTURER",
           discountAmount: 3,
-          clipRequired: true,
-          source: "Target Circle App Clip"
+          clipRequired: false,
+          source: "SmartSource 12/4 newspaper insert (exp Dec 17, 2026)"
         }
       ],
       totalCouponsDiscount: 3,
-      outOfPocketToday: 1.49,
+      outOfPocketToday: 1.59,
       rewardsEarned: [],
       totalRewardsEarned: 0,
-      cashbackRebates: [
-        {
-          provider: "Ibotta",
-          amount: 1.5,
-          type: "REBATE",
-          submissionRequirement: "Scan receipt into Ibotta within 7 days",
-          verificationStatus: "CONFIRMED"
-        }
-      ],
-      totalCashbackRebates: 1.5,
-      effectiveNetCost: -0.01,
-      effectiveNetPerUnit: -0.01,
-      isMoneyMaker: true,
-      moneyMakerAmount: 0.01,
+      cashbackRebates: [],
+      totalCashbackRebates: 0,
+      effectiveNetCost: 1.59,
+      effectiveNetPerUnit: 1.59,
+      isMoneyMaker: false,
+      moneyMakerAmount: 0,
       stepByStepInstructions: [
-        { stepNumber: 1, instruction: "Clip the $3.00 Target Circle coupon and activate $1.50 Ibotta offer" },
-        { stepNumber: 2, instruction: "Buy 1 CoverGirl 4-Kit palette for $4.49" },
-        { stepNumber: 3, instruction: "Pay $1.49 at checkout, then claim $1.50 from Ibotta = FREE + $0.01 Moneymaker" }
+        { stepNumber: 1, instruction: "Cut the $3/1 CoverGirl Eye Product coupon from the Dec 4 SmartSource insert" },
+        { stepNumber: 2, instruction: "Buy 1 CoverGirl Perfect Blend Eyeliner Pencil for $4.59" },
+        { stepNumber: 3, instruction: "Pay $1.59 at checkout with the insert coupon" }
       ]
     },
     verification: {
@@ -5019,20 +4882,21 @@ var krazyCouponLadyDeals = [
       lastChecked: (/* @__PURE__ */ new Date()).toISOString(),
       lastSuccessful: (/* @__PURE__ */ new Date()).toISOString(),
       method: "official_api_feed",
-      source: "The Krazy Coupon Lady / Target Circle & Ibotta Stack",
-      confidenceScore: 99,
+      source: "Free Stuff Finder Target deals \u2014 verified Dec 3, 2026",
+      confidenceScore: 95,
       userConfirmations: 165,
       userFailureReports: 0
     },
     expiration: {
-      label: "Verified active this week",
+      expirationDate: "2026-12-17T23:59:59Z",
+      label: "Ends Dec 17, 2026",
       isExpiringSoon: false,
       isExpired: false,
       expirationSource: "retailer_terms",
-      expirationConfidence: 98
+      expirationConfidence: 95
     }
   },
-  // 5. Amazon Koupons.ai Double Stack: 50% Promo Code + 20% Clip Coupon
+  // 4. Amazon Koupons.ai Double Stack: 50% Promo Code + 20% Clip Coupon
   {
     id: "koupons-amazon-sonic-toothbrush",
     title: "High-Speed Sonic Electric Toothbrush with 8 Brush Heads (Amazon)",
@@ -5134,17 +4998,17 @@ var krazyCouponLadyDeals = [
       expirationConfidence: 92
     }
   },
-  // 6. Dollar General Saturday $5 off $25 Scenario
+  // 5. Dollar General $5 off $25 Digital Coupon — Saturday Dec 5, 2026 only (verified Dec 3, 2026)
   {
     id: "kcl-dg-saturday-5off25-scenario",
-    title: "Dollar General Saturday $5 off $25 Scenario: Gain, Febreze, Scott",
-    description: "Iconic Krazy Coupon Lady Saturday scenario: Stack Dollar General $5 off $25 store coupon with Gain $2.00, Febreze BOGO $3.30, and Scott $1.00 digital coupons. $25.50 worth of essentials for only $14.20!",
+    title: "Dollar General $5 Off $25 Digital Coupon \u2014 Saturday Dec 5 Only",
+    description: "Dollar General digital coupon: $5 off a $25+ purchase (pre-tax), valid Saturday, Dec 5, 2026 only. A $10 off $40 digital is also live the same day. Clip in the DG app and enter your phone number at the pin pad. No bundle math is attached \u2014 build your own $25+ basket.",
     storeId: "store-dollargeneral",
     storeName: "Dollar General",
     storeLogo: "https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80",
     storeDomain: "dollargeneral.com",
     dealType: "coupon_stack",
-    discountDisplay: "44% OFF ($14.20 Out of Pocket)",
+    discountDisplay: "$5 OFF $25 (Saturday Dec 5 only)",
     category: "Household & Cleaning",
     subcategory: "Weekly Stacks",
     targetUrl: "https://www.dollargeneral.com",
@@ -5155,35 +5019,34 @@ var krazyCouponLadyDeals = [
     country: "US",
     currency: "USD",
     freeClassification: "NOT_FREE",
-    originalPrice: 25.5,
-    currentPrice: 25.5,
-    outOfPocketPrice: 14.2,
-    estimatedFinalPrice: 14.2,
-    estimatedSavingsDollar: 11.3,
-    estimatedSavingsPercent: 44.3,
+    originalPrice: 25,
+    currentPrice: 25,
+    outOfPocketPrice: 20,
+    estimatedFinalPrice: 20,
+    estimatedSavingsDollar: 5,
+    estimatedSavingsPercent: 20,
     isMoneyMaker: false,
-    dealScore: 95,
-    dealScoreLabel: "Outstanding Deal",
+    dealScore: 90,
+    dealScoreLabel: "Great Deal",
     dataConfidence: 98,
-    productName: "Gain Flings + Febreze Air Effects + Scott Paper Towels 6pk + Mr. Clean",
+    productName: "$5 off $25 Dollar General Digital Coupon (Saturday Dec 5, 2026)",
     productImage: "https://images.unsplash.com/photo-1583947215259-38e31be8751f?auto=format&fit=crop&w=500&q=80",
-    tags: ["The Krazy Coupon Lady", "Dollar General", "$5 off $25 Scenario", "Household Stacking"],
+    tags: ["Dollar General", "$5 off $25", "Saturday Only"],
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
     popularityCount: 1640,
     howToGetSteps: [
-      'In the Dollar General App, clip the "$5 off $25 Saturday Only" digital store coupon',
-      "Clip the manufacturer coupons: $2.00 Gain, $3.30/2 Febreze BOGO, and $1.00 Scott Paper Towels",
-      "Head to DG on Saturday and grab: 1 Gain Flings ($7.50), 2 Febreze Air ($6.50), 1 Scott Towels 6pk ($6.00), 1 Mr. Clean ($5.50). Total = $25.50",
+      'In the Dollar General app, clip the "$5 off $25 Saturday Only" digital store coupon (a $10 off $40 digital is also live Dec 5)',
+      "Shop at Dollar General on Saturday, Dec 5, 2026 and build a basket of at least $25.00 before tax",
       "Type your phone number into the pin pad at the register BEFORE the cashier finishes scanning",
-      "Watch all $11.30 in coupons deduct automatically. Pay only $14.20 for everything!"
+      "The $5.00 coupon deducts automatically. Pay $20.00 for a $25.00 basket"
     ],
     savingsRecipe: {
-      whatToBuy: "1 Gain Flings + 2 Febreze Air + 1 Scott Paper Towels 6-Roll + 1 Mr. Clean Clean Freak",
-      quantityRequired: 5,
-      regularUnitPrice: 5.1,
-      regularTotalPrice: 25.5,
-      saleUnitPrice: 5.1,
-      saleTotalPrice: 25.5,
+      whatToBuy: "Any $25+ (pre-tax) basket at Dollar General on Saturday, Dec 5, 2026",
+      quantityRequired: 1,
+      regularUnitPrice: 25,
+      regularTotalPrice: 25,
+      saleUnitPrice: 25,
+      saleTotalPrice: 25,
       salePromotionType: "SPEND_GET",
       coupons: [
         {
@@ -5191,43 +5054,23 @@ var krazyCouponLadyDeals = [
           type: "STORE_COUPON",
           discountAmount: 5,
           clipRequired: true,
-          source: "DG App Digital Coupons"
-        },
-        {
-          title: "$2.00/1 Gain Liquid Detergent or Flings Digital Coupon",
-          type: "MANUFACTURER",
-          discountAmount: 2,
-          clipRequired: true,
-          source: "DG App Manufacturer Coupon"
-        },
-        {
-          title: "$3.30/2 Febreze Air Effects BOGO Digital Coupon",
-          type: "MANUFACTURER",
-          discountAmount: 3.3,
-          clipRequired: true,
-          source: "DG App Manufacturer Coupon"
-        },
-        {
-          title: "$1.00/1 Scott Paper Towels Digital Coupon",
-          type: "MANUFACTURER",
-          discountAmount: 1,
-          clipRequired: true,
-          source: "DG App Manufacturer Coupon"
+          source: "DG App Digital Coupons \u2014 Sat Dec 5, 2026 only"
         }
       ],
-      totalCouponsDiscount: 11.3,
-      outOfPocketToday: 14.2,
+      totalCouponsDiscount: 5,
+      outOfPocketToday: 20,
       rewardsEarned: [],
       totalRewardsEarned: 0,
       cashbackRebates: [],
       totalCashbackRebates: 0,
-      effectiveNetCost: 14.2,
-      effectiveNetPerUnit: 2.84,
+      effectiveNetCost: 20,
+      effectiveNetPerUnit: 20,
       isMoneyMaker: false,
+      moneyMakerAmount: 0,
       stepByStepInstructions: [
-        { stepNumber: 1, instruction: "Clip the $5/$25 coupon and all 3 manufacturer coupons in DG app" },
-        { stepNumber: 2, instruction: "Shop on Saturday and hit at least $25.00 subtotal" },
-        { stepNumber: 3, instruction: "Enter phone number at pin pad: pay $14.20 out of pocket (save $11.30)" }
+        { stepNumber: 1, instruction: "Clip the $5/$25 coupon in the DG app" },
+        { stepNumber: 2, instruction: "Shop on Saturday, Dec 5 and hit at least a $25.00 pre-tax subtotal" },
+        { stepNumber: 3, instruction: "Enter phone number at pin pad: pay $20.00 for a $25.00 basket (save $5.00)" }
       ]
     },
     verification: {
@@ -5235,30 +5078,31 @@ var krazyCouponLadyDeals = [
       lastChecked: (/* @__PURE__ */ new Date()).toISOString(),
       lastSuccessful: (/* @__PURE__ */ new Date()).toISOString(),
       method: "community_consensus",
-      source: "The Krazy Coupon Lady Saturday DG Matchup Guide",
+      source: "Living Rich With Coupons, Dec 2, 2026 \u2014 $5/$25 or $10/$40 DG Digital, 12/05 ONLY",
       confidenceScore: 98,
       userConfirmations: 284,
       userFailureReports: 2
     },
     expiration: {
-      label: "Saturday Only (Valid all day Saturday)",
+      expirationDate: "2026-12-05T23:59:59Z",
+      label: "Saturday Dec 5, 2026 only",
       isExpiringSoon: true,
       isExpired: false,
       expirationSource: "retailer_terms",
       expirationConfidence: 99
     }
   },
-  // 7. Target Baby / Diapers Stack: Huggies Super Packs
+  // 6. Target: Spend $100 on Huggies, Get $20 Gift Card — verified Dec 3, 2026
   {
-    id: "kcl-target-huggies-diapers-stack",
-    title: "Huggies Little Snugglers Diapers Super Pack (Buy 2 at Target)",
-    description: "Buy 2 Super Packs at $28.49 each ($56.98 total). Earn a $15.00 Target Gift Card, clip $3.00 Target Circle manufacturer coupon, and submit $3.00 to Ibotta = $17.99 each (37% savings)!",
+    id: "ss-target-huggies-giftcard-2026-12",
+    title: "Spend $100 on Huggies Diapers & Wipes, Get $20 Target Gift Card",
+    description: "Target Circle offer Nov 30\u2013Dec 5, 2026: spend $100 on select diapers, training pants and wipes, get a $20 Target Gift Card (limit 1 per Circle account; offer expires Dec 5 at 11:59 p.m. PT). Example: Huggies Little Movers 120-ct $44.99. Also clip the $2/1 Huggies Little Snugglers Circle coupon (exp Dec 5) for extra savings on one pack \u2014 not included in the $80 net below.",
     storeId: "store-target",
     storeName: "Target",
     storeLogo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80",
     storeDomain: "target.com",
     dealType: "coupon_stack",
-    discountDisplay: "$17.99 / Box (Save $21.00)",
+    discountDisplay: "$20 Gift Card with $100 purchase",
     category: "Baby & Diapers",
     subcategory: "Diapers & Wipes",
     targetUrl: "https://www.target.com",
@@ -5269,75 +5113,60 @@ var krazyCouponLadyDeals = [
     country: "US",
     currency: "USD",
     freeClassification: "NOT_FREE",
-    originalPrice: 56.98,
-    currentPrice: 56.98,
-    outOfPocketPrice: 53.98,
-    estimatedFinalPrice: 35.98,
-    estimatedSavingsDollar: 21,
-    estimatedSavingsPercent: 36.9,
+    originalPrice: 100,
+    currentPrice: 100,
+    outOfPocketPrice: 100,
+    estimatedFinalPrice: 80,
+    estimatedSavingsDollar: 20,
+    estimatedSavingsPercent: 20,
     isMoneyMaker: false,
-    dealScore: 94,
-    dealScoreLabel: "Outstanding Deal",
+    dealScore: 92,
+    dealScoreLabel: "Excellent Deal",
     dataConfidence: 98,
-    productName: "Huggies Little Snugglers Baby Diapers Super Pack (Size 1-6)",
+    productName: "Huggies Diapers, Training Pants & Wipes ($100 qualifying purchase)",
     productImage: "https://images.unsplash.com/photo-1515488042361-ee00e0ddd4e4?auto=format&fit=crop&w=500&q=80",
-    tags: ["The Krazy Coupon Lady", "Target Circle", "Diapers", "Baby Deals", "Gift Card Stack"],
+    tags: ["Target Circle", "Diapers", "Baby Deals", "Gift Card Deal"],
     createdAt: (/* @__PURE__ */ new Date()).toISOString(),
     popularityCount: 1512,
     howToGetSteps: [
-      'Save the "Buy 2 select Enormous/Super Pack Diapers, Get $15 Target Gift Card" offer in Target Circle',
-      "Clip the $3.00/1 Huggies Diapers digital manufacturer coupon in Target Circle",
-      "Buy 2 Super Packs of Huggies Little Snugglers priced at $28.49 each ($56.98 total)",
-      "Scan Target Circle at register: coupon deducts $3.00, pay $53.98 out of pocket and get $15 Gift Card",
-      "Submit receipt to Ibotta for $3.00 cash back ($1.50 per box)",
-      "Net price: $35.98 for both boxes ($17.99 each instead of $28.49)!"
+      'Save the "Spend $100 on Diapers, Training Pants & Wipes, Get $20 Target Gift Card" offer in Target Circle (limit 1 per account)',
+      "Clip the $2/1 Huggies Little Snugglers Circle coupon (expires Dec 5) for extra savings on one pack",
+      "Buy $100 of qualifying Huggies diapers, training pants and wipes \u2014 e.g. 2x Little Movers 120-ct at $44.99 plus wipes to reach $100",
+      "Scan Target Circle at register: pay $100.00 out of pocket and get a $20.00 Target Gift Card",
+      "Net cost: $80.00 after the $20 gift card"
     ],
     savingsRecipe: {
-      whatToBuy: "2 Huggies Little Snugglers Super Pack Diaper Boxes",
-      quantityRequired: 2,
-      regularUnitPrice: 28.49,
-      regularTotalPrice: 56.98,
-      saleUnitPrice: 28.49,
-      saleTotalPrice: 56.98,
-      salePromotionType: "BUY_GET",
-      coupons: [
-        {
-          title: "$3.00/1 Huggies Diapers Target Circle Manufacturer Coupon",
-          type: "MANUFACTURER",
-          discountAmount: 3,
-          clipRequired: true,
-          source: "Target Circle App"
-        }
-      ],
-      totalCouponsDiscount: 3,
-      outOfPocketToday: 53.98,
+      whatToBuy: "$100 of select Huggies diapers, training pants and wipes (e.g. 2x Little Movers 120-ct at $44.99 + wipes)",
+      quantityRequired: 1,
+      regularUnitPrice: 100,
+      regularTotalPrice: 100,
+      saleUnitPrice: 100,
+      saleTotalPrice: 100,
+      salePromotionType: "SPEND_GET",
+      coupons: [],
+      totalCouponsDiscount: 0,
+      outOfPocketToday: 100,
       rewardsEarned: [
         {
-          name: "$15.00 Target Gift Card",
+          name: "$20.00 Target Gift Card",
           type: "TARGET_GIFT_CARD",
-          amount: 15,
+          amount: 20,
           timing: "IMMEDIATE_AT_CHECKOUT",
-          rollingAllowed: true
+          rollingAllowed: true,
+          description: "Spend $100 on qualifying diapers/wipes, get a $20 Target Gift Card. Limit 1 per Circle account."
         }
       ],
-      totalRewardsEarned: 15,
-      cashbackRebates: [
-        {
-          provider: "Ibotta",
-          amount: 3,
-          type: "REBATE",
-          submissionRequirement: "Submit paper receipt or linked Target account to Ibotta",
-          verificationStatus: "CONFIRMED"
-        }
-      ],
-      totalCashbackRebates: 3,
-      effectiveNetCost: 35.98,
-      effectiveNetPerUnit: 17.99,
+      totalRewardsEarned: 20,
+      cashbackRebates: [],
+      totalCashbackRebates: 0,
+      effectiveNetCost: 80,
+      effectiveNetPerUnit: 80,
       isMoneyMaker: false,
+      moneyMakerAmount: 0,
       stepByStepInstructions: [
-        { stepNumber: 1, instruction: "Save $15 Gift Card offer + $3 coupon in Target Circle app" },
-        { stepNumber: 2, instruction: "Buy 2 Super Packs ($56.98 total)" },
-        { stepNumber: 3, instruction: "Pay $53.98, receive $15 Target Gift Card + $3.00 Ibotta rebate = $17.99 each" }
+        { stepNumber: 1, instruction: "Save the $20 Gift Card offer in Target Circle" },
+        { stepNumber: 2, instruction: "Buy $100 of qualifying Huggies diapers/wipes" },
+        { stepNumber: 3, instruction: "Pay $100.00, receive a $20.00 Target Gift Card = $80.00 net" }
       ]
     },
     verification: {
@@ -5345,24 +5174,25 @@ var krazyCouponLadyDeals = [
       lastChecked: (/* @__PURE__ */ new Date()).toISOString(),
       lastSuccessful: (/* @__PURE__ */ new Date()).toISOString(),
       method: "official_api_feed",
-      source: "The Krazy Coupon Lady / Target Weekly Circular",
+      source: "Southern Savers Target Weekly Ad 11/30\u201312/5 / Target.com offer terms \u2014 verified Dec 3, 2026",
       confidenceScore: 98,
       userConfirmations: 204,
       userFailureReports: 0
     },
     expiration: {
-      label: "Active through Saturday",
-      isExpiringSoon: false,
+      expirationDate: "2026-12-05T23:59:59Z",
+      label: "Ends Dec 5, 2026 (11:59 p.m. PT)",
+      isExpiringSoon: true,
       isExpired: false,
       expirationSource: "retailer_terms",
-      expirationConfidence: 96
+      expirationConfidence: 98
     }
   },
-  // 8. Walmart Rollback: Air Wick Scented Oil Warmer — price checked Nov 29, 2026; no verified coupon/Ibotta stack
+  // 7. Walmart Rollback: Air Wick Scented Oil Warmer — price checked Dec 3, 2026; no verified coupon/Ibotta stack
   {
     id: "kcl-walmart-airwick-moneymaker",
     title: "Air Wick Advanced Scented Oil Warmer Unit at Walmart",
-    description: "Walmart rollback price $7.48 for the 2-count Advanced warmer (checked Nov 29, 2026). The $2.00 coupon and $2.50 Ibotta rebate previously listed here are NOT verified current, so no moneymaker is claimed. Out of pocket: $7.48.",
+    description: "Walmart rollback price $7.48 for the 2-count Advanced warmer (checked Dec 3, 2026). The $2.00 coupon and $2.50 Ibotta rebate previously listed here are NOT verified current, so no moneymaker is claimed. Out of pocket: $7.48.",
     storeId: "store-walmart",
     storeName: "Walmart",
     storeLogo: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80",
@@ -5388,15 +5218,15 @@ var krazyCouponLadyDeals = [
     isMoneyMaker: false,
     moneyMakerAmount: 0,
     dealScore: 70,
-    dealScoreLabel: "Price Checked",
+    dealScoreLabel: "Good Value",
     dataConfidence: 99,
     productName: "Air Wick Advanced Scented Oil Plug In Warmer (2-Count)",
     productImage: "https://images.unsplash.com/photo-1607082348824-0a96f2a4b9da?auto=format&fit=crop&w=500&q=80",
-    tags: ["Walmart Rollback", "Air Care"],
+    tags: ["Walmart Rollback", "Air Care", "RollbackNoExpiry"],
     createdAt: "2026-11-29T00:00:00Z",
     popularityCount: 1330,
     howToGetSteps: [
-      "Check the shelf price at Walmart \u2014 the 2-count Advanced warmer is listed at $7.48 as of Nov 29, 2026",
+      "Check the shelf price at Walmart \u2014 the 2-count Advanced warmer is listed at $7.48 as of Dec 3, 2026",
       "No verified coupon or Ibotta offer is attached to this listing. Do not assume the old $2.00 coupon or $2.50 Ibotta rebate is still live",
       "Pay $7.48 out of pocket"
     ],
@@ -5420,16 +5250,16 @@ var krazyCouponLadyDeals = [
       isMoneyMaker: false,
       moneyMakerAmount: 0,
       stepByStepInstructions: [
-        { stepNumber: 1, instruction: "Check the shelf price ($7.48 for the 2-count as of Nov 29, 2026)" },
+        { stepNumber: 1, instruction: "Check the shelf price ($7.48 for the 2-count as of Dec 3, 2026)" },
         { stepNumber: 2, instruction: "Pay $7.48 at the register \u2014 no verified stack attached" }
       ]
     },
     verification: {
       status: "VERIFIED_ACTIVE",
-      lastChecked: "2026-11-29T00:00:00Z",
-      lastSuccessful: "2026-11-29T00:00:00Z",
+      lastChecked: "2026-12-03T00:00:00Z",
+      lastSuccessful: "2026-12-03T00:00:00Z",
       method: "official_api_feed",
-      source: "Walmart product listing, checked 2026-11-29",
+      source: "Walmart product listing, checked 2026-12-03",
       confidenceScore: 99,
       userConfirmations: 265,
       userFailureReports: 0
@@ -5442,7 +5272,7 @@ var krazyCouponLadyDeals = [
       expirationConfidence: 50
     }
   },
-  // 9. Amazon Koupons.ai 60% Off Promo Code
+  // 8. Amazon Koupons.ai 60% Off Promo Code
   {
     id: "koupons-amazon-cervical-pillow",
     title: "Ergonomic Cervical Contour Memory Foam Neck Pillow (Amazon)",
@@ -5535,117 +5365,6 @@ var krazyCouponLadyDeals = [
       isExpired: false,
       expirationSource: "retailer_terms",
       expirationConfidence: 94
-    }
-  },
-  // 10. CVS BOGO 50% + Manufacturer Coupon + Ibotta: Dove Body Wash
-  {
-    id: "kcl-cvs-dove-bodywash-stack",
-    title: "Dove Deep Moisture Body Wash (Buy 2 at CVS)",
-    description: "CVS weekly promotion: Buy 1 Get 1 50% off ($9.49 reg price). Clip $4.00/2 Dove digital coupon in CVS app, get $2.00 ExtraBucks, submit $2.00 to Ibotta = $3.11 each (67% off)!",
-    storeId: "store-cvs",
-    storeName: "CVS Pharmacy",
-    storeLogo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80",
-    storeDomain: "cvs.com",
-    dealType: "coupon_stack",
-    discountDisplay: "67% OFF ($3.11 each)",
-    category: "Personal Care & Beauty",
-    subcategory: "Body Wash",
-    targetUrl: "https://www.cvs.com",
-    directMerchantUrl: "https://www.cvs.com",
-    isAffiliateLink: false,
-    channel: "ONLINE_AND_IN_STORE",
-    geoAvailabilityText: "Nationwide at CVS Pharmacy stores and cvs.com with ExtraCare",
-    country: "US",
-    currency: "USD",
-    freeClassification: "NOT_FREE",
-    originalPrice: 18.98,
-    currentPrice: 14.23,
-    outOfPocketPrice: 10.23,
-    estimatedFinalPrice: 6.23,
-    estimatedSavingsDollar: 12.75,
-    estimatedSavingsPercent: 67.2,
-    isMoneyMaker: false,
-    dealScore: 94,
-    dealScoreLabel: "Outstanding Deal",
-    dataConfidence: 98,
-    productName: "Dove Deep Moisture Nourishing Body Wash 20 oz (2-Pack Stack)",
-    productImage: "https://images.unsplash.com/photo-1556228720-195a672e8a03?auto=format&fit=crop&w=500&q=80",
-    tags: ["The Krazy Coupon Lady", "CVS ExtraCare", "Dove", "Ibotta", "BOGO Stack"],
-    createdAt: (/* @__PURE__ */ new Date()).toISOString(),
-    popularityCount: 980,
-    howToGetSteps: [
-      'In the CVS ExtraCare app, clip the "$4.00/2 Dove Body Wash" manufacturer digital coupon',
-      'In Ibotta, activate the "$1.00/1 Dove Body Wash" cash back offer',
-      "Buy 2 bottles of Dove Body Wash at CVS. With BOGO 50% off sale, subtotal is $14.23",
-      "Scan ExtraCare card at register. $4.00 coupon deducts immediately, pay $10.23 out of pocket",
-      "Receipt prints $2.00 ExtraBucks Rewards",
-      "Submit receipt to Ibotta for $2.00 cash back ($1.00 per bottle)",
-      "Net final cost: $6.23 for both ($3.11 each instead of $9.49)!"
-    ],
-    savingsRecipe: {
-      whatToBuy: "2 Dove Deep Moisture Body Washes (20 oz each)",
-      quantityRequired: 2,
-      regularUnitPrice: 9.49,
-      regularTotalPrice: 18.98,
-      saleUnitPrice: 7.12,
-      saleTotalPrice: 14.23,
-      salePromotionType: "BOGO_50",
-      coupons: [
-        {
-          title: "$4.00/2 Dove Body Wash Digital Manufacturer Coupon",
-          type: "MANUFACTURER",
-          discountAmount: 4,
-          clipRequired: true,
-          source: "CVS ExtraCare App"
-        }
-      ],
-      totalCouponsDiscount: 4,
-      outOfPocketToday: 10.23,
-      rewardsEarned: [
-        {
-          name: "$2.00 ExtraBucks Rewards",
-          type: "EXTRABUCKS",
-          amount: 2,
-          timing: "IMMEDIATE_AT_CHECKOUT",
-          rollingAllowed: true
-        }
-      ],
-      totalRewardsEarned: 2,
-      cashbackRebates: [
-        {
-          provider: "Ibotta",
-          amount: 2,
-          type: "REBATE",
-          submissionRequirement: "Scan CVS receipt in Ibotta app",
-          verificationStatus: "CONFIRMED"
-        }
-      ],
-      totalCashbackRebates: 2,
-      effectiveNetCost: 6.23,
-      effectiveNetPerUnit: 3.11,
-      isMoneyMaker: false,
-      stepByStepInstructions: [
-        { stepNumber: 1, instruction: "Clip $4/2 coupon in CVS app + save Ibotta offer" },
-        { stepNumber: 2, instruction: "Pick up 2 Dove Body Washes with BOGO 50% ($14.23 total)" },
-        { stepNumber: 3, instruction: "Pay $10.23 at checkout, receive $2 ECB + $2 Ibotta = $3.11 each" }
-      ]
-    },
-    verification: {
-      status: "VERIFIED_ACTIVE",
-      lastChecked: (/* @__PURE__ */ new Date()).toISOString(),
-      lastSuccessful: (/* @__PURE__ */ new Date()).toISOString(),
-      method: "official_api_feed",
-      source: "The Krazy Coupon Lady / CVS ExtraCare Stack",
-      confidenceScore: 98,
-      userConfirmations: 175,
-      userFailureReports: 0
-    },
-    expiration: {
-      label: "Active through Saturday",
-      isExpiringSoon: false,
-      isExpired: false,
-      expirationSource: "retailer_terms",
-      expirationConfidence: 95
     }
   }
 ];
@@ -7241,6 +6960,13 @@ function isEligible(d, now = Date.now()) {
   if (d.verification?.status === "EXPIRED") return false;
   return true;
 }
+function isExpiredDeal(d, now = Date.now()) {
+  if (!d || !d.id) return false;
+  if (d.expiration?.isExpired) return true;
+  if (d.verification?.status === "EXPIRED") return true;
+  const exp = expiryDate(d);
+  return !!exp && exp.getTime() <= now;
+}
 function daysLeft(d, now = Date.now()) {
   const exp = expiryDate(d);
   if (!exp) return null;
@@ -7636,7 +7362,7 @@ function renderDealsHub(f) {
   const eligible = getEligibleDeals();
   const deals = applyFilters(eligible, f);
   const freeCount = eligible.filter((d) => (netCost(d) ?? Infinity) <= 0).length;
-  const rawTotal = getAllDeals().length;
+  const rawTotal = getAllDeals().filter((d) => !isExpiredDeal(d)).length;
   const hubCards = STORES.map(
     (s) => `<a href="/deals/${s.slug}">${s.logo ? `<img class="hub-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" />` : ""}<strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
   ).join("");
@@ -7689,7 +7415,7 @@ function renderStorePage(slug, f) {
   if (!store) return { status: 404, html: notFoundHtml(`/deals/${slug}`) };
   const all = getEligibleDeals().filter((d) => storeSlugOf(d) === slug);
   const deals = applyFilters(all, f);
-  const rawTotal = getAllDeals().filter((d) => storeSlugOf(d) === slug).length;
+  const rawTotal = getAllDeals().filter((d) => storeSlugOf(d) === slug && !isExpiredDeal(d)).length;
   const countNotes = [
     deals.length !== all.length ? `<p class="meta">Showing ${deals.length} of ${all.length} dated ${esc(store.name)} deals \u2014 your filters narrowed the list.</p>` : "",
     rawTotal > all.length ? `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date. ${rawTotal - all.length} more ${esc(store.name)} deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : ""
@@ -8436,8 +8162,7 @@ async function fetchSlickdealsRss() {
         } else if (isFree) {
           discountDisplay = "100% $0 FREE";
         }
-        const pubDateObj = item.pubDate ? new Date(item.pubDate) : /* @__PURE__ */ new Date();
-        const expirationDate = new Date(pubDateObj.getTime() + 7 * 24 * 60 * 60 * 1e3).toISOString();
+        const expirationDate = null;
         result.deals.push({
           title,
           description: desc.replace(/<[^>]+>/g, "").trim().substring(0, 300),
@@ -8446,7 +8171,9 @@ async function fetchSlickdealsRss() {
           storeDomain: storeInfo.domain,
           storeLogo: storeInfo.logo,
           currentPrice: currentPrice || 0.01,
-          originalPrice: originalPrice || (currentPrice ? Number((currentPrice * 1.3).toFixed(2)) : void 0),
+          // Never invent a list price: only the source's own regular/MSRP
+          // price (when the feed shows two prices) may be used.
+          originalPrice: originalPrice || void 0,
           discountDisplay,
           dealType: couponCode ? "coupon_code" : isFree ? "free_offer" : "sale",
           category: "Retail & Electronics",
@@ -8514,7 +8241,7 @@ async function fetchCheapsharkDeals() {
       const isFree = salePrice === 0;
       const discountDisplay = isFree ? "100% $0 FREE" : `${savingsPct}% OFF ($${salePrice.toFixed(2)})`;
       const directUrl = `https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(item.dealID)}`;
-      const expirationDate = new Date(Date.now() + 14 * 24 * 60 * 60 * 1e3).toISOString();
+      const expirationDate = null;
       result.deals.push({
         title: `${item.title} (${storeMeta.name})`,
         description: `Verified ${savingsPct}% digital discount on ${item.title}. Regular price $${normalPrice.toFixed(2)}, now $${salePrice.toFixed(2)} at ${storeMeta.name}.`,
@@ -8788,6 +8515,483 @@ async function fetchFlippWeeklyAds() {
   return result;
 }
 
+// server/collectors/matchupParser.ts
+var MONTHS = {
+  january: 0,
+  february: 1,
+  march: 2,
+  april: 3,
+  may: 4,
+  june: 5,
+  july: 6,
+  august: 7,
+  september: 8,
+  october: 9,
+  november: 10,
+  december: 11,
+  jan: 0,
+  feb: 1,
+  mar: 2,
+  apr: 3,
+  jun: 5,
+  jul: 6,
+  aug: 7,
+  sep: 8,
+  sept: 8,
+  oct: 9,
+  nov: 10,
+  dec: 11
+};
+function stripHtml(html) {
+  return (html || "").replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&#(\d+);/g, (_m, code) => {
+    const n = parseInt(code, 10);
+    return n > 31 && n < 1114111 ? String.fromCharCode(n) : " ";
+  }).replace(/&#x([0-9a-fA-F]+);/g, (_m, code) => {
+    const n = parseInt(code, 16);
+    return n > 31 && n < 1114111 ? String.fromCharCode(n) : " ";
+  }).replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+}
+function extractFirstPrice(text) {
+  const m = text.match(/\$(\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\d+(?:\.\d{2})?)/);
+  if (!m) return void 0;
+  const v = parseFloat(m[1].replace(/,/g, ""));
+  return Number.isFinite(v) ? v : void 0;
+}
+function extractRegPrice(text, salePrice) {
+  const reg = text.match(/(?:reg\.?|regular(?:ly)?|was|orig(?:inal)?(?:ly)?|list)\s*\$(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)/i);
+  if (reg) {
+    const v = parseFloat(reg[1].replace(/,/g, ""));
+    if (Number.isFinite(v) && (salePrice === void 0 || v > salePrice)) return v;
+  }
+  if (salePrice !== void 0) {
+    const off = text.match(/that'?s\s*\$(\d{1,3}(?:,\d{3})*(?:\.\d{2})?)\s*off/i);
+    if (off) {
+      const v = salePrice + parseFloat(off[1].replace(/,/g, ""));
+      if (Number.isFinite(v) && v > salePrice) return Math.round(v * 100) / 100;
+    }
+  }
+  return void 0;
+}
+function dateFromParts(month, day, now) {
+  if (month < 0 || month > 11 || day < 1 || day > 31) return null;
+  let year = now.getUTCFullYear();
+  let d = new Date(Date.UTC(year, month, day, 23, 59, 59));
+  if (d.getTime() < now.getTime() - 60 * 24 * 60 * 60 * 1e3) {
+    d = new Date(Date.UTC(year + 1, month, day, 23, 59, 59));
+  }
+  if (d.getTime() < now.getTime()) return null;
+  return d.toISOString();
+}
+function extractExpiryDate(text, now = /* @__PURE__ */ new Date()) {
+  const monthNames = Object.keys(MONTHS).join("|");
+  const patterns = [
+    // (ends 12/12) / ends 12/12/2026 / valid through 12/5
+    /(?:ends?|expires?|valid (?:through|thru|until)|through|thru|until)\s*\(?\s*(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/i,
+    // ends Dec 12 / Through December 6th / expires Dec 5, 2026
+    /(?:ends?|expires?|valid (?:through|thru|until)|through|thru|until)\s*\(?\s*([A-Za-z]+)\.?\s+(\d{1,2})(?:st|nd|rd|th)?(?:,?\s*(\d{4}))?/i
+  ];
+  for (const re of patterns) {
+    const m = text.match(re);
+    if (!m) continue;
+    if (/^\d+$/.test(m[1])) {
+      const month = parseInt(m[1], 10) - 1;
+      const day = parseInt(m[2], 10);
+      const explicitYear = m[3] ? parseInt(m[3].length === 2 ? `20${m[3]}` : m[3], 10) : void 0;
+      if (explicitYear) {
+        const d = new Date(Date.UTC(explicitYear, month, day, 23, 59, 59));
+        if (!Number.isNaN(d.getTime()) && d.getTime() > now.getTime()) return d.toISOString();
+        continue;
+      }
+      const out = dateFromParts(month, day, now);
+      if (out) return out;
+    } else {
+      const month = MONTHS[m[1].toLowerCase()];
+      if (month === void 0) continue;
+      const day = parseInt(m[2], 10);
+      const explicitYear = m[3] ? parseInt(m[3], 10) : void 0;
+      if (explicitYear) {
+        const d = new Date(Date.UTC(explicitYear, month, day, 23, 59, 59));
+        if (!Number.isNaN(d.getTime()) && d.getTime() > now.getTime()) return d.toISOString();
+        continue;
+      }
+      const out = dateFromParts(month, day, now);
+      if (out) return out;
+    }
+  }
+  const bare = text.match(/\(\s*ends?\s+(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s*\)/i);
+  if (bare) {
+    const out = dateFromParts(parseInt(bare[1], 10) - 1, parseInt(bare[2], 10), now);
+    if (out) return out;
+  }
+  return null;
+}
+var STORE_KEYWORDS = [
+  { pattern: /\bcvs\b/i, id: "store-cvs", name: "CVS Pharmacy", domain: "cvs.com", logo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80" },
+  { pattern: /\bwalgreens\b/i, id: "store-walgreens", name: "Walgreens", domain: "walgreens.com", logo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80" },
+  { pattern: /\btarget\b/i, id: "store-target", name: "Target", domain: "target.com", logo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80" },
+  { pattern: /\bdollar\s*general\b/i, id: "store-dollargeneral", name: "Dollar General", domain: "dollargeneral.com", logo: "https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80" },
+  { pattern: /\bwalmart\b/i, id: "store-walmart", name: "Walmart", domain: "walmart.com", logo: "https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80" },
+  { pattern: /\bamazon\b/i, id: "store-amazon", name: "Amazon", domain: "amazon.com", logo: "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=120&h=120&q=80" },
+  { pattern: /\bhome\s*depot\b/i, id: "store-homedepot", name: "The Home Depot", domain: "homedepot.com", logo: "https://images.unsplash.com/photo-1513467535987-fd81bc7d62f8?auto=format&fit=crop&w=120&h=120&q=80" },
+  { pattern: /\bkohl'?s\b/i, id: "store-kohls", name: "Kohl's", domain: "kohls.com", logo: "https://images.unsplash.com/photo-1441986300917-64674bd600d8?auto=format&fit=crop&w=120&h=120&q=80" },
+  { pattern: /\bsephora\b/i, id: "store-sephora", name: "Sephora", domain: "sephora.com", logo: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=120&h=120&q=80" },
+  { pattern: /\bulta\b/i, id: "store-ulta", name: "Ulta Beauty", domain: "ulta.com", logo: "https://images.unsplash.com/photo-1596462502278-27bfdc403348?auto=format&fit=crop&w=120&h=120&q=80" }
+];
+function guessStore(text) {
+  const hit = STORE_KEYWORDS.find((s) => s.pattern.test(text));
+  return hit ? { id: hit.id, name: hit.name, domain: hit.domain, logo: hit.logo } : void 0;
+}
+async function fetchWithTimeout2(url, ms, headers = {}) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { headers, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+var COLLECTOR_USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36";
+
+// server/collectors/southernSaversCollector.ts
+var STORE_FEEDS = [
+  { slug: "cvs", storeId: "store-cvs", storeName: "CVS Pharmacy", domain: "cvs.com", logo: "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80" },
+  { slug: "walgreens", storeId: "store-walgreens", storeName: "Walgreens", domain: "walgreens.com", logo: "https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80" },
+  { slug: "target", storeId: "store-target", storeName: "Target", domain: "target.com", logo: "https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80" },
+  { slug: "dollar-general", storeId: "store-dollargeneral", storeName: "Dollar General", domain: "dollargeneral.com", logo: "https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80" }
+];
+var MAX_ARTICLES_PER_FEED = 6;
+var FETCH_TIMEOUT_MS = 8e3;
+async function fetchArticleText(url) {
+  try {
+    const res = await fetchWithTimeout2(url, FETCH_TIMEOUT_MS, {
+      "User-Agent": COLLECTOR_USER_AGENT,
+      Accept: "text/html,application/xhtml+xml"
+    });
+    if (!res.ok) return null;
+    const html = await res.text();
+    const bodyMatch = html.match(/<article[\s\S]*?<\/article>/i) || html.match(/<main[\s\S]*?<\/main>/i);
+    const text = stripHtml(bodyMatch ? bodyMatch[0] : html);
+    return text.length > 80 ? text : null;
+  } catch {
+    return null;
+  }
+}
+async function fetchSouthernSaversDeals() {
+  const result = {
+    collectorName: "Southern Savers Per-Store RSS",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  for (const feed of STORE_FEEDS) {
+    try {
+      const res = await fetchWithTimeout2(
+        `https://www.southernsavers.com/${feed.slug}/feed/`,
+        FETCH_TIMEOUT_MS,
+        { "User-Agent": COLLECTOR_USER_AGENT, Accept: "application/rss+xml, application/xml, text/xml; q=0.9, */*; q=0.8" }
+      );
+      if (!res.ok) {
+        console.warn(`[SouthernSaversCollector] HTTP ${res.status} from ${feed.slug} feed`);
+        continue;
+      }
+      const items = parseRssFeed(await res.text());
+      const priced = items.filter((i) => extractFirstPrice(i.title) !== void 0).slice(0, MAX_ARTICLES_PER_FEED);
+      const articleTexts = await Promise.all(priced.map((i) => i.link ? fetchArticleText(i.link) : Promise.resolve(null)));
+      priced.forEach((item, idx) => {
+        const currentPrice = extractFirstPrice(item.title);
+        if (currentPrice === void 0) return;
+        const excerpt = stripHtml(item.description || "");
+        const articleText = articleTexts[idx];
+        const fullText = articleText || excerpt;
+        const expirationDate = extractExpiryDate(fullText) || extractExpiryDate(excerpt);
+        const description = (articleText || excerpt).substring(0, 600);
+        const deal = {
+          title: item.title,
+          description: description || item.title,
+          storeName: feed.storeName,
+          storeId: feed.storeId,
+          storeDomain: feed.domain,
+          storeLogo: feed.logo,
+          currentPrice,
+          discountDisplay: `$${currentPrice.toFixed(2)} at ${feed.storeName}`,
+          dealType: "sale",
+          category: "Weekly Ad Matchups",
+          targetUrl: item.link,
+          productImage: item.thumbnailUrl || feed.logo,
+          freeClassification: currentPrice === 0 ? "$0_FREE" : "NOT_FREE",
+          source: "Southern Savers Per-Store RSS",
+          sourceUrl: item.link,
+          dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+          expirationDate,
+          isExpired: false,
+          verificationStatus: "SOURCE_VERIFIED",
+          tags: [feed.storeName, "Southern Savers", "Weekly Ad Matchup"]
+        };
+        result.deals.push(deal);
+      });
+    } catch (err) {
+      console.warn(`[SouthernSaversCollector] Error fetching ${feed.slug} feed:`, err.message);
+      result.error = err.message;
+    }
+  }
+  return result;
+}
+
+// server/collectors/hip2SaveCollector.ts
+var FEED_URL = "https://hip2save.com/feed/";
+var MAX_ITEMS_SCANNED = 40;
+var MAX_DEALS = 20;
+var FETCH_TIMEOUT_MS2 = 8e3;
+async function fetchHip2SaveDeals() {
+  const result = {
+    collectorName: "Hip2Save RSS",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  try {
+    const res = await fetchWithTimeout2(FEED_URL, FETCH_TIMEOUT_MS2, {
+      "User-Agent": COLLECTOR_USER_AGENT,
+      Accept: "application/rss+xml, application/xml, text/xml; q=0.9, */*; q=0.8"
+    });
+    if (!res.ok) throw new Error(`Hip2Save RSS responded with HTTP ${res.status}`);
+    const items = parseRssFeed(await res.text());
+    for (const item of items.slice(0, MAX_ITEMS_SCANNED)) {
+      if (result.deals.length >= MAX_DEALS) break;
+      const text = `${item.title} ${stripHtml(item.description || "")}`;
+      const currentPrice = extractFirstPrice(stripHtml(item.description || "")) ?? extractFirstPrice(item.title);
+      if (currentPrice === void 0 || currentPrice <= 0) continue;
+      const store = guessStore(text);
+      const expirationDate = extractExpiryDate(text);
+      const originalPrice = extractRegPrice(text, currentPrice);
+      result.deals.push({
+        title: item.title,
+        description: stripHtml(item.description || "").substring(0, 300) || item.title,
+        storeName: store?.name || "Online Retailer",
+        storeId: store?.id || "store-general",
+        storeDomain: store?.domain || "hip2save.com",
+        storeLogo: store?.logo || "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=120&h=120&q=80",
+        currentPrice,
+        originalPrice,
+        discountDisplay: originalPrice && originalPrice > currentPrice ? `${Math.round((originalPrice - currentPrice) / originalPrice * 100)}% OFF ($${currentPrice.toFixed(2)})` : `$${currentPrice.toFixed(2)}`,
+        dealType: "sale",
+        category: "Weekly Ad Matchups",
+        targetUrl: item.link,
+        productImage: item.thumbnailUrl || store?.logo,
+        freeClassification: currentPrice === 0 ? "$0_FREE" : "NOT_FREE",
+        source: "Hip2Save RSS",
+        sourceUrl: item.link,
+        dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+        expirationDate,
+        isExpired: false,
+        verificationStatus: "SOURCE_VERIFIED",
+        tags: [store?.name || "Online Deal", "Hip2Save", "Weekly Ad Matchup"]
+      });
+    }
+  } catch (err) {
+    console.warn("[Hip2SaveCollector] Failed to fetch deals:", err.message);
+    result.error = err.message;
+  }
+  return result;
+}
+
+// server/collectors/moneySavingMomCollector.ts
+var FEED_URL2 = "https://moneysavingmom.com/feed/";
+var MAX_ITEMS_SCANNED2 = 40;
+var MAX_DEALS2 = 20;
+var FETCH_TIMEOUT_MS3 = 8e3;
+async function fetchMoneySavingMomDeals() {
+  const result = {
+    collectorName: "Money Saving Mom RSS",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  try {
+    const res = await fetchWithTimeout2(FEED_URL2, FETCH_TIMEOUT_MS3, {
+      "User-Agent": COLLECTOR_USER_AGENT,
+      Accept: "application/rss+xml, application/xml, text/xml; q=0.9, */*; q=0.8"
+    });
+    if (!res.ok) throw new Error(`Money Saving Mom RSS responded with HTTP ${res.status}`);
+    const items = parseRssFeed(await res.text());
+    for (const item of items.slice(0, MAX_ITEMS_SCANNED2)) {
+      if (result.deals.length >= MAX_DEALS2) break;
+      const fullText = stripHtml(item.contentEncoded || item.description || "");
+      const titleText = stripHtml(item.title);
+      const currentPrice = extractFirstPrice(titleText) ?? extractFirstPrice(fullText);
+      if (currentPrice === void 0 || currentPrice <= 0) continue;
+      const text = `${titleText} ${fullText}`;
+      const store = guessStore(text);
+      const expirationDate = extractExpiryDate(fullText) || extractExpiryDate(titleText);
+      const originalPrice = extractRegPrice(text, currentPrice);
+      result.deals.push({
+        title: titleText,
+        description: fullText.substring(0, 300) || titleText,
+        storeName: store?.name || "Online Retailer",
+        storeId: store?.id || "store-general",
+        storeDomain: store?.domain || "moneysavingmom.com",
+        storeLogo: store?.logo || "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=120&h=120&q=80",
+        currentPrice,
+        originalPrice,
+        discountDisplay: originalPrice && originalPrice > currentPrice ? `${Math.round((originalPrice - currentPrice) / originalPrice * 100)}% OFF ($${currentPrice.toFixed(2)})` : `$${currentPrice.toFixed(2)}`,
+        dealType: "sale",
+        category: "Weekly Ad Matchups",
+        targetUrl: item.link,
+        productImage: item.thumbnailUrl || store?.logo,
+        freeClassification: currentPrice === 0 ? "$0_FREE" : "NOT_FREE",
+        source: "Money Saving Mom RSS",
+        sourceUrl: item.link,
+        dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+        expirationDate,
+        isExpired: false,
+        verificationStatus: "SOURCE_VERIFIED",
+        tags: [store?.name || "Online Deal", "Money Saving Mom", "Weekly Ad Matchup"]
+      });
+    }
+  } catch (err) {
+    console.warn("[MoneySavingMomCollector] Failed to fetch deals:", err.message);
+    result.error = err.message;
+  }
+  return result;
+}
+
+// server/collectors/dealNewsCollector.ts
+var EDITORS_CHOICE_URL = "https://s1.dlnws.com/dealnews/rss/editors-choice.xml";
+var FALLBACK_URL = "https://www.dealnews.com/?rss=1";
+var MAX_DEALS3 = 25;
+var FETCH_TIMEOUT_MS4 = 8e3;
+async function fetchFeed(url) {
+  try {
+    const res = await fetchWithTimeout2(url, FETCH_TIMEOUT_MS4, {
+      "User-Agent": COLLECTOR_USER_AGENT,
+      Accept: "application/rss+xml, application/xml, text/xml; q=0.9, */*; q=0.8"
+    });
+    if (!res.ok) return null;
+    const text = await res.text();
+    return text.includes("<item") ? text : null;
+  } catch {
+    return null;
+  }
+}
+async function fetchDealNewsDeals() {
+  const result = {
+    collectorName: "DealNews Editors' Choice RSS",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  try {
+    const xml = await fetchFeed(EDITORS_CHOICE_URL) ?? await fetchFeed(FALLBACK_URL);
+    if (!xml) throw new Error("DealNews RSS unreachable on both hosts");
+    const items = parseRssFeed(xml);
+    for (const item of items.slice(0, MAX_DEALS3)) {
+      const title = stripHtml(item.title);
+      const descText = stripHtml(item.description || "");
+      const currentPrice = extractFirstPrice(title) ?? extractFirstPrice(descText);
+      if (currentPrice === void 0 || currentPrice <= 0) continue;
+      const originalPrice = extractRegPrice(descText, currentPrice);
+      const storeMatch = descText.match(/^At\s+([A-Z][A-Za-z0-9&'’.\- ]{1,40}?),/);
+      const storeName = storeMatch ? storeMatch[1].trim() : "Online Retailer";
+      const storeSlug = storeName.toLowerCase().replace(/[^a-z0-9]/g, "") || "general";
+      result.deals.push({
+        title,
+        // Attribution required by DealNews' RSS terms.
+        description: `via DealNews \u2014 ${descText.substring(0, 260)}` || title,
+        storeName,
+        storeId: `store-${storeSlug}`,
+        storeDomain: "dealnews.com",
+        storeLogo: "https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=120&h=120&q=80",
+        currentPrice,
+        originalPrice,
+        discountDisplay: originalPrice && originalPrice > currentPrice ? `${Math.round((originalPrice - currentPrice) / originalPrice * 100)}% OFF ($${currentPrice.toFixed(2)})` : `$${currentPrice.toFixed(2)}`,
+        dealType: "sale",
+        category: "Retail & Electronics",
+        targetUrl: item.link,
+        productImage: item.thumbnailUrl,
+        freeClassification: currentPrice === 0 ? "$0_FREE" : "NOT_FREE",
+        source: "DealNews Editors' Choice RSS",
+        sourceUrl: item.link,
+        dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+        expirationDate: null,
+        isExpired: false,
+        verificationStatus: "SOURCE_VERIFIED",
+        tags: [storeName, "DealNews", "Editors Choice"]
+      });
+    }
+  } catch (err) {
+    console.warn("[DealNewsCollector] Failed to fetch deals:", err.message);
+    result.error = err.message;
+  }
+  return result;
+}
+
+// server/collectors/epicGamesCollector.ts
+var API_URL = "https://store-site-backend-static-ipv4.ak.epicgames.com/freeGamesPromotions?locale=en-US&country=US&allowCountries=US";
+var FETCH_TIMEOUT_MS5 = 8e3;
+async function fetchEpicGamesFreebies() {
+  const result = {
+    collectorName: "Epic Games Free Games API",
+    deals: [],
+    coupons: [],
+    fetchedAt: (/* @__PURE__ */ new Date()).toISOString()
+  };
+  try {
+    const res = await fetchWithTimeout2(API_URL, FETCH_TIMEOUT_MS5, { Accept: "application/json" });
+    if (!res.ok) throw new Error(`Epic Games API responded with HTTP ${res.status}`);
+    const data = await res.json();
+    const elements = data?.data?.Catalog?.searchStore?.elements;
+    if (!Array.isArray(elements)) return result;
+    const now = Date.now();
+    for (const el of elements) {
+      const offers = el.promotions?.promotionalOffers?.[0]?.promotionalOffers || [];
+      const current = offers[0];
+      if (!current?.startDate || !current?.endDate) continue;
+      const startMs = new Date(current.startDate).getTime();
+      const endMs = new Date(current.endDate).getTime();
+      if (Number.isNaN(startMs) || Number.isNaN(endMs) || startMs > now || endMs <= now) continue;
+      const discountPrice = el.price?.totalPrice?.discountPrice;
+      const originalCents = el.price?.totalPrice?.originalPrice;
+      if (discountPrice !== 0) continue;
+      const title = (el.title || "").trim();
+      if (!title) continue;
+      const originalPrice = typeof originalCents === "number" && originalCents > 0 ? Math.round(originalCents) / 100 : void 0;
+      const pageSlug = el.catalogNs?.mappings?.[0]?.pageSlug || el.offerMappings?.[0]?.pageSlug;
+      const targetUrl = pageSlug ? `https://store.epicgames.com/en-US/p/${encodeURIComponent(pageSlug)}` : "https://store.epicgames.com/en-US/free-games";
+      const thumb = el.keyImages?.find((i) => i.type === "Thumbnail")?.url || el.keyImages?.find((i) => i.type === "OfferImageWide")?.url;
+      const endDate = new Date(current.endDate).toISOString();
+      result.deals.push({
+        // Same title format as the GamerPower collector, so the two
+        // sources dedup to one card (Epic supplies the exact end date).
+        title: `[100% $0 FREE] ${title}`,
+        description: `${title} is free on the Epic Games Store through ${new Date(endDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" })}.${originalPrice ? ` Regular price $${originalPrice.toFixed(2)}.` : ""} Claim it in the Epic Games Store app or on the web \u2014 it stays in your library forever.`,
+        storeName: "Epic Games Store",
+        storeId: "store-epicgames",
+        storeDomain: "epicgames.com",
+        storeLogo: "https://images.unsplash.com/photo-1511512578047-dfb367046420?w=120&h=120&q=80",
+        currentPrice: 0,
+        originalPrice,
+        discountDisplay: "100% $0 FREE",
+        dealType: "free_offer",
+        category: "Digital & Entertainment",
+        targetUrl,
+        productImage: thumb,
+        freeClassification: "$0_FREE",
+        source: "Epic Games Free Games API",
+        sourceUrl: targetUrl,
+        dateCollected: (/* @__PURE__ */ new Date()).toISOString(),
+        expirationDate: endDate,
+        isExpired: false,
+        verificationStatus: "SOURCE_VERIFIED",
+        tags: ["Epic Games Store", "Freebie", "100% Free", "$0 Deal", "Verified Giveaway"]
+      });
+    }
+  } catch (err) {
+    console.warn("[EpicGamesCollector] Failed to fetch free games:", err.message);
+    result.error = err.message;
+  }
+  return result;
+}
+
 // server/collectors/feedManager.ts
 var FeedManager = class {
   constructor() {
@@ -8876,7 +9080,12 @@ var FeedManager = class {
         fetchSlickdealsRss(),
         fetchCheapsharkDeals(),
         fetchGamerpowerGiveaways(),
-        fetchFlippWeeklyAds()
+        fetchFlippWeeklyAds(),
+        fetchSouthernSaversDeals(),
+        fetchHip2SaveDeals(),
+        fetchMoneySavingMomDeals(),
+        fetchDealNewsDeals(),
+        fetchEpicGamesFreebies()
       ]);
       for (const res of results) {
         sourceStats.push({
@@ -8958,11 +9167,16 @@ var FeedManager = class {
       return "skipped";
     }
     const normTitle = raw.title.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const isGiveaway = raw.dealType === "free_offer" && raw.freeClassification === "$0_FREE";
+    const giveawayCore = (t) => t.toLowerCase().replace(/^\[100%\s*\$0\s*free\]\s*/, "").replace(/\([^)]*\)/g, " ").replace(/\bgiveaway\b/g, " ").replace(/[^a-z0-9]/g, "");
+    const rawCore = isGiveaway ? giveawayCore(raw.title) : "";
     const existing = db.deals.find((d) => {
       if (raw.targetUrl && d.targetUrl && d.targetUrl === raw.targetUrl) return true;
       if (raw.couponCode && d.code && d.code.toUpperCase() === raw.couponCode.toUpperCase() && d.storeId === raw.storeId) return true;
       const dNorm = d.title.toLowerCase().replace(/[^a-z0-9]/g, "");
-      return dNorm === normTitle && d.storeId === raw.storeId;
+      if (dNorm === normTitle && d.storeId === raw.storeId) return true;
+      if (isGiveaway && rawCore && d.dealType === "free_offer" && d.freeClassification === "$0_FREE" && giveawayCore(d.title) === rawCore) return true;
+      return false;
     });
     if (existing) {
       let modified = false;
@@ -8978,6 +9192,15 @@ var FeedManager = class {
       if (raw.discountDisplay && existing.discountDisplay !== raw.discountDisplay) {
         existing.discountDisplay = raw.discountDisplay;
         modified = true;
+      }
+      if (raw.expirationDate && !existing.expiration.expirationDate) {
+        const expMs = new Date(raw.expirationDate).getTime();
+        if (Number.isFinite(expMs) && expMs > Date.now()) {
+          existing.expiration.expirationDate = raw.expirationDate;
+          existing.expiration.label = `Expires ${new Date(raw.expirationDate).toLocaleDateString()}`;
+          existing.expiration.isExpired = false;
+          modified = true;
+        }
       }
       existing.verification.lastChecked = (/* @__PURE__ */ new Date()).toISOString();
       return modified ? "updated" : "skipped";
@@ -15122,14 +15345,21 @@ ${live ?? "No verified Colgate deal is live right now."}`;
   if (/crest/.test(lower) && /(free|money ?maker)/.test(lower)) {
     const d = findZigDeal("deal-cvs-crest-3dwhite-3pack-nov29");
     const live = d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, "### Live Crest deal \u2014 CVS 3-pack") : "";
+    const wag = findZigDeal("kcl-walgreens-crest-moneymaker");
+    const wagLive = wag && wag.savingsRecipe && hasFutureExpiry(wag) ? renderRecipe(wag, "### Live Crest deal \u2014 Walgreens buy 3") : "";
     return `### \u274C No \u2014 there is NO verified Crest moneymaker this week.
-The old claims (CVS Crest +$0.51, and the CVS Crest card showing a $0.49 moneymaker / $1.99 pay / \u2212$2.51 math) are dead September recipes. The Walgreens Crest 2-pack is $0.00 net = free, NOT a moneymaker \u2014 and it is a dateless, unverified seed deal, not a live offer.
+The old claims (CVS Crest +$0.51, and the CVS Crest card showing a $0.49 moneymaker / $1.99 pay / \u2212$2.51 math) are dead September recipes. The live Walgreens Crest deal is buy 3 \u2014 NOT free, NOT a moneymaker. Ad ends Dec 5, 2026.
 
+${wagLive}
 ${live}`;
   }
   if (/covergirl/.test(lower)) {
+    const d = findZigDeal("ss-target-covergirl-eyeliner-2026-12");
+    const live = d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, "### Live CoverGirl deal \u2014 Target") : "";
     return `### \u274C No \u2014 CoverGirl is NOT a live moneymaker.
-The CoverGirl $1.02 moneymaker at CVS was a September deal \u2014 it expired Sept 5, 2026. The Target CoverGirl deal (pay $1.49, $1.50 Ibotta = +$0.01) is a separate dateless, unverified seed deal, and /deals/target says there are no live deals at Target right now. There is no verified CoverGirl deal live this week.`;
+The CoverGirl $1.02 moneymaker at CVS was a September deal \u2014 it expired Sept 5, 2026. The old Target deal (pay $1.49, $1.50 Ibotta = +$0.01) is dead too \u2014 the palette is $9.89 at Target.com now, not $4.49. The live CoverGirl deal this week is the Perfect Blend Eyeliner Pencil: $4.59 minus a $3/1 SmartSource insert coupon (Dec 4 insert, exp Dec 17) = $1.59. It needs the physical newspaper insert \u2014 no Target Circle digital, no eye-product Ibotta.
+
+${live}`;
   }
   if (/national park/.test(lower)) {
     return `### \u274C No \u2014 there is NO $0.00 National Parks deal.
@@ -15144,8 +15374,8 @@ Both were September deals that ended Sept 5, 2026. Live Elvive this week is **$5
 ${live}`;
   }
   if (/tide/.test(lower) && /target/.test(lower)) {
-    return `### \u26A0\uFE0F Tide Pods at Target \u2014 corrected math
-2\xD7 Tide Pods 42 ct + Downy + Bounce 240 ct. Sale total $51.96 (reg $53.96). Real coupons are **$3 Tide + $3 Downy = $6** \u2014 the $4 is Ibotta cashback, NOT a register coupon. Pay **$45.96**, earn $15 Target gift card (Spend $50 Get $15) + $4 Ibotta = **net $26.96, NOT $22.96** (the homepage card double-counts the $4 Ibotta as both a coupon and a rebate). Also: /deals/target says there are no live deals at Target right now, so do not treat this as a verified live deal for Nov 29\u2013Dec 5.`;
+    return `### \u26A0\uFE0F No verified Tide stack at Target this week.
+The old "$15 gift card + $3 Tide + $3 Downy + $4 Ibotta = $26.96" stack is dead: there is no $15/$50 household gift card deal in the Nov 30\u2013Dec 5 Target ad, and the Circle coupons are $1/1 Tide Pods and $2/1 fabric care enhancer (both exp Dec 5), not $3 + $3. The $4 Ibotta rebate was not confirmed this week either. Verified pieces only: Tide Evo 42-ct $19.99, Tide Original 158-oz $24.99, Tide Free & Gentle 84-oz $12.99 (ad ends Dec 5, 2026).`;
   }
   if (/tide/.test(lower)) {
     const d = findZigDeal("deal-cvs-gain-liquid-3x-nov29");
@@ -15158,12 +15388,20 @@ The "Spend $20 Get $5" recipe (2\xD7 Tide PODS $12.99, pay $20.98, net $13.98) i
 ${live}`;
   }
   if (/dollar general/.test(lower) && /(5 off|\$5 off|\$5\/25|5\/25)/.test(lower)) {
-    return `### \u26A0\uFE0F Dollar General $5 off $25 \u2014 unverified scenario, not a live deal.
-The Gain / Febreze / Scott scenario is an unverified seed scenario. /deals/dollar-general says there are no live deals right now. I won't quote figures for it.`;
+    const d = findZigDeal("kcl-dg-saturday-5off25-scenario");
+    const live = d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, "### Live DG coupon \u2014 Saturday Dec 5 only") : "";
+    return `### \u2705 The $5 off $25 coupon is real \u2014 Saturday Dec 5, 2026 only.
+The $5 off a $25+ purchase DG digital (and a $10 off $40 digital the same day) is verified for Saturday, Dec 5 only. The old Gain / Febreze / Scott bundle math ($25.50 \u2192 $14.20) is unverified \u2014 build your own $25+ basket instead.
+
+${live}`;
   }
   if (/huggies/.test(lower)) {
-    return `### \u26A0\uFE0F Huggies at Target \u2014 unverified, not a live deal.
-The Huggies Little Snugglers stack is an unverified seed deal, and /deals/target says there are no live deals. I won't quote figures for it.`;
+    const d = findZigDeal("ss-target-huggies-giftcard-2026-12");
+    const live = d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, "### Live Huggies deal \u2014 Target") : "";
+    return `### \u26A0\uFE0F The old Huggies stack is dead \u2014 the live deal is different.
+The buy-2-get-$15 gift card stack ($28.49/pack, $3 coupon, $3 Ibotta) is not this week's deal. Live Nov 30\u2013Dec 5, 2026: spend $100 on select diapers, training pants and wipes, get a $20 Target Gift Card (limit 1 per Circle account, expires Dec 5 at 11:59 p.m. PT). Example: Huggies Little Movers 120-ct $44.99. The Circle coupon is $2/1 Little Snugglers (exp Dec 5), not $3/1.
+
+${live}`;
   }
   if (/air wick/.test(lower)) {
     return `### \u274C No \u2014 the Air Wick warmer is NOT a moneymaker at Walmart.
@@ -15178,8 +15416,8 @@ Sequential 20% then 50% off $49.99 = **$19.99**, not $14.99. It is an unverified
 No verified figures exist for it.`;
   }
   if (/dove/.test(lower)) {
-    return `### \u26A0\uFE0F Dove body wash \u2014 unverified seed deal, do not quote as live.
-The Dove Deep Moisture Body Wash buy-2 at CVS is a dateless seed deal with no expiry on file. (If ever quoted: per-unit is $3.12, not $3.11.)`;
+    return `### \u26A0\uFE0F Dove body wash \u2014 no verified deal this week.
+The Dove Deep Moisture Body Wash buy-2 stack at CVS is gone \u2014 no Dove body wash sale, no $4/2 digital, no Dove ExtraBucks in the Nov 29\u2013Dec 5 ad. The closest verified body-wash deals this week are Softsoap / Irish Spring 2/$10 (with a $3.50/2 digital) and Olay Body Wash $7.99 (with a $5/3 digital, exp Dec 5).`;
   }
   if (/pizza/.test(lower) && !/digiorno/.test(lower)) {
     return `### \u274C None of these are on Snagz.

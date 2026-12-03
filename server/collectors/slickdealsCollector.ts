@@ -204,9 +204,9 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
           discountDisplay = '100% $0 FREE';
         }
 
-        // Expiration date calculation (RSS items are valid while supplies last or standard 7-day circular window)
-        const pubDateObj = item.pubDate ? new Date(item.pubDate) : new Date();
-        const expirationDate = new Date(pubDateObj.getTime() + 7 * 24 * 60 * 60 * 1000).toISOString();
+        // No expiry is published in the Slickdeals RSS feed — never invent
+        // one. A deal with no date renders as "Active while inventory lasts".
+        const expirationDate: string | null = null;
 
         result.deals.push({
           title,
@@ -216,7 +216,9 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
           storeDomain: storeInfo.domain,
           storeLogo: storeInfo.logo,
           currentPrice: currentPrice || 0.01,
-          originalPrice: originalPrice || (currentPrice ? Number((currentPrice * 1.3).toFixed(2)) : undefined),
+          // Never invent a list price: only the source's own regular/MSRP
+          // price (when the feed shows two prices) may be used.
+          originalPrice: originalPrice || undefined,
           discountDisplay,
           dealType: couponCode ? 'coupon_code' : (isFree ? 'free_offer' : 'sale'),
           category: 'Retail & Electronics',

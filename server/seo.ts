@@ -124,6 +124,20 @@ export function isEligible(d: Deal, now = Date.now()): boolean {
   return true;
 }
 
+/** Expired deals are dropped from the raw totals the count notes use, so the
+ * "N more deals" figure only counts dateless deals and same-product
+ * duplicates — never expired deals the API already filters out. (Without
+ * this, CVS read "12 more" when the real gap was 2: ten expired deals were
+ * being counted as dateless/duplicates.) Dateless deals are NOT expired —
+ * they stay in the raw total. */
+export function isExpiredDeal(d: Deal, now = Date.now()): boolean {
+  if (!d || !d.id) return false;
+  if ((d as any).expiration?.isExpired) return true;
+  if ((d as any).verification?.status === 'EXPIRED') return true;
+  const exp = expiryDate(d);
+  return !!exp && exp.getTime() <= now;
+}
+
 export function daysLeft(d: Deal, now = Date.now()): number | null {
   const exp = expiryDate(d);
   if (!exp) return null;
@@ -588,9 +602,11 @@ export function renderDealsHub(f: DealFilters): { status: number; html: string }
   const deals = applyFilters(eligible, f);
   const freeCount = eligible.filter((d) => (netCost(d) ?? Infinity) <= 0).length;
   // Raw total including dateless deals and same-product duplicates, which the
-  // eligible list drops. If the two differ, the page says so in plain words
-  // instead of letting two different totals float around.
-  const rawTotal = getAllDeals().length;
+  // eligible list drops. Expired deals are excluded (the API filters them
+  // out too) so the gap only counts dateless deals and duplicates. If the
+  // two differ, the page says so in plain words instead of letting two
+  // different totals float around.
+  const rawTotal = getAllDeals().filter((d) => !isExpiredDeal(d)).length;
   const hubCards = STORES.map(
     (s) =>
       `<a href="/deals/${s.slug}">${s.logo ? `<img class="hub-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" />` : ''}<strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
@@ -647,10 +663,12 @@ export function renderStorePage(slug: string, f: DealFilters): { status: number;
   const all = getEligibleDeals().filter((d) => storeSlugOf(d) === slug);
   const deals = applyFilters(all, f);
   // Raw total for this store including dateless deals and same-product
-  // duplicates, which the eligible list drops. When the two differ the page
-  // says so in plain words (e.g. CVS: 101 dated deals here vs 103 in the
-  // app) instead of letting two different totals float around unexplained.
-  const rawTotal = getAllDeals().filter((d) => storeSlugOf(d) === slug).length;
+  // duplicates, which the eligible list drops. Expired deals are excluded
+  // (the API filters them out too), so the gap only counts dateless deals
+  // and duplicates. When the two differ the page says so in plain words
+  // (e.g. CVS: 101 dated deals here vs 103 in the app) instead of letting
+  // two different totals float around unexplained.
+  const rawTotal = getAllDeals().filter((d) => storeSlugOf(d) === slug && !isExpiredDeal(d)).length;
   const countNotes = [
     deals.length !== all.length
       ? `<p class="meta">Showing ${deals.length} of ${all.length} dated ${esc(store.name)} deals — your filters narrowed the list.</p>`
