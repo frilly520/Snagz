@@ -15120,7 +15120,7 @@ The CoverGirl $1.02 moneymaker at CVS was a September deal \u2014 it expired Sep
   }
   if (/national park/.test(lower)) {
     return `### \u274C No \u2014 there is NO $0.00 National Parks deal.
-Nov 29, 2026 is NOT a fee-free day (the last one was Nov 11, Veterans Day). Saving on a fee-free day is **$35** per vehicle, NOT $100. No annual pass is $0.00 on Snagz.`;
+Nov 29, 2026 is NOT a fee-free day (the last one was Nov 11, Veterans Day). Saving on a fee-free day is **$35** per vehicle, NOT $100. No annual pass is $0.00 on Snagz. No next fee-free day is verified \u2014 the 2027 dates are not published yet, so I won't quote one.`;
   }
   if ((/elvive/.test(lower) || /hallmark/.test(lower)) && /(free|money ?maker)/.test(lower)) {
     const d = findZigDeal("deal-cvs-loreal-elvive-nov29");
@@ -15136,7 +15136,9 @@ ${live}`;
   }
   if (/tide/.test(lower)) {
     const d = findZigDeal("deal-cvs-gain-liquid-3x-nov29");
-    const live = d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, "### The real laundry deal this week \u2014 Gain Liquid 3-pack") : "";
+    const live = d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, "### The real laundry deal this week \u2014 Gain Liquid 3-pack") + `
+
+${GAIN_3PACK_THRESHOLD_NOTE}` : "";
     return `### \u274C That Tide PODS recipe is stale \u2014 do not use it.
 The "Spend $20 Get $5" recipe (2\xD7 Tide PODS $12.99, pay $20.98, net $13.98) is an old seed recipe, not this week's deal. The real laundry deal is Gain: Spend $30 Get $10 ECB.
 
@@ -15223,6 +15225,7 @@ ${gameLines}
 
 There is **no moneymaker and no $0.00 CVS deal this week**.`;
 }
+var GAIN_3PACK_THRESHOLD_NOTE = `\u26A0\uFE0F **Threshold note:** the Spend-$30-Get-$10 ExtraBucks is counted on your **pre-coupon subtotal** ($29.97 here), and CVS only needs 98% of the threshold ($29.40) \u2014 so this basket earns the $10 ECB at stores honoring the 98% rule. If your store doesn't, add a small qualifying filler (a few cents of Gain / Tide / Bounty / Dawn) to cross $30 pre-coupon.`;
 function gainBundleAnswer() {
   const d = findZigDeal("deal-cvs-gain-4prod-nov29");
   if (!d || !d.savingsRecipe || !hasFutureExpiry(d)) {
@@ -15231,7 +15234,10 @@ No verified Gain bundle deal is live in the database right now.`;
   }
   const r = d.savingsRecipe;
   const threshold = r.transactionScenario?.thresholdAmount ?? 30;
-  const short = Math.round((threshold - r.outOfPocketToday) * 100) / 100;
+  const preCouponSubtotal = r.saleTotalPrice;
+  const qualifying = Math.round(threshold * 0.98 * 100) / 100;
+  const earnsEcb = preCouponSubtotal + 1e-9 >= qualifying;
+  const short = Math.round((qualifying - preCouponSubtotal) * 100) / 100;
   const couponLines = (r.coupons || []).map((c) => `- Clip: **${c.title}** (\u2212${moneyFmt(c.discountAmount)})`).join("\n");
   const lines = [
     "### \u{1F9FA} Gain Laundry Bundle (4 Items) at CVS",
@@ -15239,14 +15245,15 @@ No verified Gain bundle deal is live in the database right now.`;
     couponLines,
     `- \u{1F4B3} **Pay at register**: **${moneyFmt(r.outOfPocketToday)}**`
   ];
-  if (short > 0) {
+  if (!earnsEcb) {
     lines.push(
-      `\u26A0\uFE0F **ExtraBucks check \u2014 read this before you shop:** the Spend-$${threshold}-Get-$10 ECB needs a $${threshold} spend, and this basket pays **${moneyFmt(r.outOfPocketToday)}** \u2014 **${moneyFmt(short)} short** \u2014 so the **$10 ExtraBucks is NOT earned on this basket alone**.`,
-      `- \u{1F3AF} **Net without the ECB: ${moneyFmt(r.outOfPocketToday)}** \u2014 or **${moneyFmt(r.effectiveNetCost)} total (${moneyFmt(r.effectiveNetPerUnit)} each) if you add ${moneyFmt(short)}+ of qualifying Gain / Tide / Bounty / Dawn product to cross $${threshold}** and earn the $10 ECB.`
+      `\u26A0\uFE0F **ExtraBucks check \u2014 read this before you shop:** the Spend-$${threshold}-Get-$10 ECB is counted on your **pre-coupon subtotal** \u2014 this basket is **${moneyFmt(preCouponSubtotal)}** before coupons, **${moneyFmt(short)} short** of the ${moneyFmt(qualifying)} needed under the 98% rule \u2014 so the **$10 ExtraBucks is NOT earned on this basket alone**.`,
+      `- \u{1F3AF} **Net without the ECB: ${moneyFmt(r.outOfPocketToday)}** \u2014 or **${moneyFmt(r.effectiveNetCost)} total (${moneyFmt(r.effectiveNetPerUnit)} each) if you add ${moneyFmt(short)}+ of qualifying Gain / Tide / Bounty / Dawn product to cross $${threshold} pre-coupon** and earn the $10 ECB.`
     );
   } else {
     lines.push(`- \u{1F381} **Earn back**: **${moneyFmt(totalEarned(d))}**`);
     lines.push(`- \u{1F3AF} **Effective net cost**: **${moneyFmt(r.effectiveNetCost)} total (${moneyFmt(r.effectiveNetPerUnit)} each)**`);
+    lines.push(`- \u2139\uFE0F **Threshold note:** the Spend-$${threshold} threshold is counted on your **pre-coupon subtotal** (${moneyFmt(preCouponSubtotal)} here) and CVS only needs 98% of it (${moneyFmt(qualifying)}) \u2014 so this basket **does** earn the $10 ExtraBucks.`);
   }
   lines.push(`- \u23F0 **${d.expiration.label}**`);
   return lines.filter(Boolean).join("\n");
@@ -15266,19 +15273,19 @@ No verified ${label} deal is live in the database right now \u2014 check the CVS
   }
   if (/gain/.test(lower)) {
     if (/bundle|4-?prod|four|flings|fireworks/.test(lower)) return gainBundleAnswer();
-    return render(
-      idFor("deal-cvs-gain-liquid-3x-nov29"),
-      "Gain Liquid 3-pack",
-      `### \u{1F9FA} ZIG's Laundry Deal: Gain Liquid (3-Pack) at CVS`
-    );
+    const d3 = idFor("deal-cvs-gain-liquid-3x-nov29");
+    if (!d3) return missing("Gain Liquid 3-pack");
+    return renderRecipe(d3, `### \u{1F9FA} ZIG's Laundry Deal: Gain Liquid (3-Pack) at CVS`) + `
+
+${GAIN_3PACK_THRESHOLD_NOTE}`;
   }
   if (/tide/.test(lower)) return null;
   if (/laundry|detergent/.test(lower)) {
-    return render(
-      idFor("deal-cvs-gain-liquid-3x-nov29"),
-      "Gain Liquid 3-pack",
-      `### \u{1F9FA} ZIG's Laundry Deal: Gain Liquid (3-Pack) at CVS`
-    );
+    const d3 = idFor("deal-cvs-gain-liquid-3x-nov29");
+    if (!d3) return missing("Gain Liquid 3-pack");
+    return renderRecipe(d3, `### \u{1F9FA} ZIG's Laundry Deal: Gain Liquid (3-Pack) at CVS`) + `
+
+${GAIN_3PACK_THRESHOLD_NOTE}`;
   }
   if (/softsoap/.test(lower)) {
     if (/refill|hand soap/.test(lower)) {
@@ -15604,6 +15611,7 @@ I hunt down verified coupons, compute real-time Savings Recipes, and calculate y
 var VERIFIED_FACTS = `VERIFIED FACTS \u2014 these override anything else in the snapshot; never contradict them:
 - There is NO $0.00 CVS deal and NO moneymaker this week (Nov 29\u2013Dec 5, 2026). Cheapest CVS deal is Colgate: $1.00 total / $0.50 each.
 - Colgate exact math: 2 for $8, $2/2 digital (exp Dec 13), pay $6, +$5 ExtraBucks limit 1, net $1.00 total / $0.50 each, NOT a moneymaker, ad ends Dec 5.
+- National Parks: the last 2026 fee-free day was Nov 11, 2026 (Veterans Day). Saving on a fee-free day is $35 per vehicle, NOT $100. Do NOT state a next fee-free day \u2014 2027 dates are unverified.
 - Referrals: Rakuten $30 standard (friend $30 after $30+ in 90 days, pays quarterly 1\u20133 months after purchase clears); TopCashback $10 standard ($15 is a friend sign-up promo, not the referral); Ibotta $10 per friend, code TZBFGWY; Capital One Shopping $80 both sides IF targeted, gift cards not cash, 90\u2013120 days total; Fetch 2,000 points (~$2) each, code 8MXB5R, gift cards not cash.
 - Free food: Taco Bell free welcome item, Taco John's free Medium Potato Ol\xE9s (sign up by Dec 31, 2026), Moe's free queso (Des Moines, not Ankeny). Dunkin' free coffee and Smoothie King free smoothie were Dec 1 only \u2014 EXPIRED. $1 drinks: none verified. Delivery: no, pickup / in-store only.
 - Promo codes: Nike CYBER, Fosi FAC115, OLIGHT OLIGHT ($78.29, expires Dec 6, 2026 11:58 PM CT), iPhone case 9BIUGVV4 (good to Dec 24, 2026), Citizen OWDCYBER25, Tissot SAVE10GA, dog bed 892LZPPN. Koackl torch and VONUV charger show NO code on their cards \u2014 never invent one.

@@ -64,7 +64,7 @@ import { PennyListView } from './components/PennyListView';
 import { PriceFinderView } from './components/PriceFinderView';
 import { hiddenDealsManager } from './services/hiddenDealsManager';
 import { testFirestoreConnection, isFirebaseConfigured } from './services/firebase';
-import { buildDealShareUrl, getDisplayDescription, hasLiveExpiry, updatePageMeta } from './utils/seo';
+import { buildDealShareUrl, getDisplayDescription, getDisplayDiscount, getDisplayNetPrice, hasLiveExpiry, updatePageMeta } from './utils/seo';
 
 export type AppNavTab = 'home' | 'deals' | 'stores' | 'promocodes' | 'pricefinder' | 'free' | 'saved' | 'penny' | 'savings' | 'admin' | 'christmas';
 
@@ -238,11 +238,13 @@ export function App() {
   useEffect(() => {
     if (selectedDealForDetails) {
       const d = selectedDealForDetails;
-      const net = d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice ?? d.currentPrice;
+      // getDisplayNetPrice() is undefined for a dateless $0.00 / negative net —
+      // never put the raw unverified net in the document title.
+      const displayNet = getDisplayNetPrice(d);
       const liveExpiry = hasLiveExpiry(d);
-      const priceStr = typeof net === 'number' && Number.isFinite(net)
-        ? net < 0 && liveExpiry ? `+$${Math.abs(net).toFixed(2)} Moneymaker` : net === 0 && liveExpiry ? '$0.00 FREE' : `$${net.toFixed(2)}`
-        : d.discountDisplay || 'Verified Deal';
+      const priceStr = displayNet !== undefined
+        ? displayNet < 0 && liveExpiry ? `+$${Math.abs(displayNet).toFixed(2)} Moneymaker` : displayNet === 0 && liveExpiry ? '$0.00 FREE' : `$${displayNet.toFixed(2)}`
+        : getDisplayDiscount(d) || (liveExpiry ? 'Verified Deal' : 'Not verified');
       updatePageMeta({
         title: `${d.title} (${priceStr}) at ${d.storeName} | SNAGZ`,
         description: getDisplayDescription(d) || `Verified ${d.storeName} deal on SNAGZ — Find it. Save it. Snag it.`,
