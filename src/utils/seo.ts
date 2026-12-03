@@ -1,0 +1,216 @@
+import { Deal, PromoCode } from '../types';
+
+export interface PageMetaInput {
+  title: string;
+  description: string;
+  url?: string;
+  image?: string;
+  type?: string;
+}
+
+const DEFAULT_SITE_URL = 'https://snagz.vercel.app';
+const DEFAULT_OG_IMAGE = `${DEFAULT_SITE_URL}/social/snagz-og-1200x630.png`;
+
+function upsertMeta(attr: 'name' | 'property', key: string, content: string) {
+  if (typeof document === 'undefined') return;
+  let tag = document.querySelector(`meta[${attr}="${key}"]`) as HTMLMetaElement | null;
+  if (!tag) {
+    tag = document.createElement('meta');
+    tag.setAttribute(attr, key);
+    document.head.appendChild(tag);
+  }
+  tag.setAttribute('content', content);
+}
+
+function upsertCanonical(href: string) {
+  if (typeof document === 'undefined') return;
+  let link = document.querySelector('link[rel="canonical"]') as HTMLLinkElement | null;
+  if (!link) {
+    link = document.createElement('link');
+    link.setAttribute('rel', 'canonical');
+    document.head.appendChild(link);
+  }
+  link.setAttribute('href', href);
+}
+
+/**
+ * Dynamically updates document title, meta description, canonical URL,
+ * Open Graph, and Twitter Card tags for SPA views & shared deals.
+ */
+export function updatePageMeta({ title, description, url, image, type = 'website' }: PageMetaInput) {
+  if (typeof document === 'undefined') return;
+
+  const resolvedUrl =
+    url ||
+    (typeof window !== 'undefined' ? window.location.href : DEFAULT_SITE_URL);
+  const resolvedImage = image || DEFAULT_OG_IMAGE;
+
+  document.title = title;
+  upsertMeta('name', 'description', description);
+  upsertCanonical(resolvedUrl);
+
+  upsertMeta('property', 'og:type', type);
+  upsertMeta('property', 'og:title', title);
+  upsertMeta('property', 'og:description', description);
+  upsertMeta('property', 'og:url', resolvedUrl);
+  upsertMeta('property', 'og:image', resolvedImage);
+
+  upsertMeta('name', 'twitter:card', 'summary_large_image');
+  upsertMeta('name', 'twitter:title', title);
+  upsertMeta('name', 'twitter:description', description);
+  upsertMeta('name', 'twitter:image', resolvedImage);
+}
+
+/**
+ * Resolves a safe external retailer URL for a deal, falling back to store domain.
+ */
+export function getDealMerchantUrl(deal: Deal): string {
+  const candidates = [
+    deal.directMerchantUrl,
+    deal.targetUrl,
+    (deal as any).directUrl,
+    (deal as any).affiliateUrl,
+    deal.storeDomain ? `https://${deal.storeDomain}` : ''
+  ];
+  for (const raw of candidates) {
+    if (typeof raw === 'string' && /^https?:\/\//i.test(raw.trim())) {
+      return raw.trim();
+    }
+  }
+  return 'https://snagz.vercel.app/';
+}
+
+/**
+ * Builds a clean, share-ready summary for SMS, Reddit, and social media.
+ */
+export function buildDealShareUrl(dealId: string): string {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : DEFAULT_SITE_URL;
+  return `${origin}/?dealId=${encodeURIComponent(dealId)}`;
+}
+
+export function formatDealShareText(deal: Deal, currencySymbol = '$'): string {
+  const netPrice =
+    deal.savingsRecipe?.effectiveNetCost ??
+    deal.estimatedFinalPrice ??
+    deal.currentPrice;
+  const priceLine =
+    typeof netPrice === 'number' && Number.isFinite(netPrice)
+      ? netPrice < 0
+        ? `FREE + ${currencySymbol}${Math.abs(netPrice).toFixed(2)} Moneymaker`
+        : netPrice === 0
+          ? `${currencySymbol}0.00 FREE`
+          : `${currencySymbol}${netPrice.toFixed(2)}`
+      : deal.discountDisplay || 'Verified Deal';
+
+  const parts = [
+    `${deal.storeName}: ${deal.title}`,
+    `Price: ${priceLine}${deal.originalPrice && typeof netPrice === 'number' && deal.originalPrice > netPrice ? ` (Reg. ${currencySymbol}${deal.originalPrice.toFixed(2)})` : ''}`,
+    deal.code ? `Code: ${deal.code}` : null,
+    buildDealShareUrl(deal.id)
+  ].filter(Boolean);
+
+  return parts.join('\n');
+}
+
+export function formatPromoShareText(promo: PromoCode): string {
+  const origin =
+    typeof window !== 'undefined' && window.location?.origin
+      ? window.location.origin
+      : DEFAULT_SITE_URL;
+  const parts = [
+    `${promo.storeName} Promo Code: ${promo.discount}`,
+    `Code: ${promo.code}`,
+    promo.description,
+    `${origin}/?tab=promocodes&q=${encodeURIComponent(promo.code)}`
+  ].filter(Boolean);
+  return parts.join('\n');
+}
+
+/**
+ * Safe clipboard copy with textarea fallback for environments where
+ * navigator.clipboard is unavailable or permission-restricted.
+ */
+export async function copyToClipboard(text: string): Promise<boolean> {
+  if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(text);
+      return true;
+    } catch {
+      // Fall through to legacy execCommand fallback
+    }
+  }
+  if (typeof document !== 'undefined') {
+    try {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.setAttribute('readonly', '');
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      const ok = document.execCommand('copy');
+      document.body.removeChild(textarea);
+      return ok;
+    } catch {
+      return false;
+    }
+  }
+  return false;
+}
+
+/**
+ * Checks whether a deal or promo code is expired based on real expirationDate
+ * or explicit status flags.
+ */
+export function isDealExpiredNow(deal: Deal): boolean {
+  if (deal.expiration?.isExpired || deal.verification?.status === 'EXPIRED') {
+    return true;
+  }
+  if (deal.expiration?.expirationDate) {
+    const expMs = new Date(deal.expiration.expirationDate).getTime();
+    if (!Number.isNaN(expMs) && expMs < Date.now()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function isPromoExpiredNow(promo: PromoCode): boolean {
+  if (promo.verificationStatus === 'EXPIRED') return true;
+  if (promo.expirationDate) {
+    // Treat YYYY-MM-DD as end of that calendar day UTC
+    const iso =
+      promo.expirationDate.length <= 10
+        ? `${promo.expirationDate}T23:59:59Z`
+        : promo.expirationDate;
+    const expMs = new Date(iso).getTime();
+    if (!Number.isNaN(expMs) && expMs < Date.now()) {
+      return true;
+    }
+  }
+  return false;
+}
+
+export function formatExpirationShort(expirationDate?: string, fallbackLabel?: string): string | null {
+  if (expirationDate) {
+    const iso =
+      expirationDate.length <= 10
+        ? `${expirationDate}T23:59:59Z`
+        : expirationDate;
+    const dt = new Date(iso);
+    if (!Number.isNaN(dt.getTime())) {
+      const diffMs = dt.getTime() - Date.now();
+      if (diffMs < 0) {
+        return `Expired ${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
+      }
+      const days = Math.ceil(diffMs / (24 * 60 * 60 * 1000));
+      if (days <= 1) return 'Ends today';
+      if (days <= 3) return `Ends in ${days}d`;
+      return `Ends ${dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
+    }
+  }
+  return fallbackLabel || null;
+}

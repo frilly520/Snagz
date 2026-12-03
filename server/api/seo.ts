@@ -1,6 +1,8 @@
 // Vercel Serverless Function: SEO pages (/deals, /deals/:store, /deals/week/:week,
 // /deals/:store/:id, /free-money, /freebies, /best-deals, /ankeny, /free-food, /my-list).
-// Vercel rewrites send those paths here as /api/seo?seoPath=<original path>.
+// Reached only through server/api/router.ts (the single api/index.js
+// function — Hobby plan allows 12 functions, Snagz had 13). Vercel rewrites
+// send those paths here as /api/index?seoPath=<original path>.
 // The handler renders full server-side HTML (see server/seo.ts) — no SPA shell,
 // no <div id="root"> — so Google can read the deals.
 

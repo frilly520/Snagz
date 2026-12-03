@@ -1,19 +1,33 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { 
-  Heart, 
-  ArrowRight, 
-  ShieldCheck, 
-  Clock, 
-  Gift, 
+import React, { useState, useRef, useEffect, memo } from 'react';
+import {
+  Heart,
+  ArrowRight,
+  ShieldCheck,
+  Clock,
   ExternalLink,
   Copy,
   Check,
   MoreVertical,
   EyeOff,
   Bookmark,
-  Flag
+  Flag,
+  Share2,
+  ThumbsUp,
+  ThumbsDown,
+  Flame,
+  Layers,
+  Truck,
+  ListPlus,
+  AlertCircle
 } from 'lucide-react';
 import { Deal, SupportedCurrency } from '../types';
+import {
+  copyToClipboard,
+  formatDealShareText,
+  formatExpirationShort,
+  getDealMerchantUrl,
+  isDealExpiredNow
+} from '../utils/seo';
 
 interface CouponCardProps {
   deal: Deal;
@@ -27,20 +41,27 @@ interface CouponCardProps {
   onTriggerConfirmation?: (deal: Deal) => void;
   onHideDeal?: (deal: Deal) => void;
   onReportDeal?: (deal: Deal) => void;
+  onNotify?: (message: string) => void;
 }
 
-export const CouponCard: React.FC<CouponCardProps> = ({
+const CouponCardInner: React.FC<CouponCardProps> = ({
   deal,
   isSaved = false,
   currency = 'USD',
   onToggleSave,
   onOpenDetails,
+  onOpenAddToList,
+  onVote,
   onTriggerConfirmation,
   onHideDeal,
-  onReportDeal
+  onReportDeal,
+  onNotify
 }) => {
-  const [copied, setCopied] = useState(false);
+  const [copiedCode, setCopiedCode] = useState(false);
+  const [shared, setShared] = useState(false);
+  const [localVote, setLocalVote] = useState<'works' | 'doesnt_work' | null>(null);
   const [showMenu, setShowMenu] = useState(false);
+  const [logoError, setLogoError] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -57,86 +78,206 @@ export const CouponCard: React.FC<CouponCardProps> = ({
     };
   }, [showMenu]);
 
+  const currencySymbol =
+    currency === 'CAD' ? 'C$' : currency === 'GBP' ? '£' : currency === 'EUR' ? '€' : '$';
+
   const formatPrice = (val: number) => {
-    const symbol = currency === 'CAD' ? 'C$' : currency === 'GBP' ? '£' : currency === 'EUR' ? '€' : '$';
-    return `${symbol}${val.toFixed(2)}`;
+    if (!Number.isFinite(val)) return `${currencySymbol}0.00`;
+    const sign = val < 0 ? '−' : '';
+    return `${sign}${currencySymbol}${Math.abs(val).toFixed(2)}`;
   };
+
+  const expired = isDealExpiredNow(deal);
+  const merchantUrl = getDealMerchantUrl(deal);
+
+  // Compute honest net price (preserving negative moneymaker nets if present in savingsRecipe)
+  const rawNet =
+    deal.savingsRecipe?.effectiveNetCost ??
+    (deal.estimatedFinalPrice !== undefined ? deal.estimatedFinalPrice : deal.currentPrice);
+  const hasPrice = typeof rawNet === 'number' && Number.isFinite(rawNet);
+  const displayPrice = hasPrice ? rawNet : 0;
+  const originalPrice =
+    typeof deal.originalPrice === 'number' && Number.isFinite(deal.originalPrice)
+      ? deal.originalPrice
+      : undefined;
+  const savingsAmount =
+    deal.estimatedSavingsDollar ??
+    (originalPrice !== undefined && hasPrice && originalPrice > displayPrice
+      ? Number((originalPrice - Math.max(0, displayPrice)).toFixed(2))
+      : 0);
+  const savingsPct =
+    deal.estimatedSavingsPercent ??
+    deal.discountPercent ??
+    (originalPrice && originalPrice > 0 && savingsAmount > 0
+      ? Math.round((savingsAmount / originalPrice) * 100)
+      : 0);
+
+  // Honest, data-driven status badges (zero green, zero purple)
+  const isVerified =
+    !expired &&
+    (deal.verification?.status === 'VERIFIED_ACTIVE' ||
+      deal.verification?.status === 'ACTIVE');
+  const isHot = !expired && (deal.isMoneyMaker || (deal.dealScore ?? 0) >= 92);
+  const isStackable =
+    !expired &&
+    (Boolean(deal.stacking?.isStackable) ||
+      (deal.savingsRecipe?.coupons?.length ?? 0) > 0 ||
+      (deal.savingsRecipe?.rewardsEarned?.length ?? 0) > 0);
+  const hasFreeShipping =
+    !expired &&
+    (deal.freeClassification === 'FREE_SHIPPING' ||
+      Boolean(deal.stacking?.components?.some((c) => c.type === 'free_shipping')));
+  const isFree =
+    !expired &&
+    (deal.freeClassification === '$0_FREE' || (hasPrice && displayPrice <= 0));
+
+  const expiryText = formatExpirationShort(
+    deal.expiration?.expirationDate,
+    deal.expiration?.label
+  );
+
+  // Discount callout badge text
+  const discountHighlight = (() => {
+    if (deal.isMoneyMaker && (deal.moneyMakerAmount || displayPrice < 0)) {
+      const profit = deal.moneyMakerAmount || Math.abs(displayPrice);
+      return `+${currencySymbol}${profit.toFixed(2)} BACK`;
+    }
+    if (isFree) return '100% FREE';
+    if (savingsPct >= 15) return `${Math.round(savingsPct)}% OFF`;
+    if (savingsAmount > 0) return `SAVE ${formatPrice(savingsAmount)}`;
+    if (deal.discountDisplay && deal.discountDisplay.length <= 22) {
+      return deal.discountDisplay.toUpperCase();
+    }
+    return null;
+  })();
 
   const handleCardClick = () => {
     if (onOpenDetails) onOpenDetails(deal);
   };
 
-  const handleCopyCode = (e: React.MouseEvent) => {
+  const handleCopyAndShop = async (e: React.MouseEvent) => {
     e.stopPropagation();
     if (!deal.code) return;
-    navigator.clipboard.writeText(deal.code);
-    setCopied(true);
+    await copyToClipboard(deal.code);
+    setCopiedCode(true);
+    onNotify?.(`Code "${deal.code}" copied — ready at ${deal.storeName}`);
     if (onTriggerConfirmation) onTriggerConfirmation(deal);
-    setTimeout(() => setCopied(false), 2000);
+    setTimeout(() => setCopiedCode(false), 2600);
   };
 
-  // Price calculations
-  const displayPrice = deal.estimatedFinalPrice !== undefined && deal.estimatedFinalPrice < deal.currentPrice 
-    ? deal.estimatedFinalPrice 
-    : deal.currentPrice;
-  const originalPrice = deal.originalPrice;
-  const savingsAmount = deal.estimatedSavingsDollar || (originalPrice && originalPrice > displayPrice ? originalPrice - displayPrice : 0);
+  const handleShareDeal = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const text = formatDealShareText(deal, currencySymbol);
+    await copyToClipboard(text);
+    setShared(true);
+    onNotify?.(`Deal link & summary copied to clipboard`);
+    setTimeout(() => setShared(false), 2200);
+  };
+
+  const handleQuickVote = (e: React.MouseEvent, type: 'works' | 'doesnt_work') => {
+    e.stopPropagation();
+    if (localVote === type) return;
+    setLocalVote(type);
+    onVote?.(deal.id, type);
+    onNotify?.(
+      type === 'works'
+        ? `Thanks! Marked "${deal.storeName}" deal as working.`
+        : `Flagged for review — thanks for keeping Snagz accurate.`
+    );
+  };
+
+  const worksCount = (deal.verification?.userConfirmations ?? 0) + (localVote === 'works' ? 0 : 0);
+  const failedCount = deal.verification?.userFailureReports ?? 0;
 
   return (
-    <div 
+    <article
       id={`deal-card-${deal.id}`}
       onClick={handleCardClick}
-      className="group flex flex-col justify-between bg-[#121624] hover:bg-[#161c2e] border border-[#222b3e] hover:border-[#33415c] rounded-2xl p-5 transition-all duration-150 cursor-pointer shadow-sm relative"
+      className={`snagz-card group flex flex-col justify-between rounded-2xl p-5 sm:p-6 cursor-pointer relative ${
+        expired ? 'opacity-65 hover:opacity-90 border-rose-500/25' : 'hover:-translate-y-0.5'
+      }`}
     >
       <div>
-        {/* Top Header: Store Info & Options Menu */}
-        <div className="flex items-center justify-between gap-2 mb-3.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-xl overflow-hidden bg-[#0a0d14] border border-[#222b3e] flex items-center justify-center p-1 shrink-0">
-              <img 
-                src={deal.storeLogo} 
-                alt={deal.storeName} 
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-contain rounded"
-                onError={(e) => {
-                  (e.target as HTMLElement).style.display = 'none';
-                }}
-              />
+        {/* Row 1: Store identity & top-right quick actions */}
+        <div className="flex items-start justify-between gap-3 mb-3.5">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#0a0e18] border border-[#24304a] flex items-center justify-center p-1.5 shrink-0">
+              {deal.storeLogo && !logoError ? (
+                <img
+                  src={deal.storeLogo}
+                  alt={deal.storeName}
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
+                  className="w-full h-full object-contain rounded"
+                  onError={() => setLogoError(true)}
+                />
+              ) : (
+                <span className="text-sm font-black text-blue-300">
+                  {(deal.storeName || 'S').slice(0, 2).toUpperCase()}
+                </span>
+              )}
             </div>
             <div className="min-w-0">
-              <span className="text-xs font-bold text-slate-300 group-hover:text-white truncate block">
+              <div className="text-sm sm:text-base font-extrabold text-white group-hover:text-blue-300 transition-colors truncate">
                 {deal.storeName}
-              </span>
-              {deal.verification?.status === 'VERIFIED_ACTIVE' && (
-                <span className="inline-flex items-center gap-0.5 text-[10px] text-blue-400 font-semibold">
-                  <ShieldCheck className="w-3 h-3" />
-                  <span>Verified</span>
-                </span>
+              </div>
+              {expiryText ? (
+                <div
+                  className={`flex items-center gap-1 text-xs mt-0.5 ${
+                    expired
+                      ? 'text-rose-300 font-semibold'
+                      : deal.expiration?.isExpiringSoon
+                        ? 'text-amber-300 font-semibold'
+                        : 'text-slate-400'
+                  }`}
+                >
+                  <Clock className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">{expiryText}</span>
+                </div>
+              ) : (
+                <div className="text-xs text-slate-400 truncate mt-0.5">
+                  {deal.category || 'Verified Offer'}
+                </div>
               )}
             </div>
           </div>
 
-          {/* Action Menu (Save & Three-Dot Options) */}
-          <div className="flex items-center gap-1 shrink-0" ref={menuRef}>
-            {/* Quick Heart Save */}
+          {/* Save, Share, More Actions */}
+          <div className="flex items-center gap-1.5 shrink-0" ref={menuRef}>
+            <button
+              id={`btn-share-${deal.id}`}
+              type="button"
+              onClick={handleShareDeal}
+              title="Share Deal"
+              aria-label={`Share ${deal.title}`}
+              className={`min-w-[38px] min-h-[38px] px-2.5 rounded-xl border transition-all active:scale-95 flex items-center justify-center gap-1 text-xs font-bold ${
+                shared
+                  ? 'bg-sky-500/20 text-sky-200 border-sky-400/40'
+                  : 'bg-[#172034] text-slate-300 hover:text-white border-[#26334f] hover:border-slate-500'
+              }`}
+            >
+              {shared ? <Check className="w-4 h-4 text-sky-300" /> : <Share2 className="w-4 h-4" />}
+              {shared && <span className="hidden sm:inline">Copied</span>}
+            </button>
+
             <button
               id={`btn-save-${deal.id}`}
               type="button"
               onClick={(e) => {
                 e.stopPropagation();
-                if (onToggleSave) onToggleSave(deal.id);
+                onToggleSave?.(deal.id);
               }}
               title={isSaved ? 'Remove from Saved' : 'Save Deal'}
-              className={`p-1.5 rounded-lg border transition-colors ${
-                isSaved 
-                  ? 'bg-rose-500/15 text-rose-400 border-rose-500/30' 
-                  : 'bg-[#182032] text-slate-400 hover:text-white border-[#222b3e] hover:border-slate-600'
+              aria-label={isSaved ? 'Remove from Saved' : 'Save Deal'}
+              className={`min-w-[38px] min-h-[38px] rounded-xl border transition-all active:scale-95 flex items-center justify-center ${
+                isSaved
+                  ? 'bg-rose-500/15 text-rose-400 border-rose-500/35'
+                  : 'bg-[#172034] text-slate-300 hover:text-white border-[#26334f] hover:border-slate-500'
               }`}
             >
               <Heart className={`w-4 h-4 ${isSaved ? 'fill-rose-400 text-rose-400' : ''}`} />
             </button>
 
-            {/* Three-Dot Options Button */}
             <div className="relative">
               <button
                 type="button"
@@ -145,51 +286,66 @@ export const CouponCard: React.FC<CouponCardProps> = ({
                   setShowMenu(!showMenu);
                 }}
                 aria-label="Deal options"
-                className="p-1.5 rounded-lg bg-[#182032] hover:bg-[#222d46] border border-[#222b3e] hover:border-slate-600 text-slate-400 hover:text-white transition-colors"
+                className="min-w-[38px] min-h-[38px] rounded-xl bg-[#172034] hover:bg-[#202c46] border border-[#26334f] hover:border-slate-500 text-slate-300 hover:text-white transition-all active:scale-95 flex items-center justify-center"
               >
                 <MoreVertical className="w-4 h-4" />
               </button>
 
-              {/* Options Dropdown */}
               {showMenu && (
-                <div 
-                  className="absolute right-0 top-full mt-1.5 w-44 rounded-xl bg-[#0f1422] border border-[#222b3e] shadow-xl py-1 z-30 animate-in fade-in zoom-in-95 duration-100"
+                <div
+                  className="absolute right-0 top-full mt-2 w-48 rounded-xl bg-[#0e1424] border border-[#273452] shadow-2xl py-1.5 z-30"
                   onClick={(e) => e.stopPropagation()}
                 >
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowMenu(false);
-                      if (onHideDeal) onHideDeal(deal);
-                    }}
-                    className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-300 hover:text-white hover:bg-[#1a2133] flex items-center gap-2 transition-colors"
-                  >
-                    <EyeOff className="w-4 h-4 text-amber-400" />
-                    <span>Hide this deal</span>
-                  </button>
+                  {onOpenAddToList && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMenu(false);
+                        onOpenAddToList(deal);
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-sm font-semibold text-slate-200 hover:text-white hover:bg-[#19233a] flex items-center gap-2.5 transition-colors"
+                    >
+                      <ListPlus className="w-4 h-4 text-sky-400" />
+                      <span>Add to List</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
                     onClick={() => {
                       setShowMenu(false);
-                      if (onToggleSave) onToggleSave(deal.id);
+                      onToggleSave?.(deal.id);
                     }}
-                    className="w-full px-3 py-2 text-left text-xs font-semibold text-slate-300 hover:text-white hover:bg-[#1a2133] flex items-center gap-2 transition-colors"
+                    className="w-full px-3.5 py-2.5 text-left text-sm font-semibold text-slate-200 hover:text-white hover:bg-[#19233a] flex items-center gap-2.5 transition-colors"
                   >
                     <Bookmark className="w-4 h-4 text-blue-400" />
-                    <span>{isSaved ? 'Remove from Saved' : 'Save deal'}</span>
+                    <span>{isSaved ? 'Remove Saved' : 'Save Deal'}</span>
                   </button>
+
+                  {onHideDeal && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowMenu(false);
+                        onHideDeal(deal);
+                      }}
+                      className="w-full px-3.5 py-2.5 text-left text-sm font-semibold text-slate-200 hover:text-white hover:bg-[#19233a] flex items-center gap-2.5 transition-colors"
+                    >
+                      <EyeOff className="w-4 h-4 text-amber-400" />
+                      <span>Hide This Deal</span>
+                    </button>
+                  )}
 
                   <button
                     type="button"
                     onClick={() => {
                       setShowMenu(false);
-                      if (onReportDeal) onReportDeal(deal);
+                      onReportDeal?.(deal);
                     }}
-                    className="w-full px-3 py-2 text-left text-xs font-semibold text-rose-400 hover:text-rose-300 hover:bg-[#1a2133] flex items-center gap-2 transition-colors"
+                    className="w-full px-3.5 py-2.5 text-left text-sm font-semibold text-rose-400 hover:text-rose-300 hover:bg-[#19233a] flex items-center gap-2.5 transition-colors"
                   >
                     <Flag className="w-4 h-4 text-rose-400" />
-                    <span>Report deal</span>
+                    <span>Report Issue</span>
                   </button>
                 </div>
               )}
@@ -197,67 +353,209 @@ export const CouponCard: React.FC<CouponCardProps> = ({
           </div>
         </div>
 
-        {/* Product Name (Larger & Prominent) */}
-        <h3 className="font-bold text-white text-lg leading-snug group-hover:text-blue-400 transition-colors line-clamp-2 mb-2">
+        {/* Row 2: Scannable High-Contrast Status Badges (No Green) */}
+        <div className="flex flex-wrap items-center gap-1.5 mb-3">
+          {expired ? (
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-500/15 border border-rose-500/35 text-rose-200 text-xs font-bold">
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span>Expired</span>
+            </span>
+          ) : (
+            <>
+              {isVerified && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-200 text-xs font-bold">
+                  <ShieldCheck className="w-3.5 h-3.5 text-sky-300" />
+                  <span>Verified Today</span>
+                </span>
+              )}
+              {isHot && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold">
+                  <Flame className="w-3.5 h-3.5 text-amber-300" />
+                  <span>{deal.isMoneyMaker ? 'Moneymaker' : 'Hot Deal'}</span>
+                </span>
+              )}
+              {isStackable && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 text-blue-200 text-xs font-bold">
+                  <Layers className="w-3.5 h-3.5 text-blue-300" />
+                  <span>Stackable</span>
+                </span>
+              )}
+              {hasFreeShipping && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#1a243b] border border-[#2d3e61] text-slate-200 text-xs font-bold">
+                  <Truck className="w-3.5 h-3.5 text-sky-300" />
+                  <span>Free Shipping</span>
+                </span>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* Row 3: Prominent Title & Muted Terms Description */}
+        <h3 className="font-bold text-white text-lg sm:text-[19px] leading-snug group-hover:text-blue-300 transition-colors line-clamp-2 mb-2">
           {deal.title}
         </h3>
 
-        {/* One Short Clean Description */}
-        <p className="text-xs text-slate-400 line-clamp-2 leading-relaxed mb-4">
+        <p className="text-sm text-slate-400 line-clamp-2 leading-relaxed mb-4">
           {deal.description}
         </p>
       </div>
 
-      {/* Bottom Pricing & Primary CTA */}
-      <div className="pt-4 border-t border-[#1f2638] mt-2">
-        <div className="flex items-baseline justify-between gap-2 mb-3.5">
-          <div className="flex items-baseline gap-2">
-            <span className="text-2xl sm:text-3xl font-black text-white tracking-tight font-mono">
-              {formatPrice(displayPrice)}
-            </span>
-            {originalPrice && originalPrice > displayPrice && (
-              <span className="text-sm text-slate-400 line-through">
+      {/* Bottom Section: Bold Pricing, One-Click Copy & Shop, Community Verification */}
+      <div className="pt-4 border-t border-[#1e283e] mt-1 space-y-3.5">
+        {/* Price & Bold Discount Callout */}
+        <div className="flex items-baseline justify-between gap-2 flex-wrap">
+          <div className="flex items-baseline gap-2.5">
+            {hasPrice ? (
+              <span
+                className={`text-2xl sm:text-3xl font-black tracking-tight font-mono ${
+                  expired ? 'text-slate-400 line-through' : 'text-white'
+                }`}
+              >
+                {formatPrice(displayPrice)}
+              </span>
+            ) : (
+              <span className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                {deal.discountDisplay || 'See Offer'}
+              </span>
+            )}
+            {originalPrice !== undefined && hasPrice && originalPrice > displayPrice && (
+              <span className="text-sm text-slate-400 line-through font-mono">
                 {formatPrice(originalPrice)}
               </span>
             )}
           </div>
 
-          {savingsAmount > 0 ? (
-            <span className="text-xs font-bold text-blue-300 bg-blue-500/10 border border-blue-500/25 px-2.5 py-1 rounded-lg">
-              SAVE {formatPrice(savingsAmount)}
+          {discountHighlight && !expired && (
+            <span className="text-xs sm:text-sm font-black tracking-wide text-sky-200 bg-blue-600/20 border border-blue-400/35 px-3 py-1 rounded-lg">
+              {discountHighlight}
             </span>
-          ) : deal.discountPercent ? (
-            <span className="text-xs font-bold text-blue-300 bg-blue-500/10 border border-blue-500/25 px-2.5 py-1 rounded-lg">
-              {deal.discountPercent}% OFF
-            </span>
-          ) : null}
+          )}
         </div>
 
-        {/* Action Button: Copy Code + View Deal */}
+        {/* Primary Action Bar: One-Click Copy & Shop Flow */}
         <div className="flex items-center gap-2">
           {deal.code ? (
+            <>
+              <button
+                id={`btn-copy-code-${deal.id}`}
+                type="button"
+                onClick={handleCopyAndShop}
+                disabled={expired}
+                className={`flex-1 min-h-[44px] px-3.5 py-2.5 rounded-xl border text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.98] ${
+                  copiedCode
+                    ? 'bg-sky-500/20 border-sky-400/60 text-sky-100'
+                    : expired
+                      ? 'bg-[#151c2d] border-[#222c42] text-slate-500 cursor-not-allowed'
+                      : 'bg-blue-600 hover:bg-blue-500 border-blue-500 text-white shadow-md shadow-blue-950/50'
+                }`}
+                title={`Copy promo code ${deal.code}`}
+              >
+                {copiedCode ? (
+                  <>
+                    <Check className="w-4 h-4 text-sky-300 shrink-0" />
+                    <span>Copied!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-4 h-4 shrink-0" />
+                    <span className="font-mono tracking-wide truncate">{deal.code}</span>
+                  </>
+                )}
+              </button>
+
+              <a
+                href={merchantUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#182238] hover:bg-[#22304f] border border-[#2d3d61] text-slate-100 text-sm font-bold flex items-center justify-center gap-1.5 shrink-0 transition-all active:scale-[0.98]"
+                title={`Shop at ${deal.storeName}`}
+              >
+                <span>Shop</span>
+                <ExternalLink className="w-4 h-4 text-sky-300" />
+              </a>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleCardClick();
+                }}
+                className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold tracking-wide transition-all active:scale-[0.98] flex items-center justify-center gap-2 shadow-md shadow-blue-950/50"
+              >
+                <span>View Deal</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+
+              <a
+                href={merchantUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                aria-label={`Open ${deal.storeName}`}
+                title={`Shop at ${deal.storeName}`}
+                className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#182238] hover:bg-[#22304f] border border-[#2d3d61] text-slate-100 text-sm font-bold flex items-center justify-center gap-1.5 shrink-0 transition-all active:scale-[0.98]"
+              >
+                <ExternalLink className="w-4 h-4 text-sky-300" />
+              </a>
+            </>
+          )}
+        </div>
+
+        {/* Live Community Verification Bar */}
+        <div className="pt-2.5 border-t border-[#1b2438] flex items-center justify-between gap-2 text-xs">
+          <div className="flex items-center gap-1.5">
             <button
               type="button"
-              onClick={handleCopyCode}
-              className="px-3 py-2.5 rounded-xl bg-[#182032] hover:bg-[#222d46] border border-[#2c3750] text-slate-200 text-xs font-semibold flex items-center gap-1.5 shrink-0 transition-colors"
-              title={`Copy code: ${deal.code}`}
+              onClick={(e) => handleQuickVote(e, 'works')}
+              className={`min-h-[34px] px-2.5 py-1 rounded-lg border font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${
+                localVote === 'works'
+                  ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
+                  : 'bg-[#141c2e] text-slate-300 hover:text-white border-[#24304a] hover:border-slate-500'
+              }`}
+              title="Confirm this deal worked for you"
             >
-              {copied ? <Check className="w-3.5 h-3.5 text-blue-400" /> : <Copy className="w-3.5 h-3.5 text-slate-400" />}
-              <span className="font-mono">{copied ? 'Copied' : deal.code}</span>
+              <ThumbsUp className="w-3.5 h-3.5" />
+              <span>Worked</span>
+              {worksCount > 0 && (
+                <span className="font-mono text-slate-400">{worksCount}</span>
+              )}
             </button>
-          ) : null}
+
+            <button
+              type="button"
+              onClick={(e) => handleQuickVote(e, 'doesnt_work')}
+              className={`min-h-[34px] px-2.5 py-1 rounded-lg border font-semibold flex items-center gap-1.5 transition-all active:scale-95 ${
+                localVote === 'doesnt_work'
+                  ? 'bg-rose-500/20 text-rose-200 border-rose-400/50'
+                  : 'bg-[#141c2e] text-slate-400 hover:text-rose-200 border-[#24304a] hover:border-rose-500/40'
+              }`}
+              title="Flag as expired or not working"
+            >
+              <ThumbsDown className="w-3.5 h-3.5" />
+              <span>Expired</span>
+              {failedCount > 0 && (
+                <span className="font-mono text-slate-500">{failedCount}</span>
+              )}
+            </button>
+          </div>
 
           <button
             type="button"
-            onClick={handleCardClick}
-            className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold tracking-wide transition-colors flex items-center justify-center gap-1.5 shadow-sm shadow-blue-600/20"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleCardClick();
+            }}
+            className="text-xs font-bold text-blue-400 hover:text-blue-300 transition-colors whitespace-nowrap"
           >
-            <span>VIEW DEAL</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+            Details →
           </button>
         </div>
       </div>
-    </div>
+    </article>
   );
 };
 
+export const CouponCard = memo(CouponCardInner);

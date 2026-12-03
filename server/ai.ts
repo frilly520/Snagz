@@ -2,6 +2,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { db } from './db';
 import { pennyService } from './pennyService';
 import { 
+  Deal,
   NaturalSearchIntent, 
   ReceiptScanResult, 
   PriceFinderSearchResult, 
@@ -169,12 +170,75 @@ Return structured JSON.`;
 /**
  * Conversational Shopping Deal Assistant: ZIG — Your Deal Hunter
  */
+
+// --- ZIG live-deal filters ---
+// A deal counts as live for ZIG only when it has a real end date that is
+// still in the future. Old seed deals fail this test two ways: some are
+// dateless (no expirationDate and no weekly-ad end date), others carry a
+// past September expiry. The seed records themselves are NOT edited or
+// deleted here — ZIG just never lists them.
+function parseDealEndMs(value: string | undefined): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    // Date-only (e.g. weekly-ad endDate): live through the end of that day.
+    const [y, m, d] = trimmed.split('-').map(Number);
+    return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+  }
+  const t = new Date(trimmed).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+function getDealEndMs(d: Deal): number | null {
+  const candidates = [
+    d.expiration?.expirationDate,
+    (d as any).weeklyAd?.endDate,
+    (d as any).weeklyAdInfo?.endDate,
+  ];
+  let best: number | null = null;
+  for (const c of candidates) {
+    const t = parseDealEndMs(typeof c === 'string' ? c : undefined);
+    if (t !== null && (best === null || t > best)) best = t;
+  }
+  return best;
+}
+
+function hasFutureExpiry(d: Deal): boolean {
+  if (d.expiration?.isExpired) return false;
+  const end = getDealEndMs(d);
+  return end !== null && end > Date.now();
+}
+
+// Net profit computed from the same numbers ZIG prints (rewards + cashback
+// minus out-of-pocket), so the displayed math can never disagree with
+// itself. Falls back to the stored moneyMakerAmount for deals with no
+// savings recipe.
+function netProfit(d: Deal): number {
+  const r = d.savingsRecipe;
+  if (r) {
+    const earn = (r.totalRewardsEarned || 0) + (r.totalCashbackRebates || 0);
+    return Math.round((earn - (r.outOfPocketToday ?? 0)) * 100) / 100;
+  }
+  return d.moneyMakerAmount ?? 0;
+}
+
+function totalEarned(d: Deal): number {
+  const r = d.savingsRecipe;
+  if (r) {
+    return Math.round(((r.totalRewardsEarned || 0) + (r.totalCashbackRebates || 0)) * 100) / 100;
+  }
+  return 0;
+}
+
 export async function askDealAssistant(userMessage: string, conversationHistory: any[] = []): Promise<string> {
   const ai = getAi();
   
-  // Format live deals data snapshot for context grounding, prioritizing deals with savings recipes and money makers
-  const richDeals = db.deals.filter(d => d.savingsRecipe || d.dealType === 'EXTRABUCKS' || d.isMoneyMaker).slice(0, 12);
-  const regularDeals = db.deals.filter(d => !d.savingsRecipe && d.dealType !== 'EXTRABUCKS').slice(0, 8);
+  // Format live deals data snapshot for context grounding, prioritizing deals with savings recipes and money makers.
+  // Only deals with a real future expiry ground the model — stale/dateless
+  // seed deals must not leak into Gemini's answers either.
+  const richDeals = db.deals.filter(d => hasFutureExpiry(d) && (d.savingsRecipe || d.dealType === 'EXTRABUCKS' || d.isMoneyMaker)).slice(0, 12);
+  const regularDeals = db.deals.filter(d => hasFutureExpiry(d) && !d.savingsRecipe && d.dealType !== 'EXTRABUCKS').slice(0, 8);
   const dealsToContext = [...richDeals, ...regularDeals];
 
   const dealsContext = dealsToContext.map(d => {
@@ -234,7 +298,7 @@ CRITICAL INTEGRITY MANDATES:
         return response.text.trim();
       }
     } catch (err) {
-      console.warn('ZIG Gemini assistant fallback:', err);
+      console.warn('ZIG Gemini assistant fallback:', err instanceof Error ? err.message : err);
     }
   }
 
@@ -261,113 +325,131 @@ ${pennyLines}
 3. **Be Polite**: Cashiers are directed to sell penny items if you bring them to the register, but do not argue if an item has already been pulled.`;
   }
 
-  // 1. CVS or Drugstore Deal Recipes
+  // 1. CVS or Drugstore Deal Recipes — grounded in the live deal, never hardcoded
   if (lower.includes('cvs') || lower.includes('toothpaste') || lower.includes('colgate') || lower.includes('extrabucks') || lower.includes('transaction')) {
-    const colgateDeal = db.deals.find(d => d.id === 'deal-cvs-colgate-free');
+    const colgateDeal = db.deals.find(d => d.id === 'deal-cvs-colgate-optic-white-stack')
+      || db.deals.find(d => /colgate/i.test(d.title));
+    if (!colgateDeal || !colgateDeal.savingsRecipe || !hasFutureExpiry(colgateDeal)) {
+      return `### ⚡ ZIG's Top CVS Savings Recipe: Colgate
+No verified Colgate deal is live in the database right now — check the homepage deals list for this week's CVS ad before shopping. I won't quote a recipe I can't verify.`;
+    }
+    const r = colgateDeal.savingsRecipe;
     return `### ⚡ ZIG's Top CVS Savings Recipe: Colgate Total & Optic White
-**Status**: 100% FREE + $0.02 Money Maker (Verified Active)
+**Status**: ${colgateDeal.isMoneyMaker ? `Money Maker +$${colgateDeal.moneyMakerAmount?.toFixed(2)}` : 'Verified Active — NOT a money maker'}
 
 Here is your exact in-store execution blueprint:
-- **1. What to Buy**: 2x Colgate Total or Optic White Toothpastes on sale for **$4.99 each** ($9.98 subtotal, reg. $7.99 ea).
-- **2. Digital Coupons to Clip**: 
-  - -$4.00/2 Colgate Mfr Digital Coupon (Clip in CVS app)
-  - -$1.00/1 CVS Oral Care Store CRT
-- 💳 **3. Pay at Register (Out-of-Pocket Today)**: **$4.98**
-- 🎁 **4. Earn Back**: **$5.00 ExtraBucks Rewards** (prints at the bottom of your receipt)
-- 🎯 **5. Effective Net Cost**: **+$0.02 Net Profit (MONEY MAKER)**
+- **1. What to Buy**: ${r.whatToBuy}
+- 💳 **2. Pay at Register (Out-of-Pocket Today)**: **$${r.outOfPocketToday.toFixed(2)}**
+- 🎁 **3. Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${r.rewardsEarned[0]?.name || 'Rewards'}**
+- 🎯 **4. Effective Net Cost**: **$${r.effectiveNetCost.toFixed(2)} total**
+- ⏰ **Ad ends**: ${colgateDeal.expiration.label}
 
-💡 **ZIG's Rolling Rewards Tip**:
-Take that $5.00 ExtraBucks you just received, walk over to the pantry or detergent aisle in transaction #2, and use it towards a **$4.99 box of cereal or paper towels** to pay **$0.00 out of pocket**!`;
+${colgateDeal.description}`;
   }
 
-  // 2. Budget Scenarios: e.g. "I have $20", "$20 budget"
+  // 2. Budget Scenarios — built from live deals only, no invented prices
   if (lower.includes('20') || lower.includes('budget') || lower.includes('what should i buy')) {
+    const basket = db.deals.filter(d => d.savingsRecipe && hasFutureExpiry(d)).slice(0, 3);
+    if (!basket.length) {
+      return `### 🎯 ZIG's $20 High-Yield Basket Blueprint
+No verified deals with a savings recipe are live right now, so I can't build a real basket — check the homepage deals list for this week's ad.`;
+    }
+    const lines = basket.map(d => {
+      const r = d.savingsRecipe!;
+      return `- **${d.title}** (${d.storeName})\n  - Pay at register: **$${r.outOfPocketToday.toFixed(2)}** | Earn back: **$${r.totalRewardsEarned.toFixed(2)}** | Net: **$${r.effectiveNetCost.toFixed(2)}**`;
+    }).join('\n');
+    const pay = basket.reduce((s, d) => s + (d.savingsRecipe?.outOfPocketToday || 0), 0);
+    const earn = basket.reduce((s, d) => s + (d.savingsRecipe?.totalRewardsEarned || 0), 0);
+    const net = basket.reduce((s, d) => s + (d.savingsRecipe?.effectiveNetCost || 0), 0);
     return `### 🎯 ZIG's $20 High-Yield Basket Blueprint
-I hunted across the live database to build you a multi-item haul under $20 out-of-pocket that earns maximum rewards:
+Built from live verified deals in the database:
 
-**Transaction 1: CVS Dental Essentials (Money Maker)**
-- Buy: 2x Colgate Toothpaste ($9.98)
-- Clip -$5.00 coupons -> Pay at Register: **$4.98**
-- Earn: **$5.00 ExtraBucks**
-
-**Transaction 2: Target Grocery Stack**
-- Buy: Starbucks Coffee 12oz ($7.99 sale)
-- Target Circle 20% + $1.50 coupon -> Pay at Register: **$4.89**
-
-**Transaction 3: Quick Bites**
-- Chipotle BOGO Entree with code -> Pay at Register: **$9.50** for two bowls ($4.75 each)
+${lines}
 
 📊 **ZIG's Basket Breakdown**:
-- Total Register Out-of-Pocket: **$19.37** (Under your $20 budget!)
-- Total Retail Value: **$46.47**
-- Total Rewards Earned: **$5.00 CVS ExtraBucks**
-- 🎯 **Effective Net Cost**: **$14.37 for everything (69% total savings)**`;
+- Total Register Out-of-Pocket: **$${pay.toFixed(2)}**
+- Total Rewards Earned: **$${earn.toFixed(2)}**
+- 🎯 **Effective Net Cost**: **$${net.toFixed(2)}**`;
   }
 
-  // 3. Money Makers
+  // 3. Money Makers — only deals with a real future expiry AND a net
+  // profit strictly greater than $0. Old seed deals flagged as money makers
+  // (dateless, or expired in September) fail the expiry test; a $0.00 net
+  // "money maker" fails the profit test. The seed records are untouched —
+  // they are filtered here, not deleted.
   if (lower.includes('money maker') || lower.includes('moneymaker') || lower.includes('profit')) {
-    const mmDeals = db.deals.filter(d => d.isMoneyMaker || (d.moneyMakerAmount && d.moneyMakerAmount > 0));
+    const mmDeals = db.deals.filter(d =>
+      hasFutureExpiry(d) &&
+      (d.isMoneyMaker || (d.moneyMakerAmount && d.moneyMakerAmount > 0)) &&
+      netProfit(d) > 0
+    );
+    if (!mmDeals.length) {
+      return `### 💰 ZIG's Verified Money Makers
+No verified money maker is live this week — on every current deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
+    }
+    const lines = mmDeals.slice(0, 5).map((d, i) => {
+      const pay = d.savingsRecipe?.outOfPocketToday ?? d.outOfPocketPrice ?? 0;
+      const profit = netProfit(d);
+      if (d.savingsRecipe) {
+        const earn = totalEarned(d);
+        return `${i + 1}. **${d.title}** (${d.storeName}):\n   - Pay at Register: **$${pay.toFixed(2)}**\n   - Earn Back: **$${earn.toFixed(2)}**\n   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
+      }
+      return `${i + 1}. **${d.title}** (${d.storeName}):\n   - Pay at Register: **$${pay.toFixed(2)}**\n   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
+    }).join('\n\n');
     return `### 💰 ZIG's Verified Money Makers
 When rewards and receipt rebates exceed what you swipe your card for, that's a Money Maker!
 
-1. **CVS Colgate Optic White**:
-   - Pay at Register: **$4.98**
-   - Earn Back: **$5.00 ExtraBucks**
-   - **Net Profit**: **+$0.02 Money Maker**
-
-2. **CVS CoverGirl Eye Cosmetic**:
-   - Pay at Register: **$2.99** (after $3 mfr coupon)
-   - Earn Back: **$4.00 ExtraBucks**
-   - **Net Profit**: **+$1.01 Money Maker**
-
-3. **CVS Crest Pro-Health + Ibotta**:
-   - Pay at Register: **$3.99**
-   - Earn Back: **$3.00 ExtraBucks** + **$1.50 Ibotta Cash**
-   - **Net Profit**: **+$0.51 Money Maker**
+${lines}
 
 *ZIG note: Keep your register receipt intact so you can claim the instant ExtraBucks barcode and submit to Ibotta within 7 days.*`;
   }
 
-  // 4. Free Offers
+  // 4. Free Offers — only deals with a real future expiry
   if (lower.includes('free') || lower.includes('sample') || lower.includes('$0')) {
+    const freeDeals = db.deals.filter(d => hasFutureExpiry(d) && ((d.savingsRecipe && d.savingsRecipe.effectiveNetCost === 0) || d.estimatedFinalPrice === 0));
+    if (!freeDeals.length) {
+      return `### 🎁 ZIG's Top $0 Verified Free Deals
+No $0.00 deal is verified live this week. The closest CVS deals are on the /freebies page, listed as NOT free.`;
+    }
+    const lines = freeDeals.slice(0, 5).map((d, i) => `${i + 1}. **${d.title}** (${d.storeName}):\n   - **Cost**: **$0.00** — ${d.expiration.label}`).join('\n\n');
     return `### 🎁 ZIG's Top $0 Verified Free Deals
 Here are verified zero-cost opportunities currently live in the database:
 
-1. **US National Parks Annual Pass**:
-   - **Cost**: **$0.00 100% Free** (Reg $80.00)
-   - **Who qualifies**: US Military, Veterans, and families with 4th-grade students.
-2. **Apple Music 3-Month Trial**:
-   - **Cost**: **$0.00 Free Trial** (Cancel anytime before renewal in Apple ID settings).
-3. **Sephora 2 Deluxe Beauty Samples**:
-   - **Cost**: **$0.00 Free with any online order** at checkout.
-4. **CVS Colgate Toothpaste**:
-   - **Cost**: **$0.00 Effective** (+ $0.02 Money Maker after ExtraBucks).`;
+${lines}`;
   }
 
-  // 5. Expiring Today Deals
+  // 5. Expiring Today Deals — must also have a real future expiry (a stale
+  // daysRemaining snapshot alone does not prove a deal is still live)
   if (lower.includes('expir') || lower.includes('ending') || lower.includes('urgent') || lower.includes('today')) {
-    return `### ⏰ ZIG's Alert: Deals Expiring Today
-These promotions are in their final hours according to store ad schedules:
+    const expiring = db.deals
+      .filter(d => hasFutureExpiry(d) && d.expiration.daysRemaining !== undefined && d.expiration.daysRemaining <= 3 && !d.expiration.isExpired)
+      .sort((a, b) => (a.expiration.daysRemaining ?? 99) - (b.expiration.daysRemaining ?? 99));
+    if (!expiring.length) {
+      return `### ⏰ ZIG's Alert: Deals Expiring Today
+Nothing in the live database expires in the next 3 days.`;
+    }
+    const lines = expiring.slice(0, 5).map((d, i) => `${i + 1}. **${d.title}** (${d.storeName}):\n   - ${d.expiration.label} — net **$${(d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice ?? 0).toFixed(2)}**`).join('\n\n');
+    return `### ⏰ ZIG's Alert: Deals Expiring Soon
+These live deals end soonest:
 
-1. **Domino's Pizza 50% Off Any Menu-Priced Pizza**:
-   - **Code**: \`50OFFMENU\`
-   - **Status**: Verified active, ends tonight at 11:59 PM local time.
-2. **Best Buy Tech Flash Drop**:
-   - Apple MacBook Air M3 markdown ($200 off) ends at weekly ad turnover.
-3. **Target Weekly Circle Bonus**:
-   - 20% Off Groceries & Household finishes with this week's ad cycle.`;
+${lines}`;
   }
 
-  // 6. Laundry / Household
+  // 6. Laundry / Household — only a deal with a real future expiry
   if (lower.includes('laundry') || lower.includes('tide') || lower.includes('gain') || lower.includes('detergent')) {
-    return `### 🧺 ZIG's Laundry Detergent Deal: Tide PODS & Gain Flings
-- **Store**: CVS Pharmacy (In-Store & Online)
-- **Spend Threshold**: Spend $20 on P&G, Get **$5.00 ExtraBucks**
-- **What to Buy**: 2x Tide PODS 32-42ct ($12.99 ea, reg $16.49) = **$25.98 total**
-- **Coupons**: -$3.00/1 Tide Digital + -$2.00/1 Gain Digital (CVS app)
-- 💳 **Pay at Register**: **$20.98**
-- 🎁 **Earn Back**: **$5.00 ExtraBucks** + **$2.00 Ibotta Cash**
-- 🎯 **Effective Net Cost**: **$13.98 for both tubs** ($6.99 ea vs $16.49 retail — **57.6% savings**!)`;
+    const laundry = db.deals.find(d => d.savingsRecipe && hasFutureExpiry(d) && /tide|gain|detergent|laundry/i.test(`${d.title} ${d.category}`));
+    if (!laundry || !laundry.savingsRecipe) {
+      return `### 🧺 ZIG's Laundry Detergent Deal
+No verified laundry deal is live in the database right now.`;
+    }
+    const r = laundry.savingsRecipe;
+    return `### 🧺 ZIG's Laundry Detergent Deal: ${laundry.title}
+- **Store**: ${laundry.storeName}
+- **What to Buy**: ${r.whatToBuy}
+- 💳 **Pay at Register**: **$${r.outOfPocketToday.toFixed(2)}**
+- 🎁 **Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${r.rewardsEarned[0]?.name || 'Rewards'}**
+- 🎯 **Effective Net Cost**: **$${r.effectiveNetCost.toFixed(2)}**
+- ⏰ ${laundry.expiration.label}`;
   }
 
   // General fallback

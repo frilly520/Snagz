@@ -5,8 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "tsx server.ts",
-    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs && esbuild server/api/*.ts --bundle --platform=node --format=esm --packages=external --outdir=api",
-    "build:api": "esbuild server/api/*.ts --bundle --platform=node --format=esm --packages=external --outdir=api",
+    "build": "vite build && esbuild server.ts --bundle --platform=node --format=cjs --packages=external --sourcemap --outfile=dist/server.cjs && esbuild server/api/router.ts --bundle --platform=node --format=esm --packages=external --outfile=api/index.js",
+    "build:api": "esbuild server/api/router.ts --bundle --platform=node --format=esm --packages=external --outfile=api/index.js",
     "start": "tsx server.ts",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"

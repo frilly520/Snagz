@@ -1,66 +1,129 @@
-import React, { useState } from 'react';
-import { 
-  X, 
-  ExternalLink, 
-  Copy, 
-  Check, 
-  ShieldCheck, 
-  Clock, 
-  ThumbsUp, 
-  ThumbsDown, 
-  Share2, 
-  Flag, 
-  CheckCircle2,
-  Gift,
-  Tag
+import React, { useState, useEffect } from 'react';
+import {
+  X,
+  ExternalLink,
+  Copy,
+  Check,
+  ShieldCheck,
+  Clock,
+  ThumbsUp,
+  ThumbsDown,
+  Share2,
+  AlertCircle
 } from 'lucide-react';
-import { Deal } from '../types';
+import { Deal, SupportedCurrency } from '../types';
+import {
+  copyToClipboard,
+  formatDealShareText,
+  formatExpirationShort,
+  getDealMerchantUrl,
+  isDealExpiredNow
+} from '../utils/seo';
 
 interface DealDetailsModalProps {
   deal: Deal | null;
+  currency?: SupportedCurrency;
   onClose: () => void;
   onVote?: (dealId: string, type: 'works' | 'doesnt_work') => void;
   onReport?: (dealId: string, reportType: string, comment?: string) => void;
+  onNotify?: (message: string) => void;
 }
 
 export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
   deal,
+  currency = 'USD',
   onClose,
   onVote,
-  onReport
+  onReport,
+  onNotify
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+  const [copiedShare, setCopiedShare] = useState(false);
   const [userVoted, setUserVoted] = useState<'works' | 'doesnt_work' | null>(null);
   const [showReport, setShowReport] = useState(false);
   const [reportComment, setReportComment] = useState('');
   const [reportSubmitted, setReportSubmitted] = useState(false);
 
+  // Reset per-deal modal state whenever the selected deal changes
+  useEffect(() => {
+    setCopiedCode(false);
+    setCopiedShare(false);
+    setUserVoted(null);
+    setShowReport(false);
+    setReportComment('');
+    setReportSubmitted(false);
+  }, [deal?.id]);
+
+  // Close on Escape key
+  useEffect(() => {
+    if (!deal) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [deal, onClose]);
+
   if (!deal) return null;
 
-  const handleCopyCode = () => {
-    if (!deal.code) return;
-    navigator.clipboard.writeText(deal.code);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
+  const symbol =
+    currency === 'CAD' ? 'C$' : currency === 'GBP' ? '£' : currency === 'EUR' ? '€' : '$';
+  const formatPrice = (val: number) => {
+    const sign = val < 0 ? '−' : '';
+    return `${sign}${symbol}${Math.abs(val).toFixed(2)}`;
   };
 
-  const handleShare = () => {
-    const url = window.location.origin + '?dealId=' + deal.id;
-    navigator.clipboard.writeText(url);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
+  const expired = isDealExpiredNow(deal);
+  const merchantUrl = getDealMerchantUrl(deal);
+  const expiryText = formatExpirationShort(
+    deal.expiration?.expirationDate,
+    deal.expiration?.label
+  );
+
+  const currentPrice =
+    typeof deal.currentPrice === 'number' && Number.isFinite(deal.currentPrice)
+      ? deal.currentPrice
+      : 0;
+  const finalPrice =
+    deal.savingsRecipe?.effectiveNetCost ??
+    (typeof deal.estimatedFinalPrice === 'number' && Number.isFinite(deal.estimatedFinalPrice)
+      ? deal.estimatedFinalPrice
+      : currentPrice);
+  const originalPrice =
+    typeof deal.originalPrice === 'number' && Number.isFinite(deal.originalPrice)
+      ? deal.originalPrice
+      : undefined;
+  const savings =
+    deal.estimatedSavingsDollar ??
+    (originalPrice !== undefined && originalPrice > finalPrice
+      ? Number((originalPrice - Math.max(0, finalPrice)).toFixed(2))
+      : 0);
+
+  const handleCopyCode = async () => {
+    if (!deal.code) return;
+    await copyToClipboard(deal.code);
+    setCopiedCode(true);
+    onNotify?.(`Code "${deal.code}" copied to clipboard`);
+    setTimeout(() => setCopiedCode(false), 2400);
+  };
+
+  const handleShare = async () => {
+    const text = formatDealShareText(deal, symbol);
+    await copyToClipboard(text);
+    setCopiedShare(true);
+    onNotify?.('Formatted deal summary & link copied');
+    setTimeout(() => setCopiedShare(false), 2400);
   };
 
   const handleVoteAction = (type: 'works' | 'doesnt_work') => {
     if (userVoted) return;
     setUserVoted(type);
-    if (onVote) onVote(deal.id, type);
+    onVote?.(deal.id, type);
   };
 
   const handleReportSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (onReport) onReport(deal.id, 'issue', reportComment);
+    onReport?.(deal.id, 'issue', reportComment);
     setReportSubmitted(true);
     setTimeout(() => {
       setShowReport(false);
@@ -69,138 +132,180 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
     }, 2000);
   };
 
-  const finalPrice = deal.estimatedFinalPrice ?? deal.currentPrice;
-  const originalPrice = deal.originalPrice;
-  const savings = deal.estimatedSavingsDollar || (originalPrice && originalPrice > finalPrice ? originalPrice - finalPrice : 0);
-
-  // Compile clear, easy-to-understand steps
-  const steps: string[] = deal.howToGetSteps && deal.howToGetSteps.length > 0
-    ? deal.howToGetSteps.map(s => s.replace(/^\d+[\.\)]\s*/, ''))
-    : [
-        `Visit ${deal.storeName} online or in-store`,
-        deal.code ? `Apply promo code "${deal.code}" at checkout` : 'Promotional discount is applied automatically in cart',
-        deal.savingsRecipe?.totalRewardsEarned ? `Earn $${deal.savingsRecipe.totalRewardsEarned.toFixed(2)} in store reward points` : 'Select standard shipping or free store pickup',
-        `Complete checkout to secure final price of $${finalPrice.toFixed(2)}`
-      ];
+  const steps: string[] =
+    deal.howToGetSteps && deal.howToGetSteps.length > 0
+      ? deal.howToGetSteps.map((s) => s.replace(/^\d+[\.\)]\s*/, ''))
+      : [
+          `Visit ${deal.storeName} online or in-store`,
+          deal.code
+            ? `Apply promo code "${deal.code}" at checkout`
+            : 'Promotional discount applies automatically in cart or with store loyalty account',
+          deal.savingsRecipe?.totalRewardsEarned
+            ? `Earn ${formatPrice(deal.savingsRecipe.totalRewardsEarned)} in store rewards`
+            : 'Verify price and any store-specific limits at checkout',
+          `Complete purchase for an estimated net of ${formatPrice(finalPrice)}`
+        ];
 
   return (
-    <div 
+    <div
       id="deal-details-modal-overlay"
       className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm overflow-y-auto"
       onClick={onClose}
     >
-      <div 
+      <div
         id="deal-details-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="deal-modal-title"
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-lg bg-[#121624] border border-[#222b3e] rounded-2xl p-5 sm:p-6 shadow-2xl my-6 max-h-[92vh] overflow-y-auto"
+        className="relative w-full max-w-xl bg-[#111726] border border-[#26334f] rounded-2xl p-5 sm:p-6 shadow-2xl my-6 max-h-[92vh] overflow-y-auto"
       >
-        {/* Top Header: Store Info & Close */}
-        <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#1e2538] mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-lg overflow-hidden bg-[#0d101a] border border-[#222b3e] flex items-center justify-center p-1 shrink-0">
-              <img 
-                src={deal.storeLogo} 
-                alt={deal.storeName} 
+        {/* Top Header */}
+        <div className="flex items-center justify-between gap-3 pb-4 border-b border-[#1e283e] mb-4">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#0a0e18] border border-[#24304a] flex items-center justify-center p-1.5 shrink-0">
+              <img
+                src={deal.storeLogo}
+                alt={deal.storeName}
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-contain rounded"
               />
             </div>
-            <div>
-              <h2 className="font-bold text-sm text-white">{deal.storeName}</h2>
-              <span className="text-xs text-slate-400">{deal.storeDomain}</span>
+            <div className="min-w-0">
+              <h2 className="font-extrabold text-base text-white truncate">{deal.storeName}</h2>
+              <div className="flex items-center gap-2 text-xs text-slate-400 mt-0.5">
+                <span>{deal.storeDomain}</span>
+                {expiryText && (
+                  <>
+                    <span>•</span>
+                    <span className={expired ? 'text-rose-300 font-semibold' : 'text-slate-300'}>
+                      {expiryText}
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
               type="button"
               onClick={handleShare}
-              title="Share deal link"
-              className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#1a2133] transition-colors"
+              title="Copy formatted deal summary & link"
+              className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${
+                copiedShare
+                  ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
+                  : 'bg-[#182238] text-slate-200 hover:text-white border-[#293857]'
+              }`}
             >
-              {copiedLink ? <Check className="w-4 h-4 text-emerald-400" /> : <Share2 className="w-4 h-4" />}
+              {copiedShare ? <Check className="w-4 h-4 text-sky-300" /> : <Share2 className="w-4 h-4" />}
+              <span>{copiedShare ? 'Copied!' : 'Share'}</span>
             </button>
             <button
               id="btn-close-deal-details"
               type="button"
               onClick={onClose}
-              className="p-2 rounded-lg text-slate-400 hover:text-white hover:bg-[#1a2133] transition-colors"
+              aria-label="Close deal details"
+              className="min-w-[40px] min-h-[40px] rounded-xl text-slate-400 hover:text-white hover:bg-[#1a243b] flex items-center justify-center transition-colors"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
         </div>
 
-        {/* Product Title & Short Description */}
-        <div className="mb-4">
-          <h1 className="text-xl sm:text-2xl font-black text-white leading-tight mb-1.5">
+        {/* Expired Notice if applicable */}
+        {expired && (
+          <div className="mb-4 p-3.5 rounded-xl bg-rose-500/15 border border-rose-500/35 text-sm text-rose-200 flex items-center gap-2.5 font-semibold">
+            <AlertCircle className="w-5 h-5 text-rose-300 shrink-0" />
+            <span>This deal has expired and may no longer be available at this price.</span>
+          </div>
+        )}
+
+        {/* Title & Description */}
+        <div className="mb-5">
+          <h3 id="deal-modal-title" className="text-xl sm:text-2xl font-black text-white leading-snug mb-2">
             {deal.title}
-          </h1>
-          <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+          </h3>
+          <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
             {deal.description}
           </p>
         </div>
 
         {/* Price & Savings Summary Box */}
-        <div className="mb-5 p-4 rounded-xl bg-[#171d2e] border border-[#232c42]">
-          <div className="grid grid-cols-3 gap-2 text-center">
+        <div className="mb-5 p-4 rounded-xl bg-[#161e32] border border-[#263452]">
+          <div className="grid grid-cols-3 gap-3 text-center">
             <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-1">
-                Current Price
+              <span className="text-xs uppercase font-bold text-slate-400 tracking-wider block mb-1">
+                Sale Price
               </span>
-              <span className="text-lg sm:text-xl font-black text-white">
-                ${deal.currentPrice.toFixed(2)}
+              <span className="text-lg sm:text-xl font-black text-white font-mono">
+                {formatPrice(currentPrice)}
               </span>
             </div>
 
             <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block mb-1">
-                Original Price
+              <span className="text-xs uppercase font-bold text-slate-400 tracking-wider block mb-1">
+                Regular
               </span>
-              <span className="text-lg sm:text-xl font-bold text-slate-400 line-through">
-                {originalPrice ? `$${originalPrice.toFixed(2)}` : '—'}
+              <span className="text-lg sm:text-xl font-bold text-slate-400 line-through font-mono">
+                {originalPrice !== undefined ? formatPrice(originalPrice) : '—'}
               </span>
             </div>
 
             <div>
-              <span className="text-[10px] uppercase font-bold text-emerald-400 tracking-wider block mb-1">
-                Total Savings
+              <span className="text-xs uppercase font-bold text-sky-300 tracking-wider block mb-1">
+                Savings
               </span>
-              <span className="text-lg sm:text-xl font-black text-emerald-400">
-                {savings > 0 ? `$${savings.toFixed(2)}` : 'Verified'}
+              <span className="text-lg sm:text-xl font-black text-sky-300 font-mono">
+                {savings > 0 ? formatPrice(savings) : 'Verified'}
               </span>
             </div>
           </div>
         </div>
 
-        {/* HOW TO GET THIS PRICE */}
-        <div className="mb-5">
-          <div className="flex items-center justify-between mb-3">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              How to Get This Price
-            </h3>
-            {deal.code && (
-              <button
-                type="button"
-                onClick={handleCopyCode}
-                className="px-2.5 py-1 rounded-md bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/30 text-blue-300 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-              >
-                {copiedCode ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-                <span>Code: <strong className="font-mono text-white">{deal.code}</strong></span>
-              </button>
-            )}
+        {/* Copy & Shop Promo Code Box if Code Exists */}
+        {deal.code && (
+          <div className="mb-5 p-4 rounded-xl bg-[#0b101d] border border-dashed border-blue-400/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span className="text-xs uppercase font-bold text-slate-400 tracking-wider block">
+                Promo Code
+              </span>
+              <span className="text-xl font-black font-mono text-white tracking-wider">
+                {deal.code}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={handleCopyCode}
+              className={`min-h-[44px] px-4 py-2 rounded-xl text-sm font-bold flex items-center justify-center gap-2 transition-all active:scale-95 ${
+                copiedCode
+                  ? 'bg-sky-500/25 border border-sky-400/60 text-sky-100'
+                  : 'bg-blue-600 hover:bg-blue-500 text-white'
+              }`}
+            >
+              {copiedCode ? <Check className="w-4 h-4 text-sky-300" /> : <Copy className="w-4 h-4" />}
+              <span>{copiedCode ? 'Code Copied!' : 'Copy Code'}</span>
+            </button>
           </div>
+        )}
 
-          <div className="space-y-2">
+        {/* How to Get This Price */}
+        <div className="mb-5">
+          <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-300 mb-3 flex items-center gap-1.5">
+            <ShieldCheck className="w-4 h-4 text-sky-400" />
+            <span>How to Get This Price</span>
+          </h4>
+
+          <div className="space-y-2.5">
             {steps.map((step, idx) => (
-              <div 
+              <div
                 key={idx}
-                className="flex items-start gap-3 p-3 rounded-xl bg-[#141926] border border-[#202738]"
+                className="flex items-start gap-3 p-3.5 rounded-xl bg-[#141b2d] border border-[#222d44]"
               >
-                <div className="w-5 h-5 rounded-full bg-blue-600/20 border border-blue-500/30 text-blue-400 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">
+                <div className="w-6 h-6 rounded-full bg-blue-600/20 border border-blue-400/40 text-blue-300 text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                   {idx + 1}
                 </div>
-                <div className="text-xs sm:text-sm text-slate-200 leading-snug">
+                <div className="text-sm text-slate-200 leading-relaxed">
                   {step}
                 </div>
               </div>
@@ -208,69 +313,72 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
           </div>
         </div>
 
-        {/* FINAL PRICE Summary Banner */}
-        <div className="mb-5 p-4 rounded-xl bg-[#101524] border border-blue-500/30 flex items-center justify-between">
+        {/* Final Net Price Banner */}
+        <div className="mb-5 p-4 rounded-xl bg-[#0e1424] border border-blue-500/35 flex items-center justify-between gap-3">
           <div>
-            <span className="text-[10px] uppercase font-bold text-blue-400 tracking-wider block">
-              Final Price
+            <span className="text-xs uppercase font-bold text-sky-300 tracking-wider block">
+              {finalPrice < 0 ? 'Net Profit (Moneymaker)' : 'Estimated Net Cost'}
             </span>
-            <span className="text-2xl sm:text-3xl font-black text-white">
-              ${finalPrice.toFixed(2)}
+            <span className="text-2xl sm:text-3xl font-black text-white font-mono">
+              {formatPrice(finalPrice)}
             </span>
           </div>
 
           {savings > 0 && (
             <div className="text-right">
-              <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider block">
-                Savings
+              <span className="text-xs uppercase font-bold text-slate-400 tracking-wider block">
+                Total Savings
               </span>
-              <span className="text-lg font-black text-emerald-400">
-                ${savings.toFixed(2)} ({deal.estimatedSavingsPercent ?? Math.round((savings / (originalPrice || finalPrice + savings)) * 100)}% off)
+              <span className="text-lg font-black text-sky-300 font-mono">
+                {formatPrice(savings)}
+                {originalPrice && originalPrice > 0
+                  ? ` (${Math.round((savings / originalPrice) * 100)}% off)`
+                  : ''}
               </span>
             </div>
           )}
         </div>
 
-        {/* Primary Action Button */}
+        {/* Primary Retailer Launch CTA */}
         <a
           id="btn-modal-open-store-deal"
-          href={deal.directUrl || deal.affiliateUrl || `https://${deal.storeDomain}`}
+          href={merchantUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold flex items-center justify-center gap-2 transition-colors shadow-lg shadow-blue-600/20 mb-4"
+          className="w-full min-h-[48px] py-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm sm:text-base font-bold flex items-center justify-center gap-2 transition-all active:scale-[0.99] shadow-lg shadow-blue-950/60 mb-4"
         >
-          <span>OPEN DEAL AT {deal.storeName.toUpperCase()}</span>
+          <span>Shop at {deal.storeName}</span>
           <ExternalLink className="w-4 h-4" />
         </a>
 
-        {/* Feedback & Voting Footer */}
-        <div className="pt-3 border-t border-[#1e2538] flex items-center justify-between text-xs text-slate-400">
+        {/* Community Verification & Report Footer */}
+        <div className="pt-3.5 border-t border-[#1e283e] flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
           <div className="flex items-center gap-2">
-            <span>Does this work?</span>
+            <span className="text-xs font-semibold text-slate-300">Did this work?</span>
             <button
               type="button"
               onClick={() => handleVoteAction('works')}
               disabled={userVoted !== null}
-              className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] transition-colors ${
-                userVoted === 'works' 
-                  ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40' 
-                  : 'bg-[#141926] border-[#222b3e] hover:text-white'
+              className={`min-h-[36px] flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-bold transition-colors ${
+                userVoted === 'works'
+                  ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
+                  : 'bg-[#151d30] border-[#25324e] text-slate-200 hover:text-white'
               }`}
             >
-              <ThumbsUp className="w-3 h-3" />
-              <span>Works</span>
+              <ThumbsUp className="w-3.5 h-3.5" />
+              <span>Worked</span>
             </button>
             <button
               type="button"
               onClick={() => handleVoteAction('doesnt_work')}
               disabled={userVoted !== null}
-              className={`flex items-center gap-1 px-2 py-1 rounded-md border text-[11px] transition-colors ${
-                userVoted === 'doesnt_work' 
-                  ? 'bg-rose-500/20 text-rose-400 border-rose-500/40' 
-                  : 'bg-[#141926] border-[#222b3e] hover:text-white'
+              className={`min-h-[36px] flex items-center gap-1.5 px-3 py-1 rounded-lg border text-xs font-bold transition-colors ${
+                userVoted === 'doesnt_work'
+                  ? 'bg-rose-500/20 text-rose-200 border-rose-400/50'
+                  : 'bg-[#151d30] border-[#25324e] text-slate-300 hover:text-rose-200'
               }`}
             >
-              <ThumbsDown className="w-3 h-3" />
+              <ThumbsDown className="w-3.5 h-3.5" />
               <span>Expired</span>
             </button>
           </div>
@@ -278,40 +386,42 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
           <button
             type="button"
             onClick={() => setShowReport(!showReport)}
-            className="text-slate-400 hover:text-slate-300 underline text-[11px]"
+            className="text-slate-400 hover:text-slate-200 underline text-xs font-medium"
           >
             Report Issue
           </button>
         </div>
 
-        {/* Report Form (collapsible) */}
+        {/* Collapsible Report Form */}
         {showReport && (
-          <form onSubmit={handleReportSubmit} className="mt-3 p-3 rounded-lg bg-[#141926] border border-[#222b3e] text-xs">
+          <form onSubmit={handleReportSubmit} className="mt-3 p-3.5 rounded-xl bg-[#141b2d] border border-[#24304a] text-sm">
             {reportSubmitted ? (
-              <div className="text-emerald-400 font-semibold py-1 text-center">
-                Thank you. Our deal verification team will review this.
+              <div className="text-sky-300 font-bold py-1 text-center">
+                Thanks — we’ve logged your report for review.
               </div>
             ) : (
               <>
-                <label className="block text-slate-300 mb-1 font-medium">What's wrong with this deal?</label>
+                <label className="block text-slate-200 mb-1.5 font-semibold text-xs">
+                  What’s wrong with this deal?
+                </label>
                 <input
                   type="text"
                   value={reportComment}
                   onChange={(e) => setReportComment(e.target.value)}
-                  placeholder="e.g., Promo code expired, out of stock, price changed..."
-                  className="w-full px-3 py-1.5 rounded-md bg-[#0e121c] border border-[#222b3e] text-white text-xs mb-2 focus:outline-none focus:border-blue-500"
+                  placeholder="e.g. Promo code expired, price changed, out of stock..."
+                  className="w-full min-h-[40px] px-3 py-2 rounded-lg bg-[#0b101d] border border-[#263452] text-white text-sm mb-2.5 focus:outline-none focus:border-blue-500"
                 />
                 <div className="flex justify-end gap-2">
                   <button
                     type="button"
                     onClick={() => setShowReport(false)}
-                    className="px-2.5 py-1 rounded text-slate-400 hover:text-white"
+                    className="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white"
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
-                    className="px-3 py-1 rounded bg-blue-600 hover:bg-blue-500 text-white font-semibold"
+                    className="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-bold"
                   >
                     Submit Report
                   </button>
