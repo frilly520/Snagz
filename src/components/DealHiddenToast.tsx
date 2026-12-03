@@ -89,11 +89,11 @@ export const DealHiddenToast: React.FC<DealHiddenToastProps> = ({
 
       {/* Optional Reason Selector */}
       <div className="mt-3 pt-2.5 border-t border-[#1f2638]">
-        <div className="text-[11px] text-slate-400 mb-1.5 flex items-center justify-between">
+        <div className="text-xs text-slate-400 mb-2 flex items-center justify-between">
           <span>Why did you hide this? <span className="text-slate-500">(Optional)</span></span>
           {selectedReason && (
-            <span className="text-emerald-400 font-medium flex items-center gap-1 text-[10px]">
-              <Check className="w-3 h-3" /> Saved
+            <span className="text-sky-300 font-semibold flex items-center gap-1 text-xs">
+              <Check className="w-3.5 h-3.5" /> Saved
             </span>
           )}
         </div>
@@ -106,10 +106,10 @@ export const DealHiddenToast: React.FC<DealHiddenToastProps> = ({
                 key={reason}
                 type="button"
                 onClick={() => handleReasonClick(reason)}
-                className={`text-[10px] px-2.5 py-1 rounded-lg border transition-all ${
+                className={`text-xs px-3 py-1.5 rounded-lg border transition-all ${
                   isSelected
                     ? 'bg-blue-600 text-white border-blue-500 font-bold'
-                    : 'bg-[#141926] hover:bg-[#1b2336] text-slate-300 border-[#222b3e] hover:border-slate-600 font-medium'
+                    : 'bg-[#141926] hover:bg-[#1b2336] text-slate-200 border-[#222b3e] hover:border-slate-500 font-medium'
                 }`}
               >
                 {reason}

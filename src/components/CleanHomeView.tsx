@@ -1,57 +1,68 @@
-import React, { useState } from 'react';
-import { 
-  Flame, 
-  ArrowRight, 
-  Store as StoreIcon, 
-  Tag, 
-  Sparkles, 
-  CheckCircle2,
+import React, { useState, useMemo } from 'react';
+import {
+  Flame,
+  ArrowRight,
+  Store as StoreIcon,
+  Tag,
+  Sparkles,
   ArrowUpDown,
   Search,
-  ShieldCheck,
-  Zap,
-  ShoppingBag
+  X
 } from 'lucide-react';
 import { Deal, Store, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
 import { LiveCouponRadar } from './LiveCouponRadar';
+import { DealCardSkeleton } from './DealCardSkeleton';
 
 interface CleanHomeViewProps {
   deals: Deal[];
   stores: Store[];
   currency: SupportedCurrency;
   savedDealIds: Set<string>;
+  isLoading?: boolean;
   onToggleSaveDeal: (dealId: string) => void;
   onOpenDetails: (deal: Deal) => void;
+  onOpenAddToList?: (deal: Deal) => void;
+  onVote?: (dealId: string, type: 'works' | 'doesnt_work') => void;
   onHideDeal: (deal: Deal) => void;
   onReportDeal: (deal: Deal) => void;
   onTriggerConfirmation?: (deal: Deal) => void;
   onNavigateTab: (tab: any, query?: string) => void;
   onSelectStore: (storeName: string) => void;
   onDealsUpdated?: (freshDeals: Deal[]) => void;
+  onQuickDealSearch?: (query: string) => void;
+  onNotify?: (message: string) => void;
 }
 
 const FEATURED_STORE_NAMES = [
-  'Target',
-  'Walmart',
-  'Amazon',
-  'Best Buy',
   'CVS Pharmacy',
   'Walgreens',
-  'Home Depot',
-  'Nike'
+  'Target',
+  'Walmart',
+  'Dollar General',
+  'Amazon',
+  'Best Buy',
+  'Home Depot'
+];
+
+const QUICK_FILTER_CHIPS = [
+  { label: 'All Trending', query: '' },
+  { label: 'CVS Pharmacy', query: 'CVS' },
+  { label: 'Walgreens', query: 'Walgreens' },
+  { label: 'Target', query: 'Target' },
+  { label: 'Walmart', query: 'Walmart' },
+  { label: 'Dollar General', query: 'Dollar General' },
+  { label: 'Toothpaste & Oral Care', query: 'Colgate' },
+  { label: 'Laundry', query: 'Gain' }
 ];
 
 const POPULAR_PRICE_SEARCHES = [
   'Transmission Fluid',
-  'Dexron VI',
   '5W-30 Full Synthetic Oil',
   'Paper Towels',
-  'iPhone 17 Pro Case',
-  '2001 Dodge Ram 5.9 Water Pump',
+  'Dog Food',
   'Nike Air Max 270',
   'PS5',
-  'Dog Food',
   'Moog K7401'
 ];
 
@@ -60,29 +71,69 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
   stores,
   currency,
   savedDealIds,
+  isLoading = false,
   onToggleSaveDeal,
   onOpenDetails,
+  onOpenAddToList,
+  onVote,
   onHideDeal,
   onReportDeal,
   onTriggerConfirmation,
   onNavigateTab,
   onSelectStore,
-  onDealsUpdated
+  onDealsUpdated,
+  onQuickDealSearch,
+  onNotify
 }) => {
+  const [instantQuery, setInstantQuery] = useState('');
   const [quickPriceQuery, setQuickPriceQuery] = useState('');
 
-  // Pick 3 to 4 featured deals (top ranked)
-  const bestSnags = deals.slice(0, 4);
+  // Instant 5-second filtering right on the home screen (no signup or page load needed)
+  const filteredTrending = useMemo(() => {
+    const q = instantQuery.trim().toLowerCase();
+    if (!q) return deals.slice(0, 6);
+    return deals
+      .filter(
+        (d) =>
+          d.title.toLowerCase().includes(q) ||
+          d.storeName.toLowerCase().includes(q) ||
+          (d.category && d.category.toLowerCase().includes(q)) ||
+          (d.description && d.description.toLowerCase().includes(q)) ||
+          (d.code && d.code.toLowerCase().includes(q))
+      )
+      .slice(0, 6);
+  }, [deals, instantQuery]);
 
-  // Popular stores with logos
-  const popularStores = FEATURED_STORE_NAMES.map(name => {
-    const matched = stores.find(s => s.name.toLowerCase().includes(name.toLowerCase()) || name.toLowerCase().includes(s.name.toLowerCase()));
-    return {
-      name,
-      logo: matched?.logo || `https://logo.clearbit.com/${name.toLowerCase().replace(/\s+/g, '')}.com`,
-      dealCount: matched?.activeDealsCount || Math.floor(Math.random() * 12) + 4
-    };
-  });
+  // Real live deal counts per featured store (zero fabricated random counts)
+  const popularStores = useMemo(() => {
+    return FEATURED_STORE_NAMES.map((name) => {
+      const lower = name.toLowerCase();
+      const matched = stores.find(
+        (s) =>
+          s.name.toLowerCase() === lower ||
+          s.name.toLowerCase().includes(lower) ||
+          lower.includes(s.name.toLowerCase())
+      );
+      const liveCount = deals.filter(
+        (d) =>
+          (matched && d.storeId === matched.id) ||
+          d.storeName.toLowerCase().includes(lower.split(' ')[0])
+      ).length;
+
+      return {
+        name: matched?.name || name,
+        logo: matched?.logo || '',
+        dealCount: liveCount
+      };
+    });
+  }, [deals, stores]);
+
+  const handleInstantSearchSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (instantQuery.trim() && onQuickDealSearch) {
+      onQuickDealSearch(instantQuery.trim());
+    }
+  };
 
   const handlePriceSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -94,58 +145,131 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
   };
 
   return (
-    <div id="clean-home-view" className="space-y-12 py-3 max-w-6xl mx-auto animate-in fade-in duration-150">
-      {/* 1. Header / Welcome Statement: Clean, Large Typography, High Contrast */}
-      <section className="text-center max-w-3xl mx-auto pt-3 pb-2">
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-500/10 border border-blue-500/25 text-blue-300 text-xs sm:text-sm font-bold mb-4">
-          <CheckCircle2 className="w-4 h-4 text-blue-400" />
-          <span>Real Deals • Verified Promo Codes • Universal Price Finder</span>
+    <div id="clean-home-view" className="space-y-10 sm:space-y-12 py-2 max-w-6xl mx-auto">
+      {/* 1. 5-SECOND VALUE HOOK: Instant Search + Store Quick Chips */}
+      <section className="rounded-3xl bg-gradient-to-b from-[#131a2c] to-[#0e1320] border border-[#222d44] p-6 sm:p-9 shadow-xl">
+        <div className="max-w-3xl mx-auto text-center">
+          <h1 className="text-[28px] sm:text-5xl font-black text-white tracking-tight leading-[1.14] mb-3">
+            Find it. Save it. <span className="whitespace-nowrap text-blue-400">Snag it.</span>
+          </h1>
+          <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl mx-auto mb-6">
+            Real weekly circulars, verified coupon stacks, and working promo codes. Browse and copy instantly — no account required.
+          </p>
+
+          {/* Instant Store & Deal Search Bar */}
+          <form onSubmit={handleInstantSearchSubmit} className="relative flex items-center max-w-2xl mx-auto mb-4">
+            <Search className="w-5 h-5 text-blue-400 absolute left-4 pointer-events-none" />
+            <input
+              id="home-instant-search"
+              type="text"
+              value={instantQuery}
+              onChange={(e) => setInstantQuery(e.target.value)}
+              placeholder="Search stores, items, or promo codes (e.g. CVS, Colgate, Gain, Walmart)..."
+              className="w-full min-h-[52px] pl-12 pr-32 py-3 rounded-2xl bg-[#090d16] border border-[#283553] hover:border-[#394b74] focus:border-blue-500 text-white placeholder-slate-400 text-base font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/25 transition-colors"
+            />
+            {instantQuery && (
+              <button
+                type="button"
+                onClick={() => setInstantQuery('')}
+                aria-label="Clear quick search"
+                className="absolute right-[104px] p-2 text-slate-400 hover:text-white transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+            <button
+              type="submit"
+              className="absolute right-2 min-h-[40px] px-4 sm:px-5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold shadow transition-all active:scale-95"
+            >
+              Find Deals
+            </button>
+          </form>
+
+          {/* Instant Filter Chips */}
+          <div className="flex items-center justify-start sm:flex-wrap sm:justify-center gap-2 overflow-x-auto sm:overflow-visible pb-1 no-scrollbar">
+            {QUICK_FILTER_CHIPS.map((chip) => {
+              const active = instantQuery.trim().toLowerCase() === chip.query.toLowerCase();
+              return (
+                <button
+                  key={chip.label}
+                  type="button"
+                  onClick={() => setInstantQuery(chip.query)}
+                  className={`min-h-[38px] px-3.5 py-1.5 rounded-xl border text-sm font-semibold whitespace-nowrap transition-all active:scale-95 shrink-0 ${
+                    active
+                      ? 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-950/60'
+                      : 'bg-[#141c2f] hover:bg-[#1b2640] text-slate-200 border-[#25324e] hover:border-[#364972]'
+                  }`}
+                >
+                  {chip.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-        <h1 className="text-3xl sm:text-5xl font-black text-white tracking-tight leading-tight mb-3">
-          Smart Shopping & Real Savings
-        </h1>
-        <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-2xl mx-auto">
-          Compare real prices across 18 major retailers, discover hand-verified coupon stacks, and check active promo codes without spam.
-        </p>
       </section>
 
-      {/* 2. ⚡ LIVE COUPON RADAR (Real-Time Krazy Coupon Lady & Koupons.ai Stacks) */}
+      {/* 2. TOP TRENDING DEALS (Immediately Usable Below the Hero) */}
       <section>
-        <LiveCouponRadar onDealsUpdated={onDealsUpdated || (() => {})} />
-      </section>
-
-      {/* 3. 🔥 BEST SNAGS (3-4 Top Featured Deals) */}
-      <section>
-        <div className="flex items-center justify-between mb-5 pb-2 border-b border-[#1c2438]">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-orange-500/10 text-orange-400 border border-orange-500/25">
-              <Flame className="w-5 h-5 fill-orange-400/20" />
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 pb-3 border-b border-[#1d263b]">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-400/30">
+              <Flame className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                BEST SNAGS TODAY
+                {instantQuery.trim()
+                  ? `Instant Matches for "${instantQuery.trim()}"`
+                  : 'Top Trending Snags Today'}
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400">Hand-verified deals active right now with confirmed checkout pricing</p>
+              <p className="text-sm text-slate-400 mt-0.5">
+                {instantQuery.trim()
+                  ? `${filteredTrending.length} matching offers ready to copy & shop`
+                  : 'Real store circulars and verified coupon stacks active right now'}
+              </p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => onNavigateTab('deals')}
-            className="text-xs sm:text-sm font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1.5 transition-colors group"
+            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#141b2d] hover:bg-[#1c2640] border border-[#24314e] text-sm font-bold text-blue-300 hover:text-white flex items-center gap-1.5 transition-all self-start sm:self-auto group"
           >
-            <span>View All Deals</span>
+            <span>Browse All {deals.length > 0 ? `${deals.length} ` : ''}Deals</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
 
-        {bestSnags.length === 0 ? (
-          <div className="p-10 text-center rounded-2xl bg-[#121624] border border-[#222b3e] text-slate-400 text-sm">
-            Loading today's best snags...
+        {isLoading && deals.length === 0 ? (
+          <DealCardSkeleton count={4} columns={2} />
+        ) : filteredTrending.length === 0 ? (
+          <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
+            <Tag className="w-10 h-10 text-slate-500 mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-white mb-1">
+              No active deals match "{instantQuery}"
+            </h3>
+            <p className="text-sm text-slate-400 max-w-md mx-auto mb-5">
+              Try a broader store name like CVS, Walgreens, or Target — or check our Verified Promo Codes tab.
+            </p>
+            <div className="flex items-center justify-center gap-3 flex-wrap">
+              <button
+                type="button"
+                onClick={() => setInstantQuery('')}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-colors"
+              >
+                Show All Trending
+              </button>
+              <button
+                type="button"
+                onClick={() => onNavigateTab('promocodes')}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#182238] hover:bg-[#22304f] border border-[#2b3b5e] text-slate-200 text-sm font-bold transition-colors"
+              >
+                Browse Promo Codes
+              </button>
+            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-            {bestSnags.map((deal) => (
+            {filteredTrending.map((deal) => (
               <CouponCard
                 key={deal.id}
                 deal={deal}
@@ -153,129 +277,79 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
                 currency={currency}
                 onToggleSave={onToggleSaveDeal}
                 onOpenDetails={onOpenDetails}
+                onOpenAddToList={onOpenAddToList}
+                onVote={onVote}
                 onTriggerConfirmation={onTriggerConfirmation}
                 onHideDeal={onHideDeal}
                 onReportDeal={onReportDeal}
+                onNotify={onNotify}
               />
             ))}
           </div>
         )}
       </section>
 
-      {/* 3. 🔍 UNIVERSAL PRICE FINDER ENTRY (Prominent, High-Contrast Tool Card) */}
-      <section className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#10172a] via-[#0f1422] to-[#141b2d] border-2 border-blue-500/40 shadow-2xl relative overflow-hidden">
-        <div className="relative z-10">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/20 text-blue-300 text-xs font-bold border border-blue-500/40 mb-2">
-                <ArrowUpDown className="w-3.5 h-3.5 text-blue-400" />
-                <span>UNIVERSAL PRICE FINDER</span>
-              </div>
-              <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
-                Before You Buy: Check The Absolute Lowest Price
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1 max-w-2xl">
-                Compare identical products across Amazon, Walmart, Target, Best Buy, Home Depot, and 13 other authorized retailers with shipping and coupons included.
-              </p>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => onNavigateTab('pricefinder')}
-              className="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold flex items-center gap-2 self-start md:self-center shadow-lg shadow-blue-600/30 transition-all hover:scale-105 active:scale-95"
-            >
-              <span>Open Price Finder</span>
-              <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-
-          {/* Quick Search Form */}
-          <form onSubmit={handlePriceSearch} className="relative flex items-center mb-4">
-            <Search className="w-5 h-5 text-blue-400 absolute left-4 pointer-events-none" />
-            <input
-              type="text"
-              value={quickPriceQuery}
-              onChange={(e) => setQuickPriceQuery(e.target.value)}
-              placeholder="Search product name, model number, UPC, or brand to compare retailers..."
-              className="w-full pl-12 pr-32 py-3.5 sm:py-4 rounded-2xl bg-[#080c16] border border-[#222b3e] focus:border-blue-500 text-white placeholder-slate-400 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20 shadow-inner"
-            />
-            <button
-              type="submit"
-              className="absolute right-2 px-5 py-2 sm:py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold shadow transition-all"
-            >
-              Compare
-            </button>
-          </form>
-
-          {/* Popular comparison chips */}
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-            <span className="text-xs font-semibold text-slate-400 whitespace-nowrap flex items-center gap-1">
-              <Sparkles className="w-3.5 h-3.5 text-blue-400" /> Popular Checks:
-            </span>
-            {POPULAR_PRICE_SEARCHES.map((chip) => (
-              <button
-                key={chip}
-                type="button"
-                onClick={() => handleQuickChip(chip)}
-                className="text-xs px-3 py-1.5 rounded-full bg-[#161f33] hover:bg-blue-600/30 text-slate-200 hover:text-white border border-[#26334d] hover:border-blue-500/50 whitespace-nowrap transition-all font-medium"
-              >
-                {chip}
-              </button>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 4. 🏪 POPULAR STORES (Clean grid of major stores) */}
+      {/* 3. POPULAR STORES (Real Live Deal Counts) */}
       <section>
-        <div className="flex items-center justify-between mb-5 pb-2 border-b border-[#1c2438]">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/25">
+        <div className="flex items-end justify-between gap-3 mb-5 pb-3 border-b border-[#1d263b]">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-blue-500/15 text-blue-300 border border-blue-400/30">
               <StoreIcon className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                POPULAR STORES
+                Popular Stores
               </h2>
-              <p className="text-xs sm:text-sm text-slate-400">Direct deals and verified savings at your favorite retailers</p>
+              <p className="text-sm text-slate-400 mt-0.5">
+                Jump straight to active offers at major retailers
+              </p>
             </div>
           </div>
 
           <button
             type="button"
             onClick={() => onNavigateTab('stores')}
-            className="text-xs sm:text-sm font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1.5 transition-colors group"
+            className="text-sm font-bold text-blue-400 hover:text-blue-300 flex items-center gap-1.5 transition-colors group"
           >
             <span>All Stores</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5 sm:gap-4">
           {popularStores.map((store) => (
             <button
               key={store.name}
               type="button"
               onClick={() => onSelectStore(store.name)}
-              className="group p-4 rounded-2xl bg-[#121624] hover:bg-[#161c2e] border border-[#222b3e] hover:border-blue-500/40 flex items-center gap-3.5 transition-all text-left shadow-sm"
+              className="snagz-card group p-4 rounded-2xl flex items-center gap-3.5 text-left active:scale-[0.98]"
             >
-              <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#0c101a] border border-[#222b3e] p-1 flex items-center justify-center shrink-0">
-                <img 
-                  src={store.logo} 
-                  alt={store.name} 
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain rounded"
-                  onError={(e) => {
-                    (e.target as HTMLElement).style.display = 'none';
-                  }}
-                />
+              <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#0a0e18] border border-[#24304a] p-1.5 flex items-center justify-center shrink-0">
+                {store.logo ? (
+                  <img
+                    src={store.logo}
+                    alt={store.name}
+                    referrerPolicy="no-referrer"
+                    loading="lazy"
+                    className="w-full h-full object-contain rounded"
+                    onError={(e) => {
+                      (e.target as HTMLElement).style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <span className="text-sm font-black text-blue-300">
+                    {store.name.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs sm:text-sm font-bold text-white group-hover:text-blue-300 truncate transition-colors">
+                <div className="text-sm sm:text-base font-bold text-white group-hover:text-blue-300 truncate transition-colors">
                   {store.name}
                 </div>
-                <div className="text-[11px] text-slate-400 font-medium mt-0.5">
-                  {store.dealCount} active deals
+                <div className="text-xs text-slate-400 font-medium mt-0.5">
+                  {store.dealCount > 0
+                    ? `${store.dealCount} active ${store.dealCount === 1 ? 'deal' : 'deals'}`
+                    : 'Browse store'}
                 </div>
               </div>
             </button>
@@ -283,16 +357,83 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
         </div>
       </section>
 
-      {/* 5. 🏷️ VERIFIED PROMO CODES BANNER */}
-      <section className="p-6 rounded-2xl bg-[#0e1320] border border-[#1e2638] flex flex-col sm:flex-row items-center justify-between gap-4">
+      {/* 4. LIVE COUPON RADAR */}
+      <section>
+        <LiveCouponRadar onDealsUpdated={onDealsUpdated || (() => {})} />
+      </section>
+
+      {/* 5. UNIVERSAL PRICE FINDER ENTRY */}
+      <section className="p-6 sm:p-8 rounded-3xl bg-gradient-to-br from-[#121a2e] via-[#0f1525] to-[#131b2f] border border-[#28385a] shadow-xl">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5">
+          <div>
+            <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-300 mb-1.5">
+              <ArrowUpDown className="w-4 h-4 text-sky-400" />
+              <span>Universal Price Finder</span>
+            </div>
+            <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+              Compare Retailers Before You Buy
+            </h3>
+            <p className="text-sm sm:text-base text-slate-300 mt-1 max-w-2xl">
+              Search a product name, part number, or UPC to compare prices, shipping, and unit cost across major retailers.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('pricefinder')}
+            className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold flex items-center gap-2 self-start md:self-center shadow-lg shadow-blue-950/60 transition-all active:scale-95 shrink-0"
+          >
+            <span>Open Price Finder</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+
+        <form onSubmit={handlePriceSearch} className="relative flex items-center mb-4">
+          <Search className="w-5 h-5 text-blue-400 absolute left-4 pointer-events-none" />
+          <input
+            type="text"
+            value={quickPriceQuery}
+            onChange={(e) => setQuickPriceQuery(e.target.value)}
+            placeholder="Search product name, model number, or UPC..."
+            className="w-full min-h-[48px] pl-12 pr-28 py-3 rounded-2xl bg-[#090d16] border border-[#25324e] focus:border-blue-500 text-white placeholder-slate-400 text-sm sm:text-base font-medium focus:outline-none focus:ring-2 focus:ring-blue-500/20"
+          />
+          <button
+            type="submit"
+            className="absolute right-2 min-h-[38px] px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-all active:scale-95"
+          >
+            Compare
+          </button>
+        </form>
+
+        <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+          <span className="text-xs font-semibold text-slate-400 whitespace-nowrap flex items-center gap-1">
+            <Sparkles className="w-3.5 h-3.5 text-sky-400" /> Try:
+          </span>
+          {POPULAR_PRICE_SEARCHES.map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              onClick={() => handleQuickChip(chip)}
+              className="min-h-[34px] text-xs sm:text-sm px-3 py-1 rounded-full bg-[#162036] hover:bg-blue-600/25 text-slate-200 hover:text-white border border-[#273654] hover:border-blue-400/50 whitespace-nowrap transition-all font-medium"
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+      </section>
+
+      {/* 6. PROMO CODES CTA */}
+      <section className="p-6 rounded-2xl bg-[#101625] border border-[#222d44] flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-4 text-center sm:text-left">
-          <div className="w-12 h-12 rounded-2xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+          <div className="w-12 h-12 rounded-2xl bg-blue-500/15 border border-blue-400/30 flex items-center justify-center text-blue-300 shrink-0">
             <Tag className="w-6 h-6" />
           </div>
           <div>
-            <h3 className="text-lg font-black text-white">Looking for Online Promo Codes?</h3>
-            <p className="text-xs sm:text-sm text-slate-400 mt-0.5">
-              Browse tested and confirmed promo codes for Target, Nike, Lowe’s, CVS, and more.
+            <h3 className="text-lg sm:text-xl font-black text-white">
+              Need an Online Checkout Code?
+            </h3>
+            <p className="text-sm text-slate-400 mt-0.5">
+              One-click Copy &amp; Shop promo codes with clear terms and expiration dates.
             </p>
           </div>
         </div>
@@ -300,9 +441,9 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
         <button
           type="button"
           onClick={() => onNavigateTab('promocodes')}
-          className="px-6 py-2.5 rounded-xl bg-[#161f33] hover:bg-blue-600 text-white text-xs sm:text-sm font-bold border border-[#283652] transition-all whitespace-nowrap shadow-sm"
+          className="min-h-[44px] px-6 py-2.5 rounded-xl bg-[#182238] hover:bg-blue-600 text-white text-sm font-bold border border-[#2b3b5e] hover:border-blue-500 transition-all whitespace-nowrap active:scale-95"
         >
-          View Verified Promo Codes →
+          View Promo Codes →
         </button>
       </section>
     </div>

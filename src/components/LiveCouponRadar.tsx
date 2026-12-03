@@ -76,21 +76,20 @@ export const LiveCouponRadar: React.FC<LiveCouponRadarProps> = ({ onDealsUpdated
       <div className="relative z-10">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-4">
           <div className="flex items-center gap-3">
-            <div className="relative p-2.5 rounded-2xl bg-blue-500/15 border border-blue-500/30 text-blue-400">
-              <Radio className="w-5 h-5 animate-pulse" />
-              <span className="absolute top-1 right-1 w-2 h-2 rounded-full bg-emerald-400 ring-4 ring-emerald-400/20 animate-ping" />
+            <div className="p-2.5 rounded-2xl bg-blue-500/15 border border-blue-400/30 text-sky-300">
+              <Radio className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
                   LIVE COUPON RADAR
                 </h3>
-                <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-extrabold uppercase border border-emerald-500/40">
-                  REAL LIVE DATA
+                <span className="px-2.5 py-0.5 rounded-full bg-sky-500/15 text-sky-200 text-xs font-extrabold uppercase border border-sky-400/35">
+                  LIVE FEED
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-slate-300">
-                Actionable coupon matchups, moneymakers, and promo codes powered by <strong>The Krazy Coupon Lady</strong> &amp; <strong>Koupons.ai</strong>
+              <p className="text-sm text-slate-300 mt-0.5">
+                Scan active coupon matchups and promo codes across major stores
               </p>
             </div>
           </div>
@@ -100,10 +99,10 @@ export const LiveCouponRadar: React.FC<LiveCouponRadarProps> = ({ onDealsUpdated
             id="scan-all-live-btn"
             onClick={() => handleScan('hottest coupon matchups Krazy Coupon Lady Koupons.ai moneymakers')}
             disabled={isScanning}
-            className="px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-600/25 transition-all disabled:opacity-50 self-start sm:self-center"
+            className="min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold flex items-center justify-center gap-2 shadow-lg shadow-blue-950/50 transition-all active:scale-95 disabled:opacity-50 self-start sm:self-center"
           >
             <RefreshCw className={`w-4 h-4 ${isScanning ? 'animate-spin' : ''}`} />
-            <span>{isScanning ? 'Scanning Live Web...' : 'Scan Real Live Matchups'}</span>
+            <span>{isScanning ? 'Scanning Live Feeds...' : 'Scan Live Matchups'}</span>
           </button>
         </div>
 
@@ -111,7 +110,7 @@ export const LiveCouponRadar: React.FC<LiveCouponRadarProps> = ({ onDealsUpdated
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <span className="text-xs font-semibold text-slate-400 flex items-center gap-1 mr-1">
             <Zap className="w-3.5 h-3.5 text-amber-400" />
-            <span>Live Feeds:</span>
+            <span>Quick Scan:</span>
           </span>
           {QUICK_SEARCH_TOPICS.map((topic) => (
             <button
@@ -119,7 +118,7 @@ export const LiveCouponRadar: React.FC<LiveCouponRadarProps> = ({ onDealsUpdated
               type="button"
               onClick={() => handleScan(topic)}
               disabled={isScanning}
-              className="px-2.5 py-1 rounded-lg bg-[#1a2337] hover:bg-blue-900/40 text-slate-200 hover:text-blue-200 text-xs font-medium border border-slate-700/60 hover:border-blue-500/40 transition-all disabled:opacity-50"
+              className="min-h-[34px] px-3 py-1 rounded-lg bg-[#182238] hover:bg-blue-900/40 text-slate-200 hover:text-white text-xs sm:text-sm font-medium border border-[#283654] hover:border-blue-400/50 transition-all disabled:opacity-50"
             >
               {topic}
             </button>
@@ -129,7 +128,7 @@ export const LiveCouponRadar: React.FC<LiveCouponRadarProps> = ({ onDealsUpdated
         {/* Search input for specific item live scan */}
         <div className="flex items-center gap-2">
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               id="live-deal-search-input"
@@ -141,8 +140,8 @@ export const LiveCouponRadar: React.FC<LiveCouponRadarProps> = ({ onDealsUpdated
                   handleScan();
                 }
               }}
-              placeholder="Search live coupon matchup (e.g., Tide Pods, Colgate CVS, Amazon 50% off code, Huggies Target)..."
-              className="w-full pl-9 pr-3 py-2 bg-[#0c101d] border border-slate-700/80 rounded-xl text-xs sm:text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-blue-500"
+              placeholder="Search live coupon matchup (e.g. Tide Pods, Colgate CVS, Huggies Target)..."
+              className="w-full min-h-[44px] pl-10 pr-3 py-2 bg-[#0a0f1c] border border-[#263452] rounded-xl text-sm text-white placeholder:text-slate-400 focus:outline-none focus:border-blue-500"
             />
           </div>
           <button
@@ -150,7 +149,7 @@ export const LiveCouponRadar: React.FC<LiveCouponRadarProps> = ({ onDealsUpdated
             id="live-deal-search-btn"
             onClick={() => handleScan()}
             disabled={isScanning}
-            className="px-3.5 py-2 bg-[#1a2337] hover:bg-[#222f4b] text-blue-300 hover:text-white border border-blue-500/30 rounded-xl text-xs sm:text-sm font-bold transition-all disabled:opacity-50 whitespace-nowrap"
+            className="min-h-[44px] px-4 py-2 bg-[#182238] hover:bg-[#22304f] text-sky-200 hover:text-white border border-blue-400/35 rounded-xl text-sm font-bold transition-all disabled:opacity-50 whitespace-nowrap"
           >
             Search Live
           </button>
@@ -158,16 +157,16 @@ export const LiveCouponRadar: React.FC<LiveCouponRadarProps> = ({ onDealsUpdated
 
         {/* Live Status Notification */}
         {lastScannedResult && (
-          <div className="mt-3 p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/30 flex items-center justify-between text-xs text-emerald-300">
+          <div className="mt-3 p-3.5 rounded-xl bg-sky-950/50 border border-sky-400/35 flex items-center justify-between text-sm text-sky-200">
             <div className="flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-sky-300 shrink-0" />
               <span>
-                <strong>Live Feed Connected:</strong> {lastScannedResult.summary}
-                {lastScannedResult.dealCount ? ` (${lastScannedResult.dealCount} deals updated)` : ''}
+                <strong>Feed Updated:</strong> {lastScannedResult.summary}
+                {lastScannedResult.dealCount ? ` (${lastScannedResult.dealCount} deals refreshed)` : ''}
               </span>
             </div>
-            <span className="text-slate-400 text-[11px] shrink-0 ml-2">
-              Updated at {lastScannedResult.timestamp}
+            <span className="text-slate-400 text-xs shrink-0 ml-2">
+              {lastScannedResult.timestamp}
             </span>
           </div>
         )}

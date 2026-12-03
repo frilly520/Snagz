@@ -1,24 +1,34 @@
 import React, { useState } from 'react';
 import { Gift, ShieldCheck, CheckCircle2 } from 'lucide-react';
-import { Deal } from '../types';
+import { Deal, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
 
 interface FreeDealsHubProps {
   deals: Deal[];
   savedDealIds: Set<string>;
+  currency?: SupportedCurrency;
   onToggleSave: (dealId: string) => void;
   onOpenDetails: (deal: Deal) => void;
   onOpenAddToList: (deal: Deal) => void;
   onVote: (dealId: string, type: 'works' | 'doesnt_work') => void;
+  onHideDeal?: (deal: Deal) => void;
+  onReportDeal?: (deal: Deal) => void;
+  onTriggerConfirmation?: (deal: Deal) => void;
+  onNotify?: (message: string) => void;
 }
 
 export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
   deals,
   savedDealIds,
+  currency = 'USD',
   onToggleSave,
   onOpenDetails,
   onOpenAddToList,
-  onVote
+  onVote,
+  onHideDeal,
+  onReportDeal,
+  onTriggerConfirmation,
+  onNotify
 }) => {
   const [selectedType, setSelectedType] = useState<string>('ALL');
 
@@ -32,80 +42,98 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
     { id: 'NEARLY_FREE', label: 'Under $1' }
   ];
 
-  const filteredDeals = deals.filter(d => {
+  const filteredDeals = deals.filter((d) => {
     if (d.freeClassification === 'NOT_FREE') return false;
     if (selectedType === 'ALL') return true;
     return d.freeClassification === selectedType;
   });
 
   return (
-    <div id="free-deals-hub" className="space-y-5">
+    <div id="free-deals-hub" className="space-y-6">
       {/* Header Banner */}
-      <div className="rounded-xl bg-[#121624] border border-[#232c42] p-5 sm:p-6">
+      <div className="snagz-card rounded-2xl p-6 sm:p-7">
         <div className="max-w-2xl">
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/10 text-blue-400 border border-blue-500/20 mb-2.5">
-            <Gift className="w-3.5 h-3.5" />
-            <span>Verified $0 & Free Offers</span>
+          <div className="inline-flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-sky-300 mb-2">
+            <Gift className="w-4 h-4 text-sky-400" />
+            <span>Verified $0 &amp; Free Offers</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-            Free Stuff, Samples & $0 Promotions
+          <h1 className="text-2xl sm:text-3xl font-black text-white tracking-tight">
+            Freebies, Samples &amp; $0 Promotions
           </h1>
-          <p className="text-xs sm:text-sm text-slate-400 mt-1.5 leading-relaxed">
-            Every promotion is verified to distinguish authentic <strong>$0 Free</strong> from Free-with-Purchase and Free Trials. No fake survey traps or scam websites.
+          <p className="text-sm sm:text-base text-slate-300 mt-1.5 leading-relaxed">
+            Every offer is classified clearly so true <strong className="text-white">$0 Free</strong> deals stay separate from Free-with-Purchase and Free Trials.
           </p>
 
-          <div className="flex items-center gap-4 mt-3 text-xs text-slate-400">
-            <span className="flex items-center gap-1 text-slate-300 font-medium">
-              <ShieldCheck className="w-4 h-4 text-blue-400" />
+          <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-slate-300">
+            <span className="flex items-center gap-1.5 font-semibold">
+              <ShieldCheck className="w-4 h-4 text-sky-400" />
               <span>Zero-Scam Policy</span>
             </span>
-            <span className="flex items-center gap-1 text-slate-300">
-              <CheckCircle2 className="w-4 h-4 text-blue-400" />
-              <span>{filteredDeals.length} active verified offers</span>
+            <span className="flex items-center gap-1.5">
+              <CheckCircle2 className="w-4 h-4 text-sky-400" />
+              <span>{filteredDeals.length} active offers</span>
             </span>
           </div>
         </div>
       </div>
 
-      {/* Classification Filters Pill Bar */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 scrollbar-none">
-        {categories.map((cat) => {
-          const isActive = selectedType === cat.id;
-          return (
-            <button
-              key={cat.id}
-              type="button"
-              onClick={() => setSelectedType(cat.id)}
-              className={`px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap transition-colors ${
-                isActive
-                  ? 'bg-blue-600 text-white'
-                  : 'bg-[#141926] text-slate-400 hover:text-white border border-[#222b3e]'
-              }`}
-            >
-              <span>{cat.label}</span>
-            </button>
-          );
-        })}
+      {/* Sticky Classification Filters Pill Bar */}
+      <div className="sticky top-[112px] md:top-[122px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 bg-[#090c14]/95 backdrop-blur-md border-b border-[#1c253a]">
+        <div className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
+          {categories.map((cat) => {
+            const isActive = selectedType === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => setSelectedType(cat.id)}
+                className={`min-h-[38px] px-4 py-1.5 rounded-xl text-sm font-bold whitespace-nowrap transition-all active:scale-95 shrink-0 ${
+                  isActive
+                    ? 'bg-blue-600 text-white border border-blue-500 shadow-sm'
+                    : 'bg-[#121829] text-slate-200 hover:text-white border border-[#24304a]'
+                }`}
+              >
+                <span>{cat.label}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Deals Grid */}
       {filteredDeals.length === 0 ? (
-        <div className="p-10 text-center rounded-xl bg-[#141926] border border-[#222b3e]">
-          <Gift className="w-10 h-10 text-slate-500 mx-auto mb-2" />
-          <h3 className="font-bold text-white text-sm">No active offers in this free category right now</h3>
-          <p className="text-xs text-slate-400 mt-1">Our crawlers update offers continuously. Check back soon!</p>
+        <div className="p-10 sm:p-12 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
+          <Gift className="w-11 h-11 text-slate-500 mx-auto mb-3" />
+          <h3 className="font-bold text-white text-lg">No active offers in this category right now</h3>
+          <p className="text-sm text-slate-400 mt-1 mb-4">
+            Switch back to All Free Offers to see every active zero-cost promotion.
+          </p>
+          {selectedType !== 'ALL' && (
+            <button
+              type="button"
+              onClick={() => setSelectedType('ALL')}
+              className="min-h-[42px] px-5 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-colors"
+            >
+              Show All Free Offers
+            </button>
+          )}
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
           {filteredDeals.map((deal) => (
             <CouponCard
               key={deal.id}
               deal={deal}
+              currency={currency}
               isSaved={savedDealIds.has(deal.id)}
               onToggleSave={onToggleSave}
               onOpenDetails={onOpenDetails}
               onOpenAddToList={onOpenAddToList}
               onVote={onVote}
+              onHideDeal={onHideDeal}
+              onReportDeal={onReportDeal}
+              onTriggerConfirmation={onTriggerConfirmation}
+              onNotify={onNotify}
             />
           ))}
         </div>

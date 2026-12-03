@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { 
   Sparkles, 
   Layers, 
@@ -56,11 +56,13 @@ import { FreeDealsHub } from './components/FreeDealsHub';
 import { StoreDirectory } from './components/StoreDirectory';
 import { SavedAndLists } from './components/SavedAndLists';
 import { AdminDashboard } from './components/AdminDashboard';
-import { SnagzSplashScreen, SnagzLoadingState } from './components/SnagzSplashScreen';
+import { SnagzSplashScreen } from './components/SnagzSplashScreen';
+import { DealCardSkeleton } from './components/DealCardSkeleton';
 import { PennyListView } from './components/PennyListView';
 import { PriceFinderView } from './components/PriceFinderView';
 import { hiddenDealsManager } from './services/hiddenDealsManager';
 import { testFirestoreConnection, isFirebaseConfigured } from './services/firebase';
+import { buildDealShareUrl, updatePageMeta } from './utils/seo';
 
 export type AppNavTab = 'home' | 'deals' | 'stores' | 'promocodes' | 'pricefinder' | 'free' | 'saved' | 'penny' | 'savings' | 'admin';
 
@@ -90,14 +92,28 @@ export function App() {
   const [userLists, setUserLists] = useState<UserList[]>([]);
   const [watchlist, setWatchlist] = useState<ProductWatchlistItem[]>([]);
   const [alerts, setAlerts] = useState<DealAlert[]>([]);
-  const [savedDealIds, setSavedDealIds] = useState<Set<string>>(new Set(['deal-nike-airmax', 'deal-target-circle-stack']));
+  const [savedDealIds, setSavedDealIds] = useState<Set<string>>(new Set());
 
-  // Hidden Deals Management
+  // Hidden Deals & Action Feedback Toast
   const [hiddenVersion, setHiddenVersion] = useState(0);
   const [toastHiddenDeal, setToastHiddenDeal] = useState<Deal | null>(null);
+  const [actionToast, setActionToast] = useState<string | null>(null);
+  const actionToastTimerRef = useRef<number | null>(null);
+  const dealsRequestSeqRef = useRef(0);
+
+  const showActionToast = useCallback((message: string) => {
+    setActionToast(message);
+    if (actionToastTimerRef.current) {
+      window.clearTimeout(actionToastTimerRef.current);
+    }
+    actionToastTimerRef.current = window.setTimeout(() => {
+      setActionToast(null);
+    }, 2800);
+  }, []);
 
   // Filter & Search States
   const [searchQuery, setSearchQuery] = useState('');
+  const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [priceFinderQuery, setPriceFinderQuery] = useState('');
   const [naturalIntent, setNaturalIntent] = useState<NaturalSearchIntent | null>(null);
   const [selectedCategory, setSelectedCategory] = useState('All');
@@ -108,7 +124,7 @@ export function App() {
   const [recipesOnly, setRecipesOnly] = useState(false);
   const [expiringOnly, setExpiringOnly] = useState(false);
   const [currency, setCurrency] = useState<SupportedCurrency>('USD');
-  const [isLoadingDeals, setIsLoadingDeals] = useState(false);
+  const [isLoadingDeals, setIsLoadingDeals] = useState(true);
 
   // User location preference
   const [currentLocation, setCurrentLocation] = useState({
@@ -174,12 +190,124 @@ export function App() {
     setComparisonDeals([topChoice, ...others]);
   };
 
-  // Initial Data Fetch
+  // Debounce rapid search typing so deals fetch stays smooth and responsive
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearchQuery(searchQuery);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [searchQuery]);
+
+  // Deep-link handling: ?dealId=<id> opens shared deal modal; ?tab=<tab> navigates directly
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const params = new URLSearchParams(window.location.search);
+    const tabParam = params.get('tab') as AppNavTab | null;
+    const validTabs: AppNavTab[] = ['home', 'deals', 'stores', 'promocodes', 'pricefinder', 'free', 'saved', 'penny', 'savings', 'admin'];
+    if (tabParam && validTabs.includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+    const dealIdParam = params.get('dealId');
+    if (dealIdParam) {
+      api.getDealById(dealIdParam)
+        .then((found) => {
+          if (found) setSelectedDealForDetails(found);
+        })
+        .catch(() => {
+          // Ignore invalid/expired deal IDs cleanly
+        });
+    }
+  }, []);
+
+  // Reset scroll position on tab navigation and clear Deals-specific intent banner on other tabs
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    }
+    if (activeTab !== 'deals') {
+      setNaturalIntent(null);
+    }
+  }, [activeTab]);
+
+  // Dynamic SEO & Open Graph metadata per active view / search / opened deal
+  useEffect(() => {
+    if (selectedDealForDetails) {
+      const d = selectedDealForDetails;
+      const net = d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice ?? d.currentPrice;
+      const priceStr = typeof net === 'number' && Number.isFinite(net)
+        ? net < 0 ? `+$${Math.abs(net).toFixed(2)} Moneymaker` : net === 0 ? '$0.00 FREE' : `$${net.toFixed(2)}`
+        : d.discountDisplay || 'Verified Deal';
+      updatePageMeta({
+        title: `${d.title} (${priceStr}) at ${d.storeName} | SNAGZ`,
+        description: d.description || `Verified ${d.storeName} deal on SNAGZ — Find it. Save it. Snag it.`,
+        url: buildDealShareUrl(d.id),
+        image: d.productImage || undefined,
+        type: 'product'
+      });
+      return;
+    }
+
+    const tabMeta: Record<AppNavTab, { title: string; description: string }> = {
+      home: {
+        title: 'SNAGZ — Find it. Save it. Snag it.',
+        description: 'Verified weekly circulars, coupon stacks, working promo codes, and real-time price comparisons. Browse and copy instantly.'
+      },
+      deals: {
+        title: searchQuery.trim()
+          ? `${searchQuery.trim()} Deals & Coupons | SNAGZ`
+          : selectedCategory !== 'All'
+            ? `${selectedCategory} Deals & Stacks | SNAGZ`
+            : 'Verified Deals & Coupon Stacks | SNAGZ',
+        description: 'Browse verified store circulars, stackable digital coupons, and real net checkout prices updated live.'
+      },
+      promocodes: {
+        title: 'Verified Promo Codes — One-Click Copy & Shop | SNAGZ',
+        description: 'Working checkout promo codes with clear terms, expiration dates, and community verification.'
+      },
+      pricefinder: {
+        title: 'Universal Price Finder — Compare Retailers | SNAGZ',
+        description: 'Compare product prices, shipping costs, and unit economics across major US retailers before you buy.'
+      },
+      stores: {
+        title: 'Store Directory & Weekly Circulars | SNAGZ',
+        description: 'Browse active weekly ads, digital coupons, and loyalty rewards by retailer including CVS, Walgreens, Target, Walmart, and Dollar General.'
+      },
+      free: {
+        title: 'Verified $0 Freebies & Free Offers | SNAGZ',
+        description: 'Authentic $0 free deals, free samples, and free shipping offers clearly separated from conditional promotions.'
+      },
+      penny: {
+        title: '1¢ Penny List & Clearance Tracker | SNAGZ',
+        description: 'Track in-store $0.01 clearance finds with UPC barcodes and real community checkout feedback.'
+      },
+      saved: {
+        title: 'Saved Deals, Custom Lists & Watchlist | SNAGZ',
+        description: 'Manage your saved deals, custom shopping lists, price alerts, and multi-store shopping plans.'
+      },
+      savings: {
+        title: 'Personal Savings Tracker | SNAGZ',
+        description: 'Track your confirmed coupon and checkout savings history on SNAGZ.'
+      },
+      admin: {
+        title: 'Operations & Telemetry | SNAGZ',
+        description: 'Snagz deal pipeline telemetry and moderation.'
+      }
+    };
+
+    const chosen = tabMeta[activeTab] || tabMeta.home;
+    updatePageMeta({
+      title: chosen.title,
+      description: chosen.description
+    });
+  }, [activeTab, selectedCategory, searchQuery, selectedDealForDetails]);
+
+  // Race-safe Deal Feed Fetch
   const loadDeals = async () => {
+    const seq = ++dealsRequestSeqRef.current;
     setIsLoadingDeals(true);
     try {
       const res = await api.getDeals({
-        q: searchQuery,
+        q: debouncedSearchQuery,
         category: selectedCategory,
         channel: channelFilter,
         sort: sortOption,
@@ -189,21 +317,30 @@ export function App() {
         expiringOnly: expiringOnly || undefined,
         zip: currentLocation.zip
       });
+      if (seq !== dealsRequestSeqRef.current) return;
       if (res && Array.isArray(res.deals)) {
         setDeals(res.deals);
       }
 
       // Load Best Deal Evaluation
       try {
-        const best = await api.getBestDeal(searchQuery, selectedCategory === 'All' ? undefined : selectedCategory);
-        setBestDealData(best);
-      } catch (err) {
-        setBestDealData(null);
+        const best = await api.getBestDeal(debouncedSearchQuery, selectedCategory === 'All' ? undefined : selectedCategory);
+        if (seq === dealsRequestSeqRef.current) {
+          setBestDealData(best);
+        }
+      } catch {
+        if (seq === dealsRequestSeqRef.current) {
+          setBestDealData(null);
+        }
       }
     } catch (err) {
-      console.warn('Failed to load deals:', err);
+      if (seq === dealsRequestSeqRef.current) {
+        console.warn('Failed to load deals:', err);
+      }
     } finally {
-      setIsLoadingDeals(false);
+      if (seq === dealsRequestSeqRef.current) {
+        setIsLoadingDeals(false);
+      }
     }
   };
 
@@ -241,7 +378,7 @@ export function App() {
 
   useEffect(() => {
     loadDeals();
-  }, [searchQuery, selectedCategory, channelFilter, sortOption, freeOnly, moneyMakerOnly, recipesOnly, expiringOnly, currentLocation.zip]);
+  }, [debouncedSearchQuery, selectedCategory, channelFilter, sortOption, freeOnly, moneyMakerOnly, recipesOnly, expiringOnly, currentLocation.zip]);
 
   // Natural Language Search with Gemini
   const handleSearchSubmit = async (query: string) => {
@@ -463,7 +600,7 @@ export function App() {
   }, [visibleDeals, savedDealIds]);
 
   return (
-    <div className="min-h-screen bg-[#0a0d14] text-neutral-100 flex flex-col font-sans pb-16 md:pb-8 selection:bg-blue-500 selection:text-white">
+    <div className="min-h-screen bg-[#0a0d14] text-neutral-100 flex flex-col font-sans pb-24 md:pb-8 selection:bg-blue-500 selection:text-white">
       {/* Splash / Launch Experience */}
       {isInitialSplash && <SnagzSplashScreen />}
 
@@ -509,15 +646,18 @@ export function App() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
-        {/* DESTINATION 1: HOMEPAGE (Clean Front Door) */}
+        {/* DESTINATION 1: HOMEPAGE (5-Second Value Hook) */}
         {activeTab === 'home' && (
           <CleanHomeView
             deals={visibleDeals}
             stores={stores}
             currency={currency}
             savedDealIds={savedDealIds}
+            isLoading={isLoadingDeals}
             onToggleSaveDeal={handleToggleSaveDeal}
             onOpenDetails={(d) => setSelectedDealForDetails(d)}
+            onOpenAddToList={(d) => setSelectedDealForAddToList(d)}
+            onVote={handleVote}
             onHideDeal={handleHideDeal}
             onReportDeal={(d) => setSelectedDealForDetails(d)}
             onTriggerConfirmation={(d) => setDealToConfirm(d)}
@@ -529,103 +669,111 @@ export function App() {
               setSearchQuery(storeName);
               setActiveTab('deals');
             }}
+            onQuickDealSearch={(q) => {
+              setSearchQuery(q);
+              setActiveTab('deals');
+            }}
             onDealsUpdated={(freshDeals) => {
               setDeals(prev => {
                 const freshIds = new Set(freshDeals.map(f => f.id));
                 return [...freshDeals, ...prev.filter(p => !freshIds.has(p.id))];
               });
             }}
+            onNotify={showActionToast}
           />
         )}
 
         {/* DESTINATION 2: DEALS (Full Filtered Feed) */}
         {activeTab === 'deals' && (
           <div className="space-y-6">
-            {/* Category Filter Pills */}
-            <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-              <button
-                type="button"
-                onClick={() => { 
-                  setFreeOnly(false); 
-                  setMoneyMakerOnly(false); 
-                  setRecipesOnly(false); 
-                  setSelectedCategory('All'); 
-                }}
-                className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition shrink-0 ${
-                  selectedCategory === 'All' && !freeOnly && !moneyMakerOnly && !recipesOnly
-                    ? 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-900/30'
-                    : 'bg-[#121624] hover:bg-[#182138] border-[#222b3e] text-neutral-300'
-                }`}
-              >
-                All Deals
-              </button>
-
-              {categories.map((c) => (
+            {/* Sticky Category Filter Bar (Thumb-Friendly Mobile & Desktop) */}
+            <div className="sticky top-[112px] md:top-[122px] z-20 -mx-4 px-4 sm:mx-0 sm:px-0 py-2.5 bg-[#090c14]/95 backdrop-blur-md border-b border-[#1c253a]">
+              <div className="flex items-center gap-2 overflow-x-auto pb-0.5 no-scrollbar">
                 <button
-                  key={c.name}
                   type="button"
                   onClick={() => {
-                    setSelectedCategory(c.name);
                     setFreeOnly(false);
                     setMoneyMakerOnly(false);
+                    setRecipesOnly(false);
+                    setSelectedCategory('All');
+                    setSearchQuery('');
                   }}
-                  className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition shrink-0 ${
-                    selectedCategory === c.name && !freeOnly && !moneyMakerOnly
-                      ? 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-900/30'
-                      : 'bg-[#121624] hover:bg-[#182138] border-[#222b3e] text-neutral-300'
+                  className={`min-h-[38px] px-4 py-1.5 rounded-xl border text-sm font-bold transition-all active:scale-95 shrink-0 ${
+                    selectedCategory === 'All' && !freeOnly && !moneyMakerOnly && !recipesOnly && !searchQuery
+                      ? 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-950/50'
+                      : 'bg-[#121829] hover:bg-[#1a243b] border-[#24304a] text-slate-200'
                   }`}
                 >
-                  {c.name}
+                  All Deals
                 </button>
-              ))}
 
-              <button
-                type="button"
-                onClick={() => { 
-                  setMoneyMakerOnly(!moneyMakerOnly); 
-                  setFreeOnly(false);
-                  if (!moneyMakerOnly) setSortOption('money_maker');
-                }}
-                className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition shrink-0 ${
-                  moneyMakerOnly 
-                    ? 'bg-amber-500/30 text-amber-300 border-amber-500/70 shadow-sm' 
-                    : 'bg-[#121624] hover:bg-[#182138] border-[#222b3e] text-neutral-300'
-                }`}
-              >
-                💰 Money Makers
-              </button>
+                {categories.map((c) => (
+                  <button
+                    key={c.name}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategory(c.name);
+                      setFreeOnly(false);
+                      setMoneyMakerOnly(false);
+                    }}
+                    className={`min-h-[38px] px-4 py-1.5 rounded-xl border text-sm font-bold transition-all active:scale-95 shrink-0 ${
+                      selectedCategory === c.name && !freeOnly && !moneyMakerOnly
+                        ? 'bg-blue-600 text-white border-blue-500 shadow-sm shadow-blue-950/50'
+                        : 'bg-[#121829] hover:bg-[#1a243b] border-[#24304a] text-slate-200'
+                    }`}
+                  >
+                    {c.name}
+                  </button>
+                ))}
 
-              <button
-                type="button"
-                onClick={() => { 
-                  setSearchQuery(searchQuery === 'Krazy Coupon Lady' ? '' : 'Krazy Coupon Lady');
-                  setMoneyMakerOnly(false);
-                  setFreeOnly(false);
-                }}
-                className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition shrink-0 ${
-                  searchQuery.toLowerCase().includes('krazy')
-                    ? 'bg-purple-600 text-white border-purple-500 shadow-sm' 
-                    : 'bg-[#121624] hover:bg-[#182138] border-[#222b3e] text-neutral-300'
-                }`}
-              >
-                🏷️ Krazy Coupon Lady
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoneyMakerOnly(!moneyMakerOnly);
+                    setFreeOnly(false);
+                    if (!moneyMakerOnly) setSortOption('money_maker');
+                  }}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-xl border text-sm font-bold transition-all active:scale-95 shrink-0 ${
+                    moneyMakerOnly
+                      ? 'bg-amber-500/20 text-amber-200 border-amber-400/60 shadow-sm'
+                      : 'bg-[#121829] hover:bg-[#1a243b] border-[#24304a] text-slate-200'
+                  }`}
+                >
+                  Money Makers
+                </button>
 
-              <button
-                type="button"
-                onClick={() => { 
-                  setSearchQuery(searchQuery === 'Koupons.ai' ? '' : 'Koupons.ai');
-                  setMoneyMakerOnly(false);
-                  setFreeOnly(false);
-                }}
-                className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition shrink-0 ${
-                  searchQuery.toLowerCase().includes('koupons')
-                    ? 'bg-emerald-600 text-white border-emerald-500 shadow-sm' 
-                    : 'bg-[#121624] hover:bg-[#182138] border-[#222b3e] text-neutral-300'
-                }`}
-              >
-                ⚡ Koupons.ai Codes
-              </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(searchQuery === 'Krazy Coupon Lady' ? '' : 'Krazy Coupon Lady');
+                    setMoneyMakerOnly(false);
+                    setFreeOnly(false);
+                  }}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-xl border text-sm font-bold transition-all active:scale-95 shrink-0 ${
+                    searchQuery.toLowerCase().includes('krazy')
+                      ? 'bg-sky-500/20 text-sky-100 border-sky-400/60 shadow-sm'
+                      : 'bg-[#121829] hover:bg-[#1a243b] border-[#24304a] text-slate-200'
+                  }`}
+                >
+                  Coupon Matchups
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery(searchQuery === 'Koupons.ai' ? '' : 'Koupons.ai');
+                    setMoneyMakerOnly(false);
+                    setFreeOnly(false);
+                  }}
+                  className={`min-h-[38px] px-4 py-1.5 rounded-xl border text-sm font-bold transition-all active:scale-95 shrink-0 ${
+                    searchQuery.toLowerCase().includes('koupons')
+                      ? 'bg-blue-600 text-white border-blue-500 shadow-sm'
+                      : 'bg-[#121829] hover:bg-[#1a243b] border-[#24304a] text-slate-200'
+                  }`}
+                >
+                  Online Codes
+                </button>
+              </div>
             </div>
 
             {/* Best Deal Engine Showcase (if not hidden) */}
@@ -646,12 +794,14 @@ export function App() {
             {/* Feed Header */}
             <div className="flex items-center justify-between pt-1">
               <div>
-                <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                <h1 className="text-2xl sm:text-3xl font-black text-white flex items-baseline gap-2.5 flex-wrap tracking-tight">
                   <span>{selectedCategory === 'All' ? 'Verified Deals & Stacks' : `${selectedCategory} Deals`}</span>
-                  <span className="text-xs font-mono text-neutral-400 font-normal">({visibleDeals.length} active)</span>
-                </h2>
-                <p className="text-xs text-neutral-400 mt-0.5">
-                  Hand-verified offers updated in real-time
+                  <span className="text-sm font-mono text-slate-400 font-semibold">
+                    ({visibleDeals.length} active)
+                  </span>
+                </h1>
+                <p className="text-sm text-slate-400 mt-0.5">
+                  Copy codes in one click, validate live, and share formatted deal links.
                 </p>
               </div>
 
@@ -659,26 +809,41 @@ export function App() {
                 type="button"
                 onClick={loadDeals}
                 title="Refresh Deals Feed"
-                className="p-2 rounded-xl bg-[#121624] hover:bg-[#182138] border border-[#222b3e] text-neutral-400 hover:text-white transition-colors"
+                aria-label="Refresh Deals Feed"
+                className="min-w-[42px] min-h-[42px] p-2.5 rounded-xl bg-[#121829] hover:bg-[#1a243b] border border-[#24304a] text-slate-300 hover:text-white flex items-center justify-center transition-colors"
               >
                 <RefreshCw className={`w-4 h-4 ${isLoadingDeals ? 'animate-spin' : ''}`} />
               </button>
             </div>
 
-            {/* Deals Grid */}
+            {/* Deals Grid with Shimmer Skeletons (Zero CLS) */}
             {isLoadingDeals ? (
-              <SnagzLoadingState 
-                message="Scanning offers…" 
-                subMessage="Checking verification confidence and prices..." 
-              />
+              <DealCardSkeleton count={6} columns={3} />
             ) : visibleDeals.length === 0 ? (
-              <div className="p-12 text-center rounded-2xl bg-[#121624] border border-[#222b3e]">
-                <ShieldCheck className="w-12 h-12 text-neutral-600 mx-auto mb-3" />
-                <h3 className="font-bold text-white text-base">No matching deals</h3>
-                <p className="text-xs text-neutral-400 mt-1">Try broadening your search or resetting category filters.</p>
+              <div className="p-10 sm:p-12 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
+                <ShieldCheck className="w-12 h-12 text-slate-500 mx-auto mb-3" />
+                <h3 className="font-bold text-white text-lg">No matching active deals</h3>
+                <p className="text-sm text-slate-400 mt-1 max-w-md mx-auto mb-5">
+                  Try broadening your search or resetting category and channel filters to see all live offers.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchQuery('');
+                    setSelectedCategory('All');
+                    setChannelFilter('ALL');
+                    setFreeOnly(false);
+                    setMoneyMakerOnly(false);
+                    setExpiringOnly(false);
+                    setNaturalIntent(null);
+                  }}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-colors"
+                >
+                  Reset All Filters
+                </button>
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6">
                 {visibleDeals.map((deal) => (
                   <CouponCard
                     key={deal.id}
@@ -693,6 +858,7 @@ export function App() {
                     onTriggerConfirmation={(d) => setDealToConfirm(d)}
                     onHideDeal={handleHideDeal}
                     onReportDeal={(d) => setSelectedDealForDetails(d)}
+                    onNotify={showActionToast}
                   />
                 ))}
               </div>
@@ -700,9 +866,9 @@ export function App() {
           </div>
         )}
 
-        {/* DESTINATION 3: PROMO CODES (Dedicated Verified Promo Codes Page) */}
+        {/* DESTINATION 3: PROMO CODES */}
         {activeTab === 'promocodes' && (
-          <PromoCodesView />
+          <PromoCodesView onNotify={showActionToast} />
         )}
 
         {/* DESTINATION: UNIVERSAL PRICE FINDER */}
@@ -716,11 +882,16 @@ export function App() {
             stores={stores}
             deals={visibleDeals}
             savedDealIds={savedDealIds}
+            currency={currency}
             onToggleSaveDeal={handleToggleSaveDeal}
             onToggleFollowStore={handleToggleFollowStore}
             onOpenDetails={(d) => setSelectedDealForDetails(d)}
             onOpenAddToList={(d) => setSelectedDealForAddToList(d)}
             onVote={handleVote}
+            onHideDeal={handleHideDeal}
+            onReportDeal={(d) => setSelectedDealForDetails(d)}
+            onTriggerConfirmation={(d) => setDealToConfirm(d)}
+            onNotify={showActionToast}
           />
         )}
 
@@ -729,10 +900,15 @@ export function App() {
           <FreeDealsHub
             deals={visibleDeals}
             savedDealIds={savedDealIds}
+            currency={currency}
             onToggleSave={handleToggleSaveDeal}
             onOpenDetails={(d) => setSelectedDealForDetails(d)}
             onOpenAddToList={(d) => setSelectedDealForAddToList(d)}
             onVote={handleVote}
+            onHideDeal={handleHideDeal}
+            onReportDeal={(d) => setSelectedDealForDetails(d)}
+            onTriggerConfirmation={(d) => setDealToConfirm(d)}
+            onNotify={showActionToast}
           />
         )}
 
@@ -828,6 +1004,19 @@ export function App() {
         onOpenSavingsTracker={() => setActiveTab('savings')}
       />
 
+      {/* Instant Action Feedback Toast (Copy Code, Share Deal, Quick Vote) */}
+      {actionToast && (
+        <div
+          id="snagz-action-toast"
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-3 rounded-2xl bg-[#0e1526]/95 backdrop-blur-md border border-sky-400/45 shadow-2xl text-sm font-bold text-sky-100 flex items-center gap-2.5 max-w-[92vw]"
+        >
+          <CheckCircle2 className="w-4 h-4 text-sky-300 shrink-0" />
+          <span className="truncate">{actionToast}</span>
+        </div>
+      )}
+
       {/* Deal Hidden Toast with Undo & Feedback Reasons */}
       <DealHiddenToast
         hiddenDeal={toastHiddenDeal}
@@ -840,9 +1029,11 @@ export function App() {
       {/* 1. Deal Details Modal */}
       <DealDetailsModal
         deal={selectedDealForDetails}
+        currency={currency}
         onClose={() => setSelectedDealForDetails(null)}
         onVote={handleVote}
         onReport={handleReport}
+        onNotify={showActionToast}
       />
 
       {/* 2. Add to Custom List Modal */}
