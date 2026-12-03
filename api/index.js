@@ -14764,6 +14764,10 @@ function totalEarned(d) {
   }
   return 0;
 }
+function rewardLabel(name) {
+  const clean = (name || "Rewards").replace(/^\$\d+(?:\.\d{2})?\s*/, "");
+  return clean || "Rewards";
+}
 async function askDealAssistant(userMessage, conversationHistory = []) {
   const ai = getAi();
   const richDeals = db.deals.filter((d) => hasFutureExpiry(d) && (d.savingsRecipe || d.dealType === "EXTRABUCKS" || d.isMoneyMaker)).slice(0, 12);
@@ -14864,7 +14868,7 @@ No verified Colgate deal is live in the database right now \u2014 check the home
 Here is your exact in-store execution blueprint:
 - **1. What to Buy**: ${r.whatToBuy}
 - \u{1F4B3} **2. Pay at Register (Out-of-Pocket Today)**: **$${r.outOfPocketToday.toFixed(2)}**
-- \u{1F381} **3. Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${r.rewardsEarned[0]?.name || "Rewards"}**
+- \u{1F381} **3. Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${rewardLabel(r.rewardsEarned[0]?.name)}**
 - \u{1F3AF} **4. Effective Net Cost**: **$${r.effectiveNetCost.toFixed(2)} total**
 - \u23F0 **Ad ends**: ${colgateDeal.expiration.label}
 
@@ -14960,7 +14964,7 @@ No verified laundry deal is live in the database right now.`;
 - **Store**: ${laundry.storeName}
 - **What to Buy**: ${r.whatToBuy}
 - \u{1F4B3} **Pay at Register**: **$${r.outOfPocketToday.toFixed(2)}**
-- \u{1F381} **Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${r.rewardsEarned[0]?.name || "Rewards"}**
+- \u{1F381} **Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${rewardLabel(r.rewardsEarned[0]?.name)}**
 - \u{1F3AF} **Effective Net Cost**: **$${r.effectiveNetCost.toFixed(2)}**
 - \u23F0 ${laundry.expiration.label}`;
   }

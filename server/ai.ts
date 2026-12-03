@@ -231,6 +231,15 @@ function totalEarned(d: Deal): number {
   return 0;
 }
 
+// Reward names in the seed data embed their own amount (e.g. "$5.00 CVS
+// ExtraBucks Rewards (Buy 2 Get $5)"), so printing amount + name repeats
+// the amount ("$5.00 $5.00 ..."). Strip a leading dollar amount from the
+// name first, so the Earn Back line shows the amount exactly once.
+function rewardLabel(name?: string): string {
+  const clean = (name || 'Rewards').replace(/^\$\d+(?:\.\d{2})?\s*/, '');
+  return clean || 'Rewards';
+}
+
 export async function askDealAssistant(userMessage: string, conversationHistory: any[] = []): Promise<string> {
   const ai = getAi();
   
@@ -340,7 +349,7 @@ No verified Colgate deal is live in the database right now — check the homepag
 Here is your exact in-store execution blueprint:
 - **1. What to Buy**: ${r.whatToBuy}
 - 💳 **2. Pay at Register (Out-of-Pocket Today)**: **$${r.outOfPocketToday.toFixed(2)}**
-- 🎁 **3. Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${r.rewardsEarned[0]?.name || 'Rewards'}**
+- 🎁 **3. Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${rewardLabel(r.rewardsEarned[0]?.name)}**
 - 🎯 **4. Effective Net Cost**: **$${r.effectiveNetCost.toFixed(2)} total**
 - ⏰ **Ad ends**: ${colgateDeal.expiration.label}
 
@@ -447,7 +456,7 @@ No verified laundry deal is live in the database right now.`;
 - **Store**: ${laundry.storeName}
 - **What to Buy**: ${r.whatToBuy}
 - 💳 **Pay at Register**: **$${r.outOfPocketToday.toFixed(2)}**
-- 🎁 **Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${r.rewardsEarned[0]?.name || 'Rewards'}**
+- 🎁 **Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${rewardLabel(r.rewardsEarned[0]?.name)}**
 - 🎯 **Effective Net Cost**: **$${r.effectiveNetCost.toFixed(2)}**
 - ⏰ ${laundry.expiration.label}`;
   }

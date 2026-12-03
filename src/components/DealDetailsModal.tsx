@@ -17,6 +17,8 @@ import {
   formatDealShareText,
   formatExpirationShort,
   getDealMerchantUrl,
+  getDisplayDescription,
+  getDisplayStep,
   hasLiveExpiry,
   isDealExpiredNow
 } from '../utils/seo';
@@ -135,7 +137,7 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
 
   const steps: string[] =
     deal.howToGetSteps && deal.howToGetSteps.length > 0
-      ? deal.howToGetSteps.map((s) => s.replace(/^\d+[\.\)]\s*/, ''))
+      ? deal.howToGetSteps.map((s) => getDisplayStep(deal, s.replace(/^\d+[\.\)]\s*/, '')))
       : [
           `Visit ${deal.storeName} online or in-store`,
           deal.code
@@ -228,7 +230,7 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
             {deal.title}
           </h3>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
-            {deal.description}
+            {getDisplayDescription(deal)}
           </p>
         </div>
 

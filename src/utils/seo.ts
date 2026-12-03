@@ -213,6 +213,52 @@ export function isVerifiedFree(deal: Deal): boolean {
   return deal.freeClassification === '$0_FREE' || (net !== undefined && net <= 0);
 }
 
+/**
+ * Display-only scrub for unverified moneymaker / FREE claims in deal text.
+ * The old seed deals (e.g. the Crest Walgreens and CoverGirl Target
+ * "moneymaker" cards) carry claims like "= 100% FREE!" and
+ * "= $0.01 MONEYMAKER!" in their descriptions and "Final cost: Completely
+ * FREE ..." steps, with no dated offer behind them. The seed data itself is
+ * untouched — the claim is stripped or reworded only when the text is
+ * rendered, and only for deals with no verified future expiry. Live dated
+ * deals render their text verbatim.
+ */
+
+// Trailing "= ... FREE" / "= $0.01 MONEYMAKER" tail on a description.
+const UNVERIFIED_CLAIM_TAIL =
+  /\s*=\s*(?:\$[\d,]+(?:\.\d{2})?\s*)?(?:100%\s*)?(?:FREE|MONEYMAKER|MONEY MAKER)!?\.?\s*$/i;
+
+// A step asserting the final cost is free / a moneymaker.
+const UNVERIFIED_FINAL_COST_CLAIM =
+  /final cost:.*\b(completely free|100%\s*free|money ?maker)\b/i;
+
+export function scrubUnverifiedClaimText(text: string): string {
+  return text.replace(UNVERIFIED_CLAIM_TAIL, '').trim();
+}
+
+export function getDisplayDescription(deal: Deal): string {
+  const raw = deal.description || '';
+  if (hasLiveExpiry(deal)) return raw;
+  return scrubUnverifiedClaimText(raw);
+}
+
+export function getDisplayStep(deal: Deal, step: string): string {
+  if (hasLiveExpiry(deal)) return step;
+  if (UNVERIFIED_FINAL_COST_CLAIM.test(step)) {
+    return 'Final cost: not verified — this offer has no expiry date on file, so confirm it is still live before shopping.';
+  }
+  return scrubUnverifiedClaimText(step);
+}
+
+// A discount callout ("100% FREE ($0.00)", "FREE + $0.01 MONEYMAKER") is
+// itself a free/moneymaker claim — never render it for a dateless deal.
+export function getDisplayDiscount(deal: Deal): string | undefined {
+  const raw = deal.discountDisplay;
+  if (!raw) return undefined;
+  if (hasLiveExpiry(deal)) return raw;
+  return /free|money ?maker|100%/i.test(raw) ? undefined : raw;
+}
+
 export function isPromoExpiredNow(promo: PromoCode): boolean {
   if (promo.verificationStatus === 'EXPIRED') return true;
   if (promo.expirationDate) {

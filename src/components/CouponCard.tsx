@@ -26,6 +26,9 @@ import {
   formatDealShareText,
   formatExpirationShort,
   getDealMerchantUrl,
+  getDisplayDescription,
+  getDisplayDiscount,
+  hasLiveExpiry,
   isDealExpiredNow,
   isVerifiedFree,
   isVerifiedMoneyMaker
@@ -145,10 +148,12 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
       return `+${currencySymbol}${profit.toFixed(2)} BACK`;
     }
     if (isFree) return '100% FREE';
-    if (savingsPct >= 15) return `${Math.round(savingsPct)}% OFF`;
+    // "100% OFF" is itself a free claim — only show it for a dated deal.
+    if (savingsPct >= 15 && (savingsPct < 100 || hasLiveExpiry(deal))) return `${Math.round(savingsPct)}% OFF`;
     if (savingsAmount > 0) return `SAVE ${formatPrice(savingsAmount)}`;
-    if (deal.discountDisplay && deal.discountDisplay.length <= 22) {
-      return deal.discountDisplay.toUpperCase();
+    const displayDiscount = getDisplayDiscount(deal);
+    if (displayDiscount && displayDiscount.length <= 22) {
+      return displayDiscount.toUpperCase();
     }
     return null;
   })();
@@ -398,7 +403,7 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
         </h3>
 
         <p className="text-sm text-slate-400 line-clamp-2 leading-relaxed mb-4">
-          {deal.description}
+          {getDisplayDescription(deal)}
         </p>
       </div>
 
@@ -417,7 +422,7 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
               </span>
             ) : (
               <span className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                {deal.discountDisplay || 'See Offer'}
+                {getDisplayDiscount(deal) || 'See Offer'}
               </span>
             )}
             {originalPrice !== undefined && hasPrice && originalPrice > displayPrice && (
