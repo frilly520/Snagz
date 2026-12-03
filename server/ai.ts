@@ -2,6 +2,7 @@ import { GoogleGenAI, Type } from '@google/genai';
 import { db } from './db';
 import { pennyService } from './pennyService';
 import { 
+  Deal,
   NaturalSearchIntent, 
   ReceiptScanResult, 
   PriceFinderSearchResult, 
@@ -169,12 +170,75 @@ Return structured JSON.`;
 /**
  * Conversational Shopping Deal Assistant: ZIG — Your Deal Hunter
  */
+
+// --- ZIG live-deal filters ---
+// A deal counts as live for ZIG only when it has a real end date that is
+// still in the future. Old seed deals fail this test two ways: some are
+// dateless (no expirationDate and no weekly-ad end date), others carry a
+// past September expiry. The seed records themselves are NOT edited or
+// deleted here — ZIG just never lists them.
+function parseDealEndMs(value: string | undefined): number | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    // Date-only (e.g. weekly-ad endDate): live through the end of that day.
+    const [y, m, d] = trimmed.split('-').map(Number);
+    return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+  }
+  const t = new Date(trimmed).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+function getDealEndMs(d: Deal): number | null {
+  const candidates = [
+    d.expiration?.expirationDate,
+    (d as any).weeklyAd?.endDate,
+    (d as any).weeklyAdInfo?.endDate,
+  ];
+  let best: number | null = null;
+  for (const c of candidates) {
+    const t = parseDealEndMs(typeof c === 'string' ? c : undefined);
+    if (t !== null && (best === null || t > best)) best = t;
+  }
+  return best;
+}
+
+function hasFutureExpiry(d: Deal): boolean {
+  if (d.expiration?.isExpired) return false;
+  const end = getDealEndMs(d);
+  return end !== null && end > Date.now();
+}
+
+// Net profit computed from the same numbers ZIG prints (rewards + cashback
+// minus out-of-pocket), so the displayed math can never disagree with
+// itself. Falls back to the stored moneyMakerAmount for deals with no
+// savings recipe.
+function netProfit(d: Deal): number {
+  const r = d.savingsRecipe;
+  if (r) {
+    const earn = (r.totalRewardsEarned || 0) + (r.totalCashbackRebates || 0);
+    return Math.round((earn - (r.outOfPocketToday ?? 0)) * 100) / 100;
+  }
+  return d.moneyMakerAmount ?? 0;
+}
+
+function totalEarned(d: Deal): number {
+  const r = d.savingsRecipe;
+  if (r) {
+    return Math.round(((r.totalRewardsEarned || 0) + (r.totalCashbackRebates || 0)) * 100) / 100;
+  }
+  return 0;
+}
+
 export async function askDealAssistant(userMessage: string, conversationHistory: any[] = []): Promise<string> {
   const ai = getAi();
   
-  // Format live deals data snapshot for context grounding, prioritizing deals with savings recipes and money makers
-  const richDeals = db.deals.filter(d => d.savingsRecipe || d.dealType === 'EXTRABUCKS' || d.isMoneyMaker).slice(0, 12);
-  const regularDeals = db.deals.filter(d => !d.savingsRecipe && d.dealType !== 'EXTRABUCKS').slice(0, 8);
+  // Format live deals data snapshot for context grounding, prioritizing deals with savings recipes and money makers.
+  // Only deals with a real future expiry ground the model — stale/dateless
+  // seed deals must not leak into Gemini's answers either.
+  const richDeals = db.deals.filter(d => hasFutureExpiry(d) && (d.savingsRecipe || d.dealType === 'EXTRABUCKS' || d.isMoneyMaker)).slice(0, 12);
+  const regularDeals = db.deals.filter(d => hasFutureExpiry(d) && !d.savingsRecipe && d.dealType !== 'EXTRABUCKS').slice(0, 8);
   const dealsToContext = [...richDeals, ...regularDeals];
 
   const dealsContext = dealsToContext.map(d => {
@@ -265,7 +329,7 @@ ${pennyLines}
   if (lower.includes('cvs') || lower.includes('toothpaste') || lower.includes('colgate') || lower.includes('extrabucks') || lower.includes('transaction')) {
     const colgateDeal = db.deals.find(d => d.id === 'deal-cvs-colgate-optic-white-stack')
       || db.deals.find(d => /colgate/i.test(d.title));
-    if (!colgateDeal || !colgateDeal.savingsRecipe) {
+    if (!colgateDeal || !colgateDeal.savingsRecipe || !hasFutureExpiry(colgateDeal)) {
       return `### ⚡ ZIG's Top CVS Savings Recipe: Colgate
 No verified Colgate deal is live in the database right now — check the homepage deals list for this week's CVS ad before shopping. I won't quote a recipe I can't verify.`;
     }
@@ -285,7 +349,7 @@ ${colgateDeal.description}`;
 
   // 2. Budget Scenarios — built from live deals only, no invented prices
   if (lower.includes('20') || lower.includes('budget') || lower.includes('what should i buy')) {
-    const basket = db.deals.filter(d => d.savingsRecipe).slice(0, 3);
+    const basket = db.deals.filter(d => d.savingsRecipe && hasFutureExpiry(d)).slice(0, 3);
     if (!basket.length) {
       return `### 🎯 ZIG's $20 High-Yield Basket Blueprint
 No verified deals with a savings recipe are live right now, so I can't build a real basket — check the homepage deals list for this week's ad.`;
@@ -308,17 +372,29 @@ ${lines}
 - 🎯 **Effective Net Cost**: **$${net.toFixed(2)}**`;
   }
 
-  // 3. Money Makers
+  // 3. Money Makers — only deals with a real future expiry AND a net
+  // profit strictly greater than $0. Old seed deals flagged as money makers
+  // (dateless, or expired in September) fail the expiry test; a $0.00 net
+  // "money maker" fails the profit test. The seed records are untouched —
+  // they are filtered here, not deleted.
   if (lower.includes('money maker') || lower.includes('moneymaker') || lower.includes('profit')) {
-    const mmDeals = db.deals.filter(d => d.isMoneyMaker || (d.moneyMakerAmount && d.moneyMakerAmount > 0));
+    const mmDeals = db.deals.filter(d =>
+      hasFutureExpiry(d) &&
+      (d.isMoneyMaker || (d.moneyMakerAmount && d.moneyMakerAmount > 0)) &&
+      netProfit(d) > 0
+    );
     if (!mmDeals.length) {
       return `### 💰 ZIG's Verified Money Makers
 No verified money maker is live this week — on every current deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
     }
-    const lines = mmDeals.slice(0, 5).map(d => {
+    const lines = mmDeals.slice(0, 5).map((d, i) => {
       const pay = d.savingsRecipe?.outOfPocketToday ?? d.outOfPocketPrice ?? 0;
-      const earn = d.savingsRecipe?.totalRewardsEarned ?? 0;
-      return `1. **${d.title}** (${d.storeName}):\n   - Pay at Register: **$${pay.toFixed(2)}**\n   - Earn Back: **$${earn.toFixed(2)}**\n   - **Net Profit**: **+$${(d.moneyMakerAmount ?? earn - pay).toFixed(2)} Money Maker**`;
+      const profit = netProfit(d);
+      if (d.savingsRecipe) {
+        const earn = totalEarned(d);
+        return `${i + 1}. **${d.title}** (${d.storeName}):\n   - Pay at Register: **$${pay.toFixed(2)}**\n   - Earn Back: **$${earn.toFixed(2)}**\n   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
+      }
+      return `${i + 1}. **${d.title}** (${d.storeName}):\n   - Pay at Register: **$${pay.toFixed(2)}**\n   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
     }).join('\n\n');
     return `### 💰 ZIG's Verified Money Makers
 When rewards and receipt rebates exceed what you swipe your card for, that's a Money Maker!
@@ -328,9 +404,9 @@ ${lines}
 *ZIG note: Keep your register receipt intact so you can claim the instant ExtraBucks barcode and submit to Ibotta within 7 days.*`;
   }
 
-  // 4. Free Offers
+  // 4. Free Offers — only deals with a real future expiry
   if (lower.includes('free') || lower.includes('sample') || lower.includes('$0')) {
-    const freeDeals = db.deals.filter(d => (d.savingsRecipe && d.savingsRecipe.effectiveNetCost === 0) || d.estimatedFinalPrice === 0);
+    const freeDeals = db.deals.filter(d => hasFutureExpiry(d) && ((d.savingsRecipe && d.savingsRecipe.effectiveNetCost === 0) || d.estimatedFinalPrice === 0));
     if (!freeDeals.length) {
       return `### 🎁 ZIG's Top $0 Verified Free Deals
 No $0.00 deal is verified live this week. The closest CVS deals are on the /freebies page, listed as NOT free.`;
@@ -342,10 +418,11 @@ Here are verified zero-cost opportunities currently live in the database:
 ${lines}`;
   }
 
-  // 5. Expiring Today Deals
+  // 5. Expiring Today Deals — must also have a real future expiry (a stale
+  // daysRemaining snapshot alone does not prove a deal is still live)
   if (lower.includes('expir') || lower.includes('ending') || lower.includes('urgent') || lower.includes('today')) {
     const expiring = db.deals
-      .filter(d => d.expiration.daysRemaining !== undefined && d.expiration.daysRemaining <= 3 && !d.expiration.isExpired)
+      .filter(d => hasFutureExpiry(d) && d.expiration.daysRemaining !== undefined && d.expiration.daysRemaining <= 3 && !d.expiration.isExpired)
       .sort((a, b) => (a.expiration.daysRemaining ?? 99) - (b.expiration.daysRemaining ?? 99));
     if (!expiring.length) {
       return `### ⏰ ZIG's Alert: Deals Expiring Today
@@ -358,9 +435,9 @@ These live deals end soonest:
 ${lines}`;
   }
 
-  // 6. Laundry / Household
+  // 6. Laundry / Household — only a deal with a real future expiry
   if (lower.includes('laundry') || lower.includes('tide') || lower.includes('gain') || lower.includes('detergent')) {
-    const laundry = db.deals.find(d => d.savingsRecipe && /tide|gain|detergent|laundry/i.test(`${d.title} ${d.category}`));
+    const laundry = db.deals.find(d => d.savingsRecipe && hasFutureExpiry(d) && /tide|gain|detergent|laundry/i.test(`${d.title} ${d.category}`));
     if (!laundry || !laundry.savingsRecipe) {
       return `### 🧺 ZIG's Laundry Detergent Deal
 No verified laundry deal is live in the database right now.`;

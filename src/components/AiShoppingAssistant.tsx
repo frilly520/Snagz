@@ -65,6 +65,86 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
       .trim();
   };
 
+  // Lightweight markdown rendering for ZIG replies (headings, bold, italic,
+  // code, strikethrough, bullet/numbered lists). Builds React nodes directly
+  // — no dangerouslySetInnerHTML, no new dependency. Keeps the dark UI.
+  const renderInline = (text: string, keyPrefix: string): React.ReactNode[] => {
+    const parts = text.split(/(\*\*[^*\n]+\*\*|\*[^*\n]+\*|`[^`\n]+`|~~[^~\n]+~~)/g);
+    return parts.map((part, i) => {
+      const key = `${keyPrefix}-${i}`;
+      if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+        return <strong key={key} className="font-bold text-white">{part.slice(2, -2)}</strong>;
+      }
+      if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+        return <em key={key}>{part.slice(1, -1)}</em>;
+      }
+      if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
+        return <code key={key} className="bg-[#0d101a] border border-[#222b3e] rounded px-1 py-px text-[11px] text-blue-300">{part.slice(1, -1)}</code>;
+      }
+      if (part.startsWith('~~') && part.endsWith('~~') && part.length > 4) {
+        return <del key={key} className="text-slate-400">{part.slice(2, -2)}</del>;
+      }
+      return <React.Fragment key={key}>{part}</React.Fragment>;
+    });
+  };
+
+  const renderMarkdown = (text: string): React.ReactNode => {
+    const lines = text.split('\n');
+    const blocks: React.ReactNode[] = [];
+    let listItems: { text: string; ordered: boolean }[] = [];
+    const flushList = () => {
+      if (!listItems.length) return;
+      const ordered = listItems[0].ordered;
+      const items = listItems;
+      listItems = [];
+      const key = `list-${blocks.length}`;
+      if (ordered) {
+        blocks.push(
+          <ol key={key} className="list-decimal pl-5 space-y-1">
+            {items.map((it, i) => <li key={i}>{renderInline(it.text, `${key}-${i}`)}</li>)}
+          </ol>
+        );
+      } else {
+        blocks.push(
+          <ul key={key} className="list-disc pl-5 space-y-1">
+            {items.map((it, i) => <li key={i}>{renderInline(it.text, `${key}-${i}`)}</li>)}
+          </ul>
+        );
+      }
+    };
+    lines.forEach((line, idx) => {
+      const heading = line.match(/^(#{1,6})\s+(.*)$/);
+      if (heading) {
+        flushList();
+        blocks.push(
+          <div key={`h-${idx}`} className="font-bold text-[13px] text-white pt-1">
+            {renderInline(heading[2], `h-${idx}`)}
+          </div>
+        );
+        return;
+      }
+      const bullet = line.match(/^\s*[•\-*]\s+(.*)$/);
+      const numbered = line.match(/^\s*(\d+)\.\s+(.*)$/);
+      if (bullet || numbered) {
+        const itemText = bullet ? bullet[1] : numbered![2];
+        const ordered = !bullet;
+        if (listItems.length && listItems[0].ordered !== ordered) flushList();
+        listItems.push({ text: itemText, ordered });
+        return;
+      }
+      if (!line.trim()) {
+        flushList();
+        return;
+      }
+      flushList();
+      blocks.push(
+        <p key={`p-${idx}`}>{renderInline(line, `p-${idx}`)}</p>
+      );
+    });
+    flushList();
+    return <>{blocks}</>;
+  };
+
   const toggleSpeak = (idx: number, text: string) => {
     if (!('speechSynthesis' in window)) return;
     if (speakingIdx === idx) {
@@ -72,14 +152,23 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
       setSpeakingIdx(null);
       return;
     }
-    window.speechSynthesis.cancel();
     const clean = stripMarkdownForSpeech(text);
     if (!clean) return;
+    // Optimistic: switch to the stop state immediately, even in browsers
+    // where speechSynthesis never fires events (no audio output) — the
+    // toggle must always be visible. A second tap cancels and clears it.
+    setSpeakingIdx(idx);
+    if (speakingIdx !== null) window.speechSynthesis.cancel();
     const utterance = new SpeechSynthesisUtterance(clean);
     utterance.onend = () => setSpeakingIdx(null);
-    utterance.onerror = () => setSpeakingIdx(null);
-    setSpeakingIdx(idx);
-    window.speechSynthesis.speak(utterance);
+    // NOTE: no onerror reset — in headless/cloud browsers speak() can error
+    // instantly with no audio device; clearing here would make the button
+    // look dead. The user can always tap again to stop.
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch {
+      // Keep the optimistic stop state; a second tap cancels and clears it.
+    }
   };
 
   // Stop any speech when the drawer closes or the component unmounts.
@@ -233,18 +322,25 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
                       onClick={() => toggleSpeak(idx, m.content)}
                       title={speakingIdx === idx ? 'Stop reading aloud' : 'Read aloud'}
                       aria-label={speakingIdx === idx ? 'Stop reading aloud' : 'Read ZIG response aloud'}
-                      className="ml-auto p-1 rounded-md text-slate-500 hover:text-blue-300 hover:bg-[#1a2133] transition-colors"
+                      className={`ml-auto p-1 rounded-md transition-colors flex items-center gap-1 ${
+                        speakingIdx === idx
+                          ? 'text-red-400 bg-red-500/10 border border-red-500/40'
+                          : 'text-slate-500 hover:text-blue-300 hover:bg-[#1a2133]'
+                      }`}
                     >
                       {speakingIdx === idx ? (
-                        <VolumeX className="w-3.5 h-3.5" />
+                        <>
+                          <VolumeX className="w-3.5 h-3.5" />
+                          <span className="text-[10px] font-bold">Stop</span>
+                        </>
                       ) : (
                         <Volume2 className="w-3.5 h-3.5" />
                       )}
                     </button>
                   </div>
                 )}
-                <div className="whitespace-pre-wrap font-sans space-y-2">
-                  {m.content}
+                <div className="font-sans space-y-2">
+                  {m.role === 'assistant' ? renderMarkdown(m.content) : m.content}
                 </div>
                 <span className={`text-[10px] block mt-2 ${m.role === 'user' ? 'text-blue-200' : 'text-slate-500'}`}>
                   {m.time}

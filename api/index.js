@@ -14703,10 +14703,54 @@ Return structured JSON.`;
     aiExplanation: `Filtering for ${matchedStores.length ? matchedStores.join(", ") : "all stores"} with ${minDiscountPercent ? `${minDiscountPercent}%+ off` : "verified savings"}.`
   };
 }
+function parseDealEndMs(value) {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+    const [y, m, d] = trimmed.split("-").map(Number);
+    return new Date(y, m - 1, d, 23, 59, 59, 999).getTime();
+  }
+  const t = new Date(trimmed).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+function getDealEndMs(d) {
+  const candidates = [
+    d.expiration?.expirationDate,
+    d.weeklyAd?.endDate,
+    d.weeklyAdInfo?.endDate
+  ];
+  let best = null;
+  for (const c of candidates) {
+    const t = parseDealEndMs(typeof c === "string" ? c : void 0);
+    if (t !== null && (best === null || t > best)) best = t;
+  }
+  return best;
+}
+function hasFutureExpiry(d) {
+  if (d.expiration?.isExpired) return false;
+  const end = getDealEndMs(d);
+  return end !== null && end > Date.now();
+}
+function netProfit(d) {
+  const r = d.savingsRecipe;
+  if (r) {
+    const earn = (r.totalRewardsEarned || 0) + (r.totalCashbackRebates || 0);
+    return Math.round((earn - (r.outOfPocketToday ?? 0)) * 100) / 100;
+  }
+  return d.moneyMakerAmount ?? 0;
+}
+function totalEarned(d) {
+  const r = d.savingsRecipe;
+  if (r) {
+    return Math.round(((r.totalRewardsEarned || 0) + (r.totalCashbackRebates || 0)) * 100) / 100;
+  }
+  return 0;
+}
 async function askDealAssistant(userMessage, conversationHistory = []) {
   const ai = getAi();
-  const richDeals = db.deals.filter((d) => d.savingsRecipe || d.dealType === "EXTRABUCKS" || d.isMoneyMaker).slice(0, 12);
-  const regularDeals = db.deals.filter((d) => !d.savingsRecipe && d.dealType !== "EXTRABUCKS").slice(0, 8);
+  const richDeals = db.deals.filter((d) => hasFutureExpiry(d) && (d.savingsRecipe || d.dealType === "EXTRABUCKS" || d.isMoneyMaker)).slice(0, 12);
+  const regularDeals = db.deals.filter((d) => hasFutureExpiry(d) && !d.savingsRecipe && d.dealType !== "EXTRABUCKS").slice(0, 8);
   const dealsToContext = [...richDeals, ...regularDeals];
   const dealsContext = dealsToContext.map((d) => {
     let recipeStr = "";
@@ -14792,7 +14836,7 @@ ${pennyLines}
   }
   if (lower.includes("cvs") || lower.includes("toothpaste") || lower.includes("colgate") || lower.includes("extrabucks") || lower.includes("transaction")) {
     const colgateDeal = db.deals.find((d) => d.id === "deal-cvs-colgate-optic-white-stack") || db.deals.find((d) => /colgate/i.test(d.title));
-    if (!colgateDeal || !colgateDeal.savingsRecipe) {
+    if (!colgateDeal || !colgateDeal.savingsRecipe || !hasFutureExpiry(colgateDeal)) {
       return `### \u26A1 ZIG's Top CVS Savings Recipe: Colgate
 No verified Colgate deal is live in the database right now \u2014 check the homepage deals list for this week's CVS ad before shopping. I won't quote a recipe I can't verify.`;
     }
@@ -14810,7 +14854,7 @@ Here is your exact in-store execution blueprint:
 ${colgateDeal.description}`;
   }
   if (lower.includes("20") || lower.includes("budget") || lower.includes("what should i buy")) {
-    const basket = db.deals.filter((d) => d.savingsRecipe).slice(0, 3);
+    const basket = db.deals.filter((d) => d.savingsRecipe && hasFutureExpiry(d)).slice(0, 3);
     if (!basket.length) {
       return `### \u{1F3AF} ZIG's $20 High-Yield Basket Blueprint
 No verified deals with a savings recipe are live right now, so I can't build a real basket \u2014 check the homepage deals list for this week's ad.`;
@@ -14834,18 +14878,26 @@ ${lines}
 - \u{1F3AF} **Effective Net Cost**: **$${net.toFixed(2)}**`;
   }
   if (lower.includes("money maker") || lower.includes("moneymaker") || lower.includes("profit")) {
-    const mmDeals = db.deals.filter((d) => d.isMoneyMaker || d.moneyMakerAmount && d.moneyMakerAmount > 0);
+    const mmDeals = db.deals.filter(
+      (d) => hasFutureExpiry(d) && (d.isMoneyMaker || d.moneyMakerAmount && d.moneyMakerAmount > 0) && netProfit(d) > 0
+    );
     if (!mmDeals.length) {
       return `### \u{1F4B0} ZIG's Verified Money Makers
 No verified money maker is live this week \u2014 on every current deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
     }
-    const lines = mmDeals.slice(0, 5).map((d) => {
+    const lines = mmDeals.slice(0, 5).map((d, i) => {
       const pay = d.savingsRecipe?.outOfPocketToday ?? d.outOfPocketPrice ?? 0;
-      const earn = d.savingsRecipe?.totalRewardsEarned ?? 0;
-      return `1. **${d.title}** (${d.storeName}):
+      const profit = netProfit(d);
+      if (d.savingsRecipe) {
+        const earn = totalEarned(d);
+        return `${i + 1}. **${d.title}** (${d.storeName}):
    - Pay at Register: **$${pay.toFixed(2)}**
    - Earn Back: **$${earn.toFixed(2)}**
-   - **Net Profit**: **+$${(d.moneyMakerAmount ?? earn - pay).toFixed(2)} Money Maker**`;
+   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
+      }
+      return `${i + 1}. **${d.title}** (${d.storeName}):
+   - Pay at Register: **$${pay.toFixed(2)}**
+   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
     }).join("\n\n");
     return `### \u{1F4B0} ZIG's Verified Money Makers
 When rewards and receipt rebates exceed what you swipe your card for, that's a Money Maker!
@@ -14855,7 +14907,7 @@ ${lines}
 *ZIG note: Keep your register receipt intact so you can claim the instant ExtraBucks barcode and submit to Ibotta within 7 days.*`;
   }
   if (lower.includes("free") || lower.includes("sample") || lower.includes("$0")) {
-    const freeDeals = db.deals.filter((d) => d.savingsRecipe && d.savingsRecipe.effectiveNetCost === 0 || d.estimatedFinalPrice === 0);
+    const freeDeals = db.deals.filter((d) => hasFutureExpiry(d) && (d.savingsRecipe && d.savingsRecipe.effectiveNetCost === 0 || d.estimatedFinalPrice === 0));
     if (!freeDeals.length) {
       return `### \u{1F381} ZIG's Top $0 Verified Free Deals
 No $0.00 deal is verified live this week. The closest CVS deals are on the /freebies page, listed as NOT free.`;
@@ -14868,7 +14920,7 @@ Here are verified zero-cost opportunities currently live in the database:
 ${lines}`;
   }
   if (lower.includes("expir") || lower.includes("ending") || lower.includes("urgent") || lower.includes("today")) {
-    const expiring = db.deals.filter((d) => d.expiration.daysRemaining !== void 0 && d.expiration.daysRemaining <= 3 && !d.expiration.isExpired).sort((a, b) => (a.expiration.daysRemaining ?? 99) - (b.expiration.daysRemaining ?? 99));
+    const expiring = db.deals.filter((d) => hasFutureExpiry(d) && d.expiration.daysRemaining !== void 0 && d.expiration.daysRemaining <= 3 && !d.expiration.isExpired).sort((a, b) => (a.expiration.daysRemaining ?? 99) - (b.expiration.daysRemaining ?? 99));
     if (!expiring.length) {
       return `### \u23F0 ZIG's Alert: Deals Expiring Today
 Nothing in the live database expires in the next 3 days.`;
@@ -14881,7 +14933,7 @@ These live deals end soonest:
 ${lines}`;
   }
   if (lower.includes("laundry") || lower.includes("tide") || lower.includes("gain") || lower.includes("detergent")) {
-    const laundry = db.deals.find((d) => d.savingsRecipe && /tide|gain|detergent|laundry/i.test(`${d.title} ${d.category}`));
+    const laundry = db.deals.find((d) => d.savingsRecipe && hasFutureExpiry(d) && /tide|gain|detergent|laundry/i.test(`${d.title} ${d.category}`));
     if (!laundry || !laundry.savingsRecipe) {
       return `### \u{1F9FA} ZIG's Laundry Detergent Deal
 No verified laundry deal is live in the database right now.`;
