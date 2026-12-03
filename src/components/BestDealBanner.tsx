@@ -8,7 +8,7 @@ import {
   Layers
 } from 'lucide-react';
 import { Deal, BestDealEvaluation, SupportedCurrency } from '../types';
-import { copyToClipboard, getDealMerchantUrl, getDisplayDescription } from '../utils/seo';
+import { copyToClipboard, getDealMerchantUrl, getDisplayDescription, getDisplayNetPrice } from '../utils/seo';
 
 interface BestDealBannerProps {
   deal: Deal;
@@ -47,7 +47,11 @@ export const BestDealBanner: React.FC<BestDealBannerProps> = ({
     setTimeout(() => setCopied(false), 2400);
   };
 
+  // A $0.00 / negative net with no dated offer behind it is not a verified
+  // #1 pick price — show "Not verified" and no SAVE line instead.
+  const displayNet = getDisplayNetPrice(deal);
   const finalPrice =
+    displayNet ??
     deal.savingsRecipe?.effectiveNetCost ??
     evaluation.estimatedEffectivePrice ??
     deal.estimatedFinalPrice ??
@@ -55,8 +59,10 @@ export const BestDealBanner: React.FC<BestDealBannerProps> = ({
     0;
   const originalPrice = evaluation.regularPrice ?? deal.originalPrice;
   const savings =
-    evaluation.estimatedTotalSavings ??
-    (originalPrice !== undefined && originalPrice > finalPrice ? originalPrice - finalPrice : 0);
+    displayNet === undefined
+      ? 0
+      : evaluation.estimatedTotalSavings ??
+        (originalPrice !== undefined && originalPrice > finalPrice ? originalPrice - finalPrice : 0);
   const merchantUrl = getDealMerchantUrl(deal);
 
   return (
@@ -108,10 +114,16 @@ export const BestDealBanner: React.FC<BestDealBannerProps> = ({
         <div className="flex flex-wrap items-center justify-between lg:justify-end gap-4 shrink-0 pt-3 lg:pt-0 border-t lg:border-t-0 border-[#1e283e]">
           <div className="text-left lg:text-right">
             <div className="flex items-baseline gap-2">
-              <span className="text-2xl sm:text-3xl font-black text-white font-mono">
-                {formatPrice(finalPrice)}
-              </span>
-              {originalPrice !== undefined && originalPrice > finalPrice && (
+              {displayNet === undefined ? (
+                <span className="text-2xl sm:text-3xl font-black text-slate-400 font-mono">
+                  Not verified
+                </span>
+              ) : (
+                <span className="text-2xl sm:text-3xl font-black text-white font-mono">
+                  {formatPrice(finalPrice)}
+                </span>
+              )}
+              {displayNet !== undefined && originalPrice !== undefined && originalPrice > finalPrice && (
                 <span className="text-sm text-slate-400 line-through font-mono">
                   {formatPrice(originalPrice)}
                 </span>

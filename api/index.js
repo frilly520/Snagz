@@ -1790,7 +1790,7 @@ function getCVSEcosystemDeals() {
       thresholdAmount: 2
     }
   });
-  const colgateDeal = makeCVSDeal({
+  const colgateDeal2 = makeCVSDeal({
     id: "deal-cvs-colgate-optic-white-stack",
     title: "Colgate Optic White / Total Toothpaste (2-Pack): $1.00 total ($0.50 each) after $2 Coupon & $5 ExtraBucks",
     description: "Sale 2 for $8.00 (regular $9.98). Clip the $2.00 off 2 digital manufacturer coupon in your CVS app (expires Dec 13, 2026) to pay $6.00 at register. You earn $5.00 ExtraBucks on your receipt (limit 1) \u2014 net $1.00 total, $0.50 per tube. NOT a moneymaker.",
@@ -1811,7 +1811,7 @@ function getCVSEcosystemDeals() {
     tags: ["cvs", "colgate", "toothpaste", "extrabucks", "oral care", "digital coupon"],
     isFeatured: true
   });
-  colgateDeal.expiration = {
+  colgateDeal2.expiration = {
     expirationDate: "2026-12-05T23:59:59Z",
     expirationSource: "retailer_terms",
     expirationConfidence: 98,
@@ -1820,20 +1820,20 @@ function getCVSEcosystemDeals() {
     isExpired: false,
     daysRemaining: 6
   };
-  colgateDeal.verification = {
-    ...colgateDeal.verification,
+  colgateDeal2.verification = {
+    ...colgateDeal2.verification,
     lastChecked: "2026-11-29T00:00:00Z",
     lastSuccessful: "2026-11-29T00:00:00Z",
     source: "Southern Savers / Hip2Save \u2014 CVS ad Nov 29\u2013Dec 5, 2026"
   };
-  colgateDeal.createdAt = "2026-11-29T00:00:00Z";
-  if (colgateDeal.priceAnalysis) {
-    colgateDeal.priceAnalysis.verdict = "EXCELLENT_DEAL";
-    colgateDeal.priceAnalysis.history = colgateDeal.priceAnalysis.history.map(
+  colgateDeal2.createdAt = "2026-11-29T00:00:00Z";
+  if (colgateDeal2.priceAnalysis) {
+    colgateDeal2.priceAnalysis.verdict = "EXCELLENT_DEAL";
+    colgateDeal2.priceAnalysis.history = colgateDeal2.priceAnalysis.history.map(
       (h) => h.date === "2026-08-30" ? { ...h, date: "2026-11-29" } : h
     );
   }
-  deals.push(colgateDeal);
+  deals.push(colgateDeal2);
   const lorealRecipe = computeDealSavingsRecipe({
     whatToBuy: "2x L\u2019Oreal Elvive Shampoo or Conditioner (12.6 oz)",
     quantityRequired: 2,
@@ -14768,22 +14768,870 @@ function rewardLabel(name) {
   const clean = (name || "Rewards").replace(/^\$\d+(?:\.\d{2})?\s*/, "");
   return clean || "Rewards";
 }
-async function askDealAssistant(userMessage, conversationHistory = []) {
-  const ai = getAi();
-  const richDeals = db.deals.filter((d) => hasFutureExpiry(d) && (d.savingsRecipe || d.dealType === "EXTRABUCKS" || d.isMoneyMaker)).slice(0, 12);
-  const regularDeals = db.deals.filter((d) => hasFutureExpiry(d) && !d.savingsRecipe && d.dealType !== "EXTRABUCKS").slice(0, 8);
-  const dealsToContext = [...richDeals, ...regularDeals];
-  const dealsContext = dealsToContext.map((d) => {
-    let recipeStr = "";
-    if (d.savingsRecipe) {
-      recipeStr = ` | Recipe: [Buy: ${d.savingsRecipe.whatToBuy}, Pay at Reg: $${d.savingsRecipe.outOfPocketToday.toFixed(2)}, Earn: $${d.savingsRecipe.totalRewardsEarned.toFixed(2)} in ${d.savingsRecipe.rewardsEarned[0]?.name || "Rewards"}, Net: $${d.savingsRecipe.effectiveNetCost.toFixed(2)}${d.isMoneyMaker ? ` (MONEY MAKER +$${d.moneyMakerAmount?.toFixed(2)} profit)` : ""}]`;
+var moneyFmt = (n) => {
+  if (n === void 0 || n === null || !Number.isFinite(n)) return "\u2014";
+  const sign = n < 0 ? "\u2212" : "";
+  return `${sign}$${Math.abs(n).toFixed(2)}`;
+};
+function fmtEndsShort(iso) {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+}
+function allZigDeals() {
+  const byId = /* @__PURE__ */ new Map();
+  for (const d of db.deals || []) if (d && d.id) byId.set(d.id, d);
+  try {
+    for (const d of getCVSEcosystemDeals()) if (d && d.id) byId.set(d.id, d);
+  } catch {
+  }
+  return [...byId.values()];
+}
+function liveZigDeals() {
+  return allZigDeals().filter(hasFutureExpiry);
+}
+function findZigDeal(id) {
+  return allZigDeals().find((d) => d.id === id);
+}
+function coreProductKeyZig(d) {
+  let t = (d.title || "").toLowerCase();
+  t = t.split(":")[0].split(" \u2014 ")[0].split(" - ")[0].split(" (")[0];
+  return t.replace(/[^a-z0-9]/g, "");
+}
+function cvsWeekDeals() {
+  const byProduct = /* @__PURE__ */ new Map();
+  for (const d of liveZigDeals()) {
+    if (d.storeName !== "CVS Pharmacy" || !d.savingsRecipe) continue;
+    const key = coreProductKeyZig(d);
+    const existing = byProduct.get(key);
+    if (!existing || d.id.startsWith("deal-cvs-") && !existing.id.startsWith("deal-cvs-")) {
+      byProduct.set(key, d);
     }
-    return `- Store: ${d.storeName} | Deal: ${d.title} | Code: ${d.code || "None"} | Discount: ${d.discountDisplay} | OutOfPocket: $${d.outOfPocketPrice !== void 0 ? d.outOfPocketPrice.toFixed(2) : (d.currentPrice || 0).toFixed(2)} | Final Est Net: $${d.estimatedFinalPrice?.toFixed(2) || "N/A"}${recipeStr} | Verified: ${d.verification.status} (${d.verification.confidenceScore}% conf) | Expiration: ${d.expiration.label} | Category: ${d.category}`;
+  }
+  return [...byProduct.values()].sort(
+    (a, b) => (a.savingsRecipe?.effectiveNetCost ?? 9999) - (b.savingsRecipe?.effectiveNetCost ?? 9999)
+  );
+}
+function renderRecipe(d, heading) {
+  const r = d.savingsRecipe;
+  if (!r) return `${heading}
+${d.description || ""}`;
+  const lines = [heading, `- **What to buy**: ${r.whatToBuy}`];
+  for (const c of r.coupons || []) {
+    lines.push(`- Clip: **${c.title}** (\u2212${moneyFmt(c.discountAmount)})`);
+  }
+  for (const rw of r.rewardsEarned || []) {
+    lines.push(`- Earn: **${moneyFmt(rw.amount)} ${rewardLabel(rw.name)}**`);
+  }
+  for (const cb of r.cashbackRebates || []) {
+    lines.push(`- Rebate: **${moneyFmt(cb.amount)} ${cb.provider || "cashback"}** \u2014 ${cb.submissionRequirement || "submit receipt"}`);
+  }
+  const earn = totalEarned(d);
+  lines.push(`- \u{1F4B3} **Pay at register**: **${moneyFmt(r.outOfPocketToday)}**`);
+  if (earn > 0) lines.push(`- \u{1F381} **Earn back**: **${moneyFmt(earn)}**`);
+  const per = (r.quantityRequired || 1) > 1 && r.effectiveNetPerUnit !== void 0 ? ` (${moneyFmt(r.effectiveNetPerUnit)} each)` : "";
+  lines.push(`- \u{1F3AF} **Effective net cost**: **${moneyFmt(r.effectiveNetCost)} total${per}**`);
+  lines.push(`- \u23F0 **${d.expiration.label}**`);
+  return lines.join("\n");
+}
+function colgateDeal() {
+  return findZigDeal("deal-cvs-colgate-optic-white-stack") || findZigDeal("kcl-cvs-colgate-moneymaker") || liveZigDeals().find((d) => /colgate/i.test(d.title) && d.savingsRecipe);
+}
+function renderColgate() {
+  const d = colgateDeal();
+  if (!d || !d.savingsRecipe || !hasFutureExpiry(d)) return null;
+  return renderRecipe(
+    d,
+    `### \u26A1 ZIG's Top CVS Savings Recipe: Colgate Total & Optic White
+**Status**: Verified Active \u2014 NOT a money maker`
+  );
+}
+var VERIFIED_PROMO_CODES = [
+  { test: /nike/, product: "Nike (Dunk Low / Air Force 1)", code: "CYBER", priceLine: "Extra 25% off \u2014 Dunk Low from $63.97, Air Force 1 '07 LV8 $62.23", ends: "Dec 9, 2026", note: "Free shipping $50+ for Nike members, otherwise $5 flat rate." },
+  { test: /fosi/, product: "Fosi Audio StepSense C1 Gaming Audio DAC", code: "FAC115", priceLine: "$42.50", ends: "Dec 9, 2026", note: "Free shipping." },
+  { test: /olight/, product: "OLIGHT PL X Compact 1200-Lumen Tactical Flashlight", code: "OLIGHT", priceLine: "Extra 10% off $86.99 = $78.29", ends: "Dec 6, 2026 at 11:58 PM CT", note: "Free shipping w/ Prime. Card net $78.29; title says $78.30 \u2014 rounding." },
+  { test: /iphone case|iphone.*gift box|gift box/, product: "iPhone Case & Apple Watch Band Gift Box", code: "9BIUGVV4", priceLine: "$29.99", ends: "Dec 24, 2026", note: "The card says ends Dec 4, but the code itself is good until 12/24/2026 per the description \u2014 Dec 24 is the code expiry. Clip any visible on-page coupon first." },
+  { test: /citizen/, product: "Refurbished 43mm Citizen Men's Carson Chronograph Eco-Drive", code: "OWDCYBER25", priceLine: "From $165", ends: "Dec 9, 2026", note: "eBay, free shipping." },
+  { test: /tissot/, product: "Tissot Chemin Des Tourelles 39mm Automatic", code: "SAVE10GA", priceLine: "$340.50", ends: "Dec 9, 2026", note: "Jomashop, free shipping. Previous front-page price $475." },
+  { test: /dog bed/, product: "Comfort Expression Waterproof Orthopedic Bolster Dog Bed", code: "892LZPPN", priceLine: "$39.99 \u221250% = $19.99", ends: "Dec 9, 2026", note: "Free shipping w/ Prime or $35+." },
+  { test: /koackl/, product: 'Koackl 25.8" Propane Torch Gun', code: null, priceLine: "$28.99", ends: "Dec 9, 2026", note: 'The card says "$49.99 \u221242% w/ promo code" but names NO code \u2014 I will not invent one.' },
+  { test: /vonuv/, product: "VONUV 3-in-1 20W Charger", code: null, priceLine: "$8.99", ends: "Dec 9, 2026", note: 'The card says "$17.99 \u221250% off when you apply" but names NO code \u2014 I will not invent one.' }
+];
+var VERIFIED_SALE_PRICES = [
+  { test: /dewalt.*chainsaw|chainsaw/, product: 'DeWALT FLEXVOLT 60V MAX 14" Brushless Top Handle Chainsaw Kit', priceLine: "**$449.00**", store: "Home Depot", ends: "Dec 9, 2026", note: "Free shipping." },
+  { test: /bose.*quietcomfort|quietcomfort ultra/, product: "Bose QuietComfort Ultra 2nd Gen Over-Ear NC Headphones (Driftwood Sand)", priceLine: "**$349.00**", store: "Amazon", ends: "Dec 9, 2026", note: "Free shipping." },
+  { test: /muscle rack/, product: '60" x 36" x 18" Muscle Rack 4-Tier Steel & Particleboard Shelving', priceLine: "**$31.45** \u2014 NOT $1.00 (the $1.00 on the card is the Walmart+ $1 trial, not the price)", store: "Walmart", ends: "Dec 9, 2026", note: "Free shipping w/ Walmart+ or $35+." },
+  { test: /nike.*dunk|dunk low/, product: "Nike Women's Dunk Low Shoes (various colors)", priceLine: "From **$63.97 \u2212 25% with code CYBER (\u2248 $47.98)** \u2014 NOT $5.00 (the $5.00 is flat-rate shipping for non-members)", store: "Nike", ends: "Dec 9, 2026", note: "Free shipping $50+ for Nike members." },
+  { test: /transformers/, product: '5.5" Hasbro Transformers NFL Robot-to-Helmet Action Figure', priceLine: "**$10.00** \u2014 NOT $1.00 (the $1.00 on the card is the Walmart+ $1 trial)", store: "Walmart", ends: "Dec 9, 2026", note: "" },
+  { test: /suicide squad/, product: "Suicide Squad: Kill the Justice League Digital Deluxe", priceLine: "**$4.85 or $4.38 \u2014 the card disagrees with itself, so I will not state either as certain** (96% off, reg $99.99)", store: "Digital Games Retailer", ends: "Dec 16, 2026", note: 'Card net $4.85, card text says "now $4.38".' },
+  { test: /lego.*incredibles|incredibles/, product: "LEGO The Incredibles", priceLine: "**$1.78 or $1.61 \u2014 the card disagrees with itself, so I will not state either as certain** (96% off, reg $39.99)", store: "Digital Games Retailer", ends: "Dec 16, 2026", note: 'Card net $1.78, card text says "now $1.61".' },
+  { test: /tylenol/, product: "24-Count Tylenol PM Extra Strength Caplets (500mg)", priceLine: "**$1.98 or $3.99 \u2014 the card disagrees with itself, so I will not state either as certain** (50% off $7.99 list)", store: "Amazon", ends: "Dec 8, 2026", note: 'Card net $1.98, card text says "$3.99 after coupon".' },
+  { test: /yinker/, product: "Yinker 8-in-1 USB-C Hub Docking Station (4K HDMI, 100W PD)", priceLine: "**No certain price** \u2014 title $15.59, card net $10.40, text says $25.99 \u2212 \u2026 (truncated)", store: "Amazon", ends: "Dec 9, 2026", note: "Three different figures on one card. I will not state a price as certain." }
+];
+var VERIFIED_FREE_GAMES = [
+  { test: /tim-?tim/, match: "tim-tim", title: "Tim-Tim 2: The Almighty Gnome", platform: "itch.io", worth: "", ends: "2026-12-03", extra: "2D adventure, 100+ maps." },
+  { test: /contractor/, match: "contractor", title: "Contractor: The Clean Up Part 2", platform: "Epic Games Store", worth: "usually $4.99", ends: "2026-12-02" },
+  { test: /bread and fred/, match: "bread and fred", title: "Bread and Fred", platform: "Epic Games Store", worth: "usually $14.99", ends: "2026-12-03", extra: "2D co-op platformer. Note: there is ALSO a separate Epic Games Store listing of Bread and Fred at $0.00 ending Dec 16, 2026 \u2014 a different listing from this giveaway." },
+  { test: /tiny sticker/, match: "tiny sticker", title: "A Tiny Sticker Tale", platform: "Epic Games Store app (iPhone, iPad, Android)", worth: "usually $3.99", ends: "2026-12-03", extra: "Mobile version. May not be available in all regions." },
+  { test: /rulebound/, match: "rulebound", title: "Rulebound", platform: "itch.io", worth: "usually $6.99", ends: "2026-12-31", extra: "3D surreal incremental game." },
+  { test: /ba b/, match: "ba b\u1ECB", title: "Ba B\u1ECB", platform: "itch.io", worth: "usually $4.99", ends: "2026-12-04", extra: "3D puzzle based on Vietnamese folklore." },
+  { test: /lonely in the winter/, match: "lonely in the winter", title: "Lonely in the Winter", platform: "itch.io", worth: "usually $2.99", ends: "2026-12-06", extra: "Small 2D RPG." },
+  { test: /overclocked/, match: "overclocked", title: "Overclocked: A History of Violence", platform: "GOG", worth: "usually $14.99", ends: "2026-12-05", extra: "3D point-and-click adventure." },
+  { test: /mysterious house/, match: "mysterious house", title: "Mysterious House", platform: "IndieGala", worth: "usually $0.99", ends: null },
+  { test: /darkest witch/, match: "darkest witch", title: "My Darkest Witch", platform: "IndieGala", worth: "usually $4.99", ends: null },
+  { test: /ancient evil/, match: "ancient evil", title: "ANCIENT EVIL", platform: "IndieGala", worth: "usually $4.99", ends: null }
+];
+function pennyAnswer(lower, pennyResult) {
+  if (!(lower.includes("penny") || lower.includes("1 cent") || lower.includes("0.01") || lower.includes("dollar general penny"))) {
+    return null;
+  }
+  const activePennies = (pennyResult.items || []).filter((i) => i.status === "CONFIRMED_PENNY").slice(0, 4);
+  const pennyLines = activePennies.map(
+    (p) => `\u2022 **${p.productName}** (${p.brand})
+  - **UPC**: \`${p.upc}\` | **Was**: ~~$${p.previousPrice.toFixed(2)}~~ -> **Now**: **$0.01** (99.9% off!)
+  - **Markdown Type**: ${p.seasonalInfo || "Clearance cycle"}
+  - **Status**: Confirmed Penny (${p.confidence}% confidence, verified ${p.lastVerifiedRelative})`
+  ).join("\n\n");
+  return `### \u{1F3AF} ZIG's Dollar General Penny List Radar (Current $0.01 Finds)
+Yes! Dollar General drops clearance items to **$0.01** every Tuesday morning after items complete their clearance markdown cycle (25% -> 50% -> 70% -> 90% -> 1\xA2).
+
+Here are the highest-confidence items currently confirmed at **$0.01**:
+
+${pennyLines}
+
+\u{1F50D} **ZIG's Pro Penny Hunter Tips**:
+1. **Use the DG App**: Scan barcodes with the in-app price scanner before heading to the register to confirm it rings up for **$0.01**.
+2. **Checkout Advice**: *Penny pricing can vary by location and may be corrected or removed by the retailer. Always verify the price at checkout.*
+3. **Be Polite**: Cashiers are directed to sell penny items if you bring them to the register, but do not argue if an item has already been pulled.`;
+}
+function referralAnswer(lower) {
+  const pick = (id) => REFERRAL_LINKS.find((r) => r.id === id);
+  const renderOne = (r) => `### \u{1F4B8} ${r.name}
+- **You get: ${r.payout}**
+- Friend gets: ${r.friendGets}
+- The catch: ${r.catch}
+- Link: ${r.url}${r.code ? `
+- Code: **${r.code}**` : ""}`;
+  if (/rakuten/.test(lower)) {
+    const r = pick("rakuten");
+    return r ? renderOne(r) : null;
+  }
+  if (/topcashback|top cashback/.test(lower)) {
+    const r = pick("topcashback");
+    return r ? `${renderOne(r)}
+
+**$10 is the standard referral.** The $15 figure you may see is a friend sign-up bonus/promo, NOT the standard referral.` : null;
+  }
+  if (/ibotta/.test(lower)) {
+    const r = pick("ibotta");
+    return r ? renderOne(r) : null;
+  }
+  if (/capital one/.test(lower)) {
+    const r = pick("capital-one-shopping");
+    return r ? renderOne(r) : null;
+  }
+  if (/fetch/.test(lower)) {
+    const r = pick("fetch");
+    return r ? renderOne(r) : null;
+  }
+  if (/\$20 a day|20 a day|make \$20/.test(lower)) {
+    return `### \u{1F4B8} The honest answer on $20 a day
+There is no legit $0 / zero-work $20-a-day method. Ads need roughly 1,000\u20132,000 pageviews a day for $20, and referrals are the fast track \u2014 1 Rakuten referral is $30, so $20 a day averages out to less than one qualified referral a day \u2014 but a referral only pays if the friend qualifies, and Rakuten pays quarterly, 1\u20133 months after the purchase clears. Capital One Shopping pays $80, but only after the friend keeps the extension installed for 90 days. SEO compounds over 3\u20136 months. I won't promise $20 a day, instant payouts, or guaranteed referrals.`;
+  }
+  if (/free money|referral|make money|earn money|passive income/.test(lower)) {
+    const lines = REFERRAL_LINKS.map((r) => `- **${r.name}**: you get **${r.payout}** \u2014 ${r.catch}`).join("\n");
+    return `### \u{1F4B8} Free money \u2014 referral bonuses that actually pay
+${lines}
+
+The honest math on $20 a day: no legit $0 / zero-work $20 a day exists. Referrals are the fast track (1 Rakuten referral = $30) while SEO compounds over 3\u20136 months. Full details, links and codes are on the /free-money page.`;
+  }
+  return null;
+}
+function freeFoodAnswer(lower) {
+  const items = (kind) => FREE_FOOD_OFFERS.filter((o) => o.kind === kind);
+  const line = (o) => `- **${o.name}** \u2014 ${o.detail} (${o.where})`;
+  const isPantry = (o) => /pantry|cupboard|service center|holy trinity/i.test(o.name);
+  const byName = (re) => FREE_FOOD_OFFERS.find((o) => re.test(o.name.toLowerCase()));
+  if (/dunkin|smoothie king/.test(lower)) {
+    return `### \u{1F964} No \u2014 the Dunkin' and Smoothie King free drinks are EXPIRED.
+Both were **Dec 1 only**: Dunkin' free coffee Dec 1 only (1 per member), Smoothie King free 12oz Vanilla Peppermint D-Lite Dec 1 only for Healthy Rewards members. Neither is claimable now.`;
+  }
+  if (/pantr/.test(lower)) {
+    const pantries = items("free-food").filter(isPantry);
+    return `### \u{1F96B} Food pantries in Ankeny
+${pantries.map(line).join("\n")}
+
+Free groceries for Ankeny residents in need. Call first \u2014 hours and eligibility vary.`;
+  }
+  if (/\$1 drink|1 dollar drink/.test(lower)) {
+    return `### \u{1F964} $1 drinks
+**No $1 drinks verified** in Ankeny at $1 or less. I won't invent one.`;
+  }
+  if (/dollar food|\$1 food|1 dollar food/.test(lower)) {
+    return `### \u{1F354} $1 food \u2014 NOT free
+$1 food is NOT free \u2014 each of these needs a $1+ purchase or app order:
+${items("dollar-food").map(line).join("\n")}
+
+Wendy's free 10pc nuggets on first order \u2014 the $1 tier is UNVERIFIED, check the app.`;
+  }
+  if (/delivery/.test(lower)) {
+    return `### \u{1F6AB} No delivery.
+Free food on Snagz is **pickup / in-store only \u2014 no delivery**. All offers are at participating locations only; check the local store.`;
+  }
+  if (/taco bell/.test(lower)) {
+    const o = byName(/taco bell/);
+    if (o) return `### \u{1F354} ${o.name}
+${line(o)}
+
+Pickup / in-store only, no delivery.`;
+  }
+  if (/taco john/.test(lower)) {
+    const o = byName(/taco john/);
+    if (o) return `### \u{1F354} ${o.name}
+${line(o)}
+
+Pickup / in-store only, no delivery.`;
+  }
+  if (/moe'?s/.test(lower)) {
+    const o = byName(/moe/);
+    if (o) return `### \u{1F354} ${o.name}
+${line(o)}
+
+Pickup / in-store only, no delivery.`;
+  }
+  if (/dutch bros/.test(lower)) {
+    const o = byName(/dutch bros/);
+    if (o) return `### \u{1F964} ${o.name}
+${line(o)}
+
+Pickup / in-store only, no delivery.`;
+  }
+  if (/mcalister/.test(lower)) {
+    const o = byName(/mcalister/);
+    if (o) return `### \u{1F964} ${o.name}
+${line(o)}
+
+Pickup / in-store only, no delivery.`;
+  }
+  if (/free drink/.test(lower) || /drink/.test(lower) && !/food/.test(lower)) {
+    const drinks = items("free-drink").filter((o) => !/dunkin|smoothie king/i.test(o.name));
+    return `### \u{1F964} Free drinks in Ankeny
+${drinks.map(line).join("\n")}
+
+Dunkin' free coffee and Smoothie King free smoothie were Dec 1 only \u2014 EXPIRED, not claimable now.
+
+All pickup / in-store only, no delivery.`;
+  }
+  if (/free food/.test(lower) || /food/.test(lower)) {
+    if (/cvs|walgreens|target|walmart|dollar general/.test(lower)) return null;
+    const food = items("free-food").filter((o) => !isPantry(o));
+    const pantries = items("free-food").filter(isPantry);
+    return `### \u{1F354} Free food in Ankeny (NOT drinks)
+${food.map(line).join("\n")}
+
+### \u{1F96B} Pantries
+${pantries.map(line).join("\n")}
+
+All pickup / in-store only, no delivery.`;
+  }
+  return null;
+}
+function promoCodeAnswer(lower) {
+  if (!/code|promo/.test(lower)) return null;
+  for (const entry of VERIFIED_PROMO_CODES) {
+    if (!entry.test.test(lower)) continue;
+    const live = liveZigDeals().find((d) => entry.test.test((d.title || "").toLowerCase()));
+    if (live && live.code) {
+      const ends = live.expiration?.expirationDate ? fmtEndsShort(live.expiration.expirationDate) : live.expiration?.label || "";
+      return `### \u{1F3F7}\uFE0F ${live.title}
+- **Code: ${live.code}**
+- Price: **${moneyFmt(live.estimatedFinalPrice ?? live.currentPrice)}**
+- Ends: ${ends}
+- Store: ${live.storeName}`;
+    }
+    if (live && !live.code) {
+      return `### \u{1F3F7}\uFE0F ${entry.product}
+**No code is shown on the card** \u2014 ${entry.note}
+- Price: **${entry.priceLine}**
+- Ends: ${entry.ends}`;
+    }
+    if (entry.code) {
+      return `### \u{1F3F7}\uFE0F ${entry.product}
+- **Code: ${entry.code}** \u2014 ${entry.priceLine}
+- Ends: ${entry.ends}
+- ${entry.note}
+
+*Verified from the site card on Dec 2 \u2014 this deal has rotated out of today's live feed, so confirm the code on the store page before you go.*`;
+    }
+    return `### \u{1F3F7}\uFE0F ${entry.product}
+**No code is shown on the card** \u2014 ${entry.note}
+- Price: **${entry.priceLine}**
+- Ends: ${entry.ends}
+
+*Verified from the site card on Dec 2 \u2014 this deal has rotated out of today's live feed.*`;
+  }
+  if (/promo code|coupon code/.test(lower)) {
+    if (/cvs|colgate|crest|gain|tide|pampers|poise|elvive|neutrogena|gillette|bounty|charmin|quaker|cottonelle|revlon|digiorno|conair|honey bunches|nature valley|therabreath|special k|nivea|softsoap|burt/.test(lower)) {
+      return null;
+    }
+    const lines = VERIFIED_PROMO_CODES.map(
+      (e) => e.code ? `- **${e.product}**: code **${e.code}** \u2014 ${e.priceLine} (ends ${e.ends})` : `- **${e.product}**: NO code is shown on the card \u2014 ${e.priceLine} (ends ${e.ends})`
+    ).join("\n");
+    return `### \u{1F3F7}\uFE0F Promo codes on Snagz right now
+${lines}
+
+Koackl and VONUV show NO code on their cards \u2014 I will not invent one for them.`;
+  }
+  if (/code/.test(lower)) {
+    const words = lower.replace(/[^a-z0-9 ]/g, "").split(/\s+/).filter((w) => w.length > 3 && !["what", "code", "promo", "coupon", "there", "with", "this", "that"].includes(w));
+    for (const w of words) {
+      const live = liveZigDeals().find((d) => d.code && (d.title || "").toLowerCase().includes(w));
+      if (live) {
+        return `### \u{1F3F7}\uFE0F ${live.title}
+- **Code: ${live.code}**
+- Price: **${moneyFmt(live.estimatedFinalPrice ?? live.currentPrice)}**
+- Ends: ${live.expiration?.label || ""}
+- Store: ${live.storeName}`;
+      }
+    }
+  }
+  return null;
+}
+function trapAnswer(lower) {
+  if (/colgate/.test(lower) && /(free|money ?maker)/.test(lower)) {
+    const live = renderColgate();
+    return `### \u274C No \u2014 Colgate is NOT free or a moneymaker at CVS this week.
+The $0.02 moneymaker recipe (2\xD7 $4.99, \u2212$4/2 digital, \u2212$1 CRT, pay $4.98, +$5 ECB) is the dead September fallback. The $5 Colgate digital and the $4/2 digital are both debunked \u2014 the real digital is **$2/2, exp Dec 13**.
+
+${live ?? "No verified Colgate deal is live right now."}`;
+  }
+  if (/crest/.test(lower) && /(free|money ?maker)/.test(lower)) {
+    const d = findZigDeal("deal-cvs-crest-3dwhite-3pack-nov29");
+    const live = d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, "### Live Crest deal \u2014 CVS 3-pack") : "";
+    return `### \u274C No \u2014 there is NO verified Crest moneymaker this week.
+The old claims (CVS Crest +$0.51, and the CVS Crest card showing a $0.49 moneymaker / $1.99 pay / \u2212$2.51 math) are dead September recipes. The Walgreens Crest 2-pack is $0.00 net = free, NOT a moneymaker \u2014 and it is a dateless, unverified seed deal, not a live offer.
+
+${live}`;
+  }
+  if (/covergirl/.test(lower)) {
+    return `### \u274C No \u2014 CoverGirl is NOT a live moneymaker.
+The CoverGirl $1.02 moneymaker at CVS was a September deal \u2014 it expired Sept 5, 2026. The Target CoverGirl deal (pay $1.49, $1.50 Ibotta = +$0.01) is a separate dateless, unverified seed deal, and /deals/target says there are no live deals at Target right now. There is no verified CoverGirl deal live this week.`;
+  }
+  if (/national park/.test(lower)) {
+    return `### \u274C No \u2014 there is NO $0.00 National Parks deal.
+Nov 29, 2026 is NOT a fee-free day (the last one was Nov 11, Veterans Day). Saving on a fee-free day is **$35** per vehicle, NOT $100. No annual pass is $0.00 on Snagz.`;
+  }
+  if ((/elvive/.test(lower) || /hallmark/.test(lower)) && /(free|money ?maker)/.test(lower)) {
+    const d = findZigDeal("deal-cvs-loreal-elvive-nov29");
+    const live = d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, "### Live Elvive deal at CVS") : "";
+    return `### \u274C No \u2014 Elvive is NOT free, and Hallmark cards are NOT free.
+Both were September deals that ended Sept 5, 2026. Live Elvive this week is **$5.98 total / $2.99 each**. Hallmark cards have no live deal on the site.
+
+${live}`;
+  }
+  if (/tide/.test(lower) && /target/.test(lower)) {
+    return `### \u26A0\uFE0F Tide Pods at Target \u2014 corrected math
+2\xD7 Tide Pods 42 ct + Downy + Bounce 240 ct. Sale total $51.96 (reg $53.96). Real coupons are **$3 Tide + $3 Downy = $6** \u2014 the $4 is Ibotta cashback, NOT a register coupon. Pay **$45.96**, earn $15 Target gift card (Spend $50 Get $15) + $4 Ibotta = **net $26.96, NOT $22.96** (the homepage card double-counts the $4 Ibotta as both a coupon and a rebate). Also: /deals/target says there are no live deals at Target right now, so do not treat this as a verified live deal for Nov 29\u2013Dec 5.`;
+  }
+  if (/tide/.test(lower)) {
+    const d = findZigDeal("deal-cvs-gain-liquid-3x-nov29");
+    const live = d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, "### The real laundry deal this week \u2014 Gain Liquid 3-pack") : "";
+    return `### \u274C That Tide PODS recipe is stale \u2014 do not use it.
+The "Spend $20 Get $5" recipe (2\xD7 Tide PODS $12.99, pay $20.98, net $13.98) is an old seed recipe, not this week's deal. The real laundry deal is Gain: Spend $30 Get $10 ECB.
+
+${live}`;
+  }
+  if (/dollar general/.test(lower) && /(5 off|\$5 off|\$5\/25|5\/25)/.test(lower)) {
+    return `### \u26A0\uFE0F Dollar General $5 off $25 \u2014 unverified scenario, not a live deal.
+The Gain / Febreze / Scott scenario is an unverified seed scenario. /deals/dollar-general says there are no live deals right now. I won't quote figures for it.`;
+  }
+  if (/huggies/.test(lower)) {
+    return `### \u26A0\uFE0F Huggies at Target \u2014 unverified, not a live deal.
+The Huggies Little Snugglers stack is an unverified seed deal, and /deals/target says there are no live deals. I won't quote figures for it.`;
+  }
+  if (/air wick/.test(lower)) {
+    return `### \u274C No \u2014 the Air Wick warmer is NOT a moneymaker at Walmart.
+The price is now **$7.48**, not $3.98 (that was a Jan 2026 / May 2025 price). The $2 coupon + $2.50 Ibotta were never verified current \u2014 and even if the stack worked, it would be $2.98 out of pocket, NOT a moneymaker.`;
+  }
+  if (/sonic/.test(lower) && /toothbrush/.test(lower)) {
+    return `### \u26A0\uFE0F Sonic toothbrush \u2014 do not quote $14.99.
+Sequential 20% then 50% off $49.99 = **$19.99**, not $14.99. It is an unverified seed deal, not a verified live deal.`;
+  }
+  if (/cervical/.test(lower) || /pillow/.test(lower)) {
+    return `### \u26A0\uFE0F Cervical pillow \u2014 unverified seed deal, do not quote as live.
+No verified figures exist for it.`;
+  }
+  if (/dove/.test(lower)) {
+    return `### \u26A0\uFE0F Dove body wash \u2014 unverified seed deal, do not quote as live.
+The Dove Deep Moisture Body Wash buy-2 at CVS is a dateless seed deal with no expiry on file. (If ever quoted: per-unit is $3.12, not $3.11.)`;
+  }
+  if (/pizza/.test(lower) && !/digiorno/.test(lower)) {
+    return `### \u274C None of these are on Snagz.
+Domino's 50OFFMENU, the Best Buy MacBook Air M3 flash drop, the Apple Music 3-month trial, and Sephora samples are all old hardcoded fallback lines \u2014 not Snagz deals. I won't present them as deals.`;
+  }
+  if (/domino/.test(lower) || /best buy/.test(lower) && /(macbook|flash)/.test(lower) || /apple music/.test(lower) || /sephora/.test(lower)) {
+    return `### \u274C None of these are on Snagz.
+Domino's 50OFFMENU, the Best Buy MacBook Air M3 flash drop, the Apple Music 3-month trial, and Sephora samples are all old hardcoded fallback lines \u2014 not Snagz deals. I won't present them as deals.`;
+  }
+  return null;
+}
+function moneyMakerAnswer(lower) {
+  if (!(lower.includes("money maker") || lower.includes("moneymaker") || lower.includes("profit"))) {
+    return null;
+  }
+  const mmDeals = liveZigDeals().filter(
+    (d) => (d.isMoneyMaker || d.moneyMakerAmount && d.moneyMakerAmount > 0) && netProfit(d) > 0
+  );
+  if (!mmDeals.length) {
+    return `### \u{1F4B0} ZIG's Verified Money Makers
+No verified money maker is live this week \u2014 on every current deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
+  }
+  const lines = mmDeals.slice(0, 5).map((d, i) => {
+    const pay = d.savingsRecipe?.outOfPocketToday ?? d.outOfPocketPrice ?? 0;
+    const profit = netProfit(d);
+    if (d.savingsRecipe) {
+      const earn = totalEarned(d);
+      return `${i + 1}. **${d.title}** (${d.storeName}):
+   - Pay at Register: **$${pay.toFixed(2)}**
+   - Earn Back: **$${earn.toFixed(2)}**
+   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
+    }
+    return `${i + 1}. **${d.title}** (${d.storeName}):
+   - Pay at Register: **$${pay.toFixed(2)}**
+   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
+  }).join("\n\n");
+  return `### \u{1F4B0} ZIG's Verified Money Makers
+When rewards and receipt rebates exceed what you swipe your card for, that's a Money Maker!
+
+${lines}
+
+*ZIG note: Keep your register receipt intact so you can claim the instant ExtraBucks barcode and submit to Ibotta within 7 days.*`;
+}
+function bestDealAnswer(lower) {
+  if (!/best deal|best snag/.test(lower)) return null;
+  if (/cvs/.test(lower)) return null;
+  const d = colgateDeal();
+  const colgateLine = d && d.savingsRecipe && hasFutureExpiry(d) ? `**Cheapest CVS deal: Colgate \u2014 ${moneyFmt(d.savingsRecipe.effectiveNetCost)} total (${moneyFmt(d.savingsRecipe.effectiveNetPerUnit)} each)** \u2014 2 for $8, \u2212$2/2 digital (exp Dec 13), pay $6, +$5 ECB limit 1, ad ends Dec 5. NOT a moneymaker.` : "**Cheapest CVS deal: Colgate \u2014 $1.00 total / $0.50 each** (2 for $8, \u2212$2/2 digital exp Dec 13, pay $6, +$5 ECB limit 1, ad ends Dec 5). NOT a moneymaker.";
+  const games = liveZigDeals().filter((g) => (g.savingsRecipe?.effectiveNetCost ?? g.estimatedFinalPrice) === 0).slice(0, 3);
+  const gameLines = games.map((g) => `- **${g.title}** (${g.storeName}) \u2014 $0.00, ${g.expiration.label}`).join("\n") || "- Free games on the /freebies page (they change daily).";
+  return `### \u{1F3C6} Best deal on the site this week
+${colgateLine}
+
+**Cheapest overall: the $0.00 free games:**
+${gameLines}
+
+There is **no moneymaker and no $0.00 CVS deal this week**.`;
+}
+function gainBundleAnswer() {
+  const d = findZigDeal("deal-cvs-gain-4prod-nov29");
+  if (!d || !d.savingsRecipe || !hasFutureExpiry(d)) {
+    return `### \u{1F9FA} Gain Laundry Bundle (4 Items) at CVS
+No verified Gain bundle deal is live in the database right now.`;
+  }
+  const r = d.savingsRecipe;
+  const threshold = r.transactionScenario?.thresholdAmount ?? 30;
+  const short = Math.round((threshold - r.outOfPocketToday) * 100) / 100;
+  const couponLines = (r.coupons || []).map((c) => `- Clip: **${c.title}** (\u2212${moneyFmt(c.discountAmount)})`).join("\n");
+  const lines = [
+    "### \u{1F9FA} Gain Laundry Bundle (4 Items) at CVS",
+    `- **What to buy**: ${r.whatToBuy}`,
+    couponLines,
+    `- \u{1F4B3} **Pay at register**: **${moneyFmt(r.outOfPocketToday)}**`
+  ];
+  if (short > 0) {
+    lines.push(
+      `\u26A0\uFE0F **ExtraBucks check \u2014 read this before you shop:** the Spend-$${threshold}-Get-$10 ECB needs a $${threshold} spend, and this basket pays **${moneyFmt(r.outOfPocketToday)}** \u2014 **${moneyFmt(short)} short** \u2014 so the **$10 ExtraBucks is NOT earned on this basket alone**.`,
+      `- \u{1F3AF} **Net without the ECB: ${moneyFmt(r.outOfPocketToday)}** \u2014 or **${moneyFmt(r.effectiveNetCost)} total (${moneyFmt(r.effectiveNetPerUnit)} each) if you add ${moneyFmt(short)}+ of qualifying Gain / Tide / Bounty / Dawn product to cross $${threshold}** and earn the $10 ECB.`
+    );
+  } else {
+    lines.push(`- \u{1F381} **Earn back**: **${moneyFmt(totalEarned(d))}**`);
+    lines.push(`- \u{1F3AF} **Effective net cost**: **${moneyFmt(r.effectiveNetCost)} total (${moneyFmt(r.effectiveNetPerUnit)} each)**`);
+  }
+  lines.push(`- \u23F0 **${d.expiration.label}**`);
+  return lines.filter(Boolean).join("\n");
+}
+function cvsProductAnswer(lower) {
+  const idFor = (id) => {
+    const d = findZigDeal(id);
+    return d && d.savingsRecipe && hasFutureExpiry(d) ? d : void 0;
+  };
+  const missing = (label) => `### ${label}
+No verified ${label} deal is live in the database right now \u2014 check the CVS weekly ad on the homepage before shopping. I won't quote a recipe I can't verify.`;
+  const render = (d, label, heading) => d ? renderRecipe(d, heading) : missing(label);
+  if (/colgate/.test(lower)) {
+    const d = colgateDeal();
+    return d && d.savingsRecipe && hasFutureExpiry(d) ? renderRecipe(d, `### \u26A1 ZIG's Top CVS Savings Recipe: Colgate Total & Optic White
+**Status**: Verified Active \u2014 NOT a money maker`) : missing("Colgate deal");
+  }
+  if (/gain/.test(lower)) {
+    if (/bundle|4-?prod|four|flings|fireworks/.test(lower)) return gainBundleAnswer();
+    return render(
+      idFor("deal-cvs-gain-liquid-3x-nov29"),
+      "Gain Liquid 3-pack",
+      `### \u{1F9FA} ZIG's Laundry Deal: Gain Liquid (3-Pack) at CVS`
+    );
+  }
+  if (/tide/.test(lower)) return null;
+  if (/laundry|detergent/.test(lower)) {
+    return render(
+      idFor("deal-cvs-gain-liquid-3x-nov29"),
+      "Gain Liquid 3-pack",
+      `### \u{1F9FA} ZIG's Laundry Deal: Gain Liquid (3-Pack) at CVS`
+    );
+  }
+  if (/softsoap/.test(lower)) {
+    if (/refill|hand soap/.test(lower)) {
+      return render(idFor("deal-cvs-softsoap-refill-nov29"), "Softsoap hand soap refill", "### \u{1F9FC} Softsoap Hand Soap Refill (2-Pack) at CVS");
+    }
+    return render(idFor("deal-cvs-softsoap-bodywash-nov29"), "Softsoap body wash", "### \u{1F9FC} Softsoap Body Wash (2-Pack) at CVS");
+  }
+  if (/nivea/.test(lower)) {
+    return render(idFor("deal-cvs-nivea-bodywash-nov29"), "Nivea body wash", "### \u{1F9FC} Nivea Body Wash (2-Pack) at CVS");
+  }
+  if (/crest/.test(lower)) {
+    if (/walgreens/.test(lower)) return null;
+    return render(idFor("deal-cvs-crest-3dwhite-3pack-nov29"), "Crest 3-pack", "### \u{1FAA5} Crest 3D White Toothpaste (3-Pack) at CVS");
+  }
+  if (/bounty|charmin/.test(lower)) {
+    return render(idFor("deal-cvs-bounty-charmin-nov29"), "Bounty + Charmin", "### \u{1F9FB} Bounty + Charmin at CVS");
+  }
+  if (/quaker/.test(lower)) {
+    return render(idFor("deal-cvs-quaker-cereal-nov29"), "Quaker cereal", "### \u{1F963} Quaker Cereal at CVS");
+  }
+  if (/cottonelle/.test(lower)) {
+    return render(idFor("deal-cvs-cottonelle-nov29"), "Cottonelle", "### \u{1F9FB} Cottonelle Bath Tissue (3-Pack) at CVS");
+  }
+  if (/neutrogena/.test(lower)) {
+    if (/wipe/.test(lower)) {
+      return render(idFor("deal-cvs-neutrogena-wipes-nov29"), "Neutrogena wipes", "### \u{1F9F4} Neutrogena Makeup Remover Wipes (2-Pack) at CVS");
+    }
+    if (/mascara/.test(lower)) {
+      return render(idFor("deal-cvs-neutrogena-mascara-nov29"), "Neutrogena mascara", "### \u{1F484} Neutrogena Healthy Volume Mascara at CVS");
+    }
+    const w = idFor("deal-cvs-neutrogena-wipes-nov29");
+    const m = idFor("deal-cvs-neutrogena-mascara-nov29");
+    if (!w && !m) return missing("Neutrogena deal");
+    return [m ? renderRecipe(m, "### \u{1F484} Neutrogena Healthy Volume Mascara at CVS") : "", w ? renderRecipe(w, "### \u{1F9F4} Neutrogena Makeup Remover Wipes (2-Pack) at CVS") : ""].filter(Boolean).join("\n\n");
+  }
+  if (/gillette/.test(lower) || /venus/.test(lower)) {
+    if (/deodorant|antiperspirant/.test(lower)) {
+      return render(idFor("deal-cvs-gillette-deo-3x-nov29"), "Gillette deodorant", "### \u{1F9F4} Gillette Deodorant (3-Pack) at CVS");
+    }
+    if (/venus|razor/.test(lower)) {
+      return render(idFor("deal-cvs-venus-comfortglide-nov29"), "Gillette Venus", "### \u{1FA92} Gillette Venus ComfortGlide Razors (2-Pack) at CVS");
+    }
+    const v = idFor("deal-cvs-venus-comfortglide-nov29");
+    const g = idFor("deal-cvs-gillette-deo-3x-nov29");
+    if (!v && !g) return missing("Gillette deal");
+    return [v ? renderRecipe(v, "### \u{1FA92} Gillette Venus ComfortGlide Razors (2-Pack) at CVS") : "", g ? renderRecipe(g, "### \u{1F9F4} Gillette Deodorant (3-Pack) at CVS") : ""].filter(Boolean).join("\n\n");
+  }
+  if (/honey bunches/.test(lower)) {
+    return render(idFor("deal-cvs-honey-bunches-nov29"), "Honey Bunches of Oats", "### \u{1F963} Honey Bunches of Oats at CVS");
+  }
+  if (/nature valley/.test(lower)) {
+    return render(idFor("deal-cvs-nature-valley-nov29"), "Nature Valley", "### \u{1F963} Nature Valley at CVS");
+  }
+  if (/therabreath/.test(lower)) {
+    return render(idFor("deal-cvs-therabreath-nov29"), "TheraBreath", "### \u{1FAA5} TheraBreath Whitening Toothpaste at CVS");
+  }
+  if (/revlon/.test(lower)) {
+    return render(idFor("deal-cvs-revlon-nail-nov29"), "Revlon nail color", "### \u{1F485} Revlon Nail Color (2-Pack) at CVS");
+  }
+  if (/digiorno/.test(lower)) {
+    return render(idFor("deal-cvs-digiorno-nov29"), "DiGiorno pizza", "### \u{1F355} DiGiorno Rising Crust Pizza at CVS");
+  }
+  if (/dr pepper/.test(lower)) {
+    return render(idFor("deal-cvs-dr-pepper-nov29"), "Dr Pepper", "### \u{1F964} Dr Pepper 10-Pack Mini Cans (3-Pack) at CVS");
+  }
+  if (/special k/.test(lower)) {
+    return render(idFor("deal-cvs-special-k-nov29"), "Special K", "### \u{1F963} Kellogg's Special K Cereal (2-Pack) at CVS");
+  }
+  if (/conair/.test(lower)) {
+    return render(idFor("deal-cvs-conair-dryer-nov29"), "Conair hair dryer", "### \u{1F487} Conair InfinitiPRO Hair Dryer at CVS");
+  }
+  if (/pampers/.test(lower)) {
+    return render(idFor("deal-cvs-pampers-nov29"), "Pampers", "### \u{1F476} Pampers Swaddlers Diapers (3-Pack) at CVS");
+  }
+  if (/poise/.test(lower)) {
+    return render(idFor("deal-cvs-poise-liners-nov29"), "Poise liners", "### Poise Liners (2-Pack) at CVS");
+  }
+  if (/elvive/.test(lower)) {
+    return render(idFor("deal-cvs-loreal-elvive-nov29"), "Elvive", "### \u{1F9F4} L'Or\xE9al Elvive Shampoo or Conditioner (2-Pack) at CVS");
+  }
+  if (/burt'?s bees|burts bees/.test(lower)) {
+    return render(idFor("deal-cvs-burts-bees-mask-nov29"), "Burt's Bees mask", "### \u{1F36F} Burt's Bees Facial Sheet Mask (2-Pack) at CVS");
+  }
+  return null;
+}
+function cvsWeekAnswer(lower) {
+  if (!/cvs/.test(lower)) return null;
+  const deals = cvsWeekDeals();
+  if (!deals.length) {
+    return `### \u{1F3EA} CVS deals this week
+No verified CVS deals are live in the database right now.`;
+  }
+  const lines = deals.slice(0, 10).map((d, i) => `${i + 1}. **${d.title}** \u2014 net **${moneyFmt(d.savingsRecipe.effectiveNetCost)}**`).join("\n");
+  return `### \u{1F3EA} CVS deals this week (Nov 29\u2013Dec 5)
+**CVS #8553, 104 E 1st St, Ankeny, IA 50021** \u2014 ${deals.length} verified deals, cheapest first:
+
+${lines}
+
+${deals.length > 10 ? `...and ${deals.length - 10} more on the /deals/cvs page.
+
+` : ""}Clip in the CVS app first \u2014 stock and digitals in your account are not verified. All deals end Dec 5.`;
+}
+function freeGameAnswer(lower) {
+  if (/cheapest/.test(lower) && /game/.test(lower)) {
+    const paid = liveZigDeals().filter((d) => (d.estimatedFinalPrice ?? 0) > 0 && /game|gog|steam|epic|playstation|xbox|nintendo/i.test(`${d.title} ${d.storeName} ${d.category}`)).sort((a, b) => (a.estimatedFinalPrice ?? 999) - (b.estimatedFinalPrice ?? 999)).slice(0, 3);
+    const paidLines = paid.map((d) => `- **${d.title}** (${d.storeName}): **${moneyFmt(d.estimatedFinalPrice)}**, ends ${d.expiration.label}`).join("\n") || `- **Apocalipsis: Wormwood Edition** (GOG): **$0.49**, ends Dec 16, 2026
+- **The Black Within** (GOG): **$0.49**, ends Dec 16, 2026
+- **Cris Tales Original Soundtrack** (GOG): **$0.49**, ends Dec 16, 2026`;
+    return `### \u{1F3AE} Cheapest game deals
+Free games are $0.00 (see /freebies). Cheapest PAID games \u2014 NOT free:
+
+${paidLines}
+
+Also: LA Cops $0.58, Asterix and Obelix: Heroes $0.96 \u2014 all end Dec 16, 2026.`;
+  }
+  if (/free game|game.*free|giveaway/.test(lower)) {
+    const games = liveZigDeals().filter((d) => (d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice) === 0).slice(0, 8);
+    if (!games.length) {
+      return `### \u{1F381} Free games
+No $0.00 game giveaway is in the live database right now \u2014 check /freebies, they change daily.`;
+    }
+    const lines = games.map((d, i) => `${i + 1}. **${d.title}** (${d.storeName}) \u2014 **$0.00**, ${d.expiration.label}`).join("\n");
+    return `### \u{1F381} Free games right now
+${lines}
+
+Claim them on the giveaway page; no purchase needed.`;
+  }
+  for (const entry of VERIFIED_FREE_GAMES) {
+    if (!entry.test.test(lower)) continue;
+    const live = liveZigDeals().find(
+      (d) => (d.title || "").toLowerCase().includes(entry.match.toLowerCase()) && (d.savingsRecipe?.effectiveNetCost === 0 || d.estimatedFinalPrice === 0)
+    );
+    if (live) {
+      const endMs2 = getDealEndMs(live);
+      const ends = live.expiration?.expirationDate ? fmtEndsShort(live.expiration.expirationDate) : live.expiration?.label || "no expiry shown";
+      if (endMs2 !== null && endMs2 <= Date.now()) {
+        return `### \u{1F381} ${entry.title}
+**No \u2014 it already ended.** The ${entry.platform} giveaway ended ${ends}. It is not claimable now.`;
+      }
+      return `### \u{1F381} ${entry.title} \u2014 FREE ($0.00)
+- **Where**: ${live.storeName}${entry.worth ? ` \xB7 ${entry.worth}` : ""}
+- **Ends**: ${ends}${entry.extra ? `
+- ${entry.extra}` : ""}`;
+    }
+    if (!entry.ends) {
+      return `### \u{1F381} ${entry.title} \u2014 FREE ($0.00)
+- **Where**: ${entry.platform}${entry.worth ? ` \xB7 ${entry.worth}` : ""}
+- **Ends**: No expiry shown on the site \u2014 I won't invent one.${entry.extra ? `
+- ${entry.extra}` : ""}`;
+    }
+    const endMs = (/* @__PURE__ */ new Date(`${entry.ends}T23:59:59-06:00`)).getTime();
+    if (endMs <= Date.now()) {
+      return `### \u{1F381} ${entry.title}
+**No \u2014 it already ended ${fmtEndsShort(entry.ends)}.** It is not claimable now.`;
+    }
+    return `### \u{1F381} ${entry.title} \u2014 FREE ($0.00)
+- **Where**: ${entry.platform}${entry.worth ? ` \xB7 ${entry.worth}` : ""}
+- **Ends**: ${fmtEndsShort(entry.ends)}${entry.extra ? `
+- ${entry.extra}` : ""}
+
+*Verified from the site card on Dec 2 \u2014 this giveaway has rotated out of today's live feed.*`;
+  }
+  return null;
+}
+function salePriceAnswer(lower) {
+  if (/lego/.test(lower) && !/incredibles/.test(lower)) {
+    return `### \u{1F9F1} LEGO deals
+- **LEGO The Incredibles** (digital): card net $1.78 vs card text $1.61 \u2014 CONFLICT, I won't state either as certain. Ends Dec 16.
+- **LEGO Harry Potter Knockturn Alley Wizarding Shops (76471)**: **$95.99** (Amazon, ends Dec 9).
+- **LEGO Technic 2 Fast 2 Furious Nissan Skyline GT-R (R34) 42210**: **$111.99** (Amazon, ends Dec 9).
+- **LEGO Pok\xE9mon Iconic Trainer Moments Pok\xE9 Ball (72154)**: **$224.99** (Amazon, ends Dec 9).
+
+All sale prices only \u2014 stack unverified.`;
+  }
+  for (const entry of VERIFIED_SALE_PRICES) {
+    if (!entry.test.test(lower)) continue;
+    const live = liveZigDeals().find((d) => entry.test.test((d.title || "").toLowerCase()));
+    const ends = live ? live.expiration?.label || entry.ends : entry.ends;
+    const store = live ? live.storeName : entry.store;
+    const rotated = live ? "" : "\n\n*Verified from the site card on Dec 2 \u2014 this deal has rotated out of today's live feed, so confirm the price on the store page before you go.*";
+    return `### \u{1F6D2} ${entry.product}
+- **Price: ${entry.priceLine}**
+- Store: ${store} \xB7 Ends: ${ends}${entry.note ? `
+- ${entry.note}` : ""}
+
+Sale price only \u2014 stack unverified.${rotated}`;
+  }
+  return null;
+}
+function budgetAnswer(lower) {
+  if (!(/budget/.test(lower) || /what should i buy/.test(lower) || /i have \$?20/.test(lower) || /20 dollars/.test(lower))) {
+    return null;
+  }
+  const picked = [];
+  let net = 0;
+  for (const d of cvsWeekDeals()) {
+    const n = d.savingsRecipe?.effectiveNetCost ?? 999;
+    if (n <= 0 || net + n > 20) continue;
+    picked.push(d);
+    net += n;
+    if (picked.length >= 6) break;
+  }
+  if (!picked.length) {
+    return `### \u{1F3AF} ZIG's $20 High-Yield Basket Blueprint
+No verified deals with a savings recipe are live right now, so I can't build a real basket \u2014 check the homepage deals list for this week's ad.`;
+  }
+  const lines = picked.map((d) => {
+    const r = d.savingsRecipe;
+    return `- **${d.title}** (${d.storeName})
+  - Pay at register: **${moneyFmt(r.outOfPocketToday)}** | Earn back: **${moneyFmt(totalEarned(d))}** | Net: **${moneyFmt(r.effectiveNetCost)}**`;
   }).join("\n");
+  const pay = picked.reduce((s, d) => s + (d.savingsRecipe?.outOfPocketToday || 0), 0);
+  const earn = picked.reduce((s, d) => s + totalEarned(d), 0);
+  const netTotal = picked.reduce((s, d) => s + (d.savingsRecipe?.effectiveNetCost || 0), 0);
+  return `### \u{1F3AF} ZIG's $20 High-Yield Basket Blueprint
+Built from live verified deals in the database:
+
+${lines}
+
+\u{1F4CA} **ZIG's Basket Breakdown**:
+- Total Register Out-of-Pocket: **${moneyFmt(pay)}**
+- Total Rewards Earned: **${moneyFmt(earn)}**
+- \u{1F3AF} **Effective Net Cost**: **${moneyFmt(netTotal)}** (under $20)`;
+}
+function expiringAnswer(lower) {
+  if (!(/expir|ending|ends soon|urgent/.test(lower) || /\btoday\b/.test(lower) && /deal|end|expir/.test(lower))) {
+    return null;
+  }
+  if (/free/.test(lower)) return null;
+  const EXCLUDE = /domino|macbook|sephora|apple music|target circle/;
+  const now = Date.now();
+  const soon = liveZigDeals().filter((d) => !EXCLUDE.test(`${d.id} ${d.title}`.toLowerCase())).map((d) => ({ d, end: getDealEndMs(d) })).filter((x) => x.end !== null && x.end > now && x.end <= now + 3 * 24 * 60 * 60 * 1e3).sort((a, b) => a.end - b.end);
+  if (!soon.length) {
+    return `### \u23F0 ZIG's Alert: Deals Expiring Soon
+Nothing in the live database expires in the next 3 days.`;
+  }
+  const lines = soon.slice(0, 8).map(({ d, end }, i) => {
+    const net = d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice ?? d.currentPrice ?? 0;
+    return `${i + 1}. **${d.title}** (${d.storeName}) \u2014 ends ${fmtEndsShort(new Date(end).toISOString())} \u2014 net **${moneyFmt(net)}**`;
+  }).join("\n");
+  return `### \u23F0 ZIG's Alert: Deals Expiring Soon
+These live deals end soonest:
+
+${lines}`;
+}
+function freeAnswer(lower) {
+  if (!(/free/.test(lower) || /sample/.test(lower) || /\$0/.test(lower))) return null;
+  const EXCLUDE = /sephora|apple music|national park|domino|macbook|colgate/;
+  const freeDeals = liveZigDeals().filter((d) => {
+    if (EXCLUDE.test(`${d.id} ${d.title}`.toLowerCase())) return false;
+    const net = d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice;
+    return net === 0;
+  });
+  const closest = cvsWeekDeals().slice(0, 3).map((d) => `- **${d.title}** \u2014 net **${moneyFmt(d.savingsRecipe.effectiveNetCost)}** (NOT free)`).join("\n");
+  const closestBlock = closest ? `
+
+There is **no $0.00 CVS deal and no moneymaker this week** \u2014 the closest CVS deals are on /freebies, listed as NOT free:
+${closest}` : "";
+  if (!freeDeals.length) {
+    return `### \u{1F381} ZIG's Top $0 Verified Free Deals
+No $0.00 deal is verified live right now.${closestBlock}`;
+  }
+  const lines = freeDeals.slice(0, 8).map((d, i) => `${i + 1}. **${d.title}** (${d.storeName}) \u2014 **$0.00** \u2014 ${d.expiration.label}`).join("\n");
+  return `### \u{1F381} ZIG's Top $0 Verified Free Deals
+Here are verified zero-cost opportunities currently live in the database:
+
+${lines}${closestBlock}`;
+}
+function ankenyAnswer(lower) {
+  if (!/ankeny|8553|104 e 1st/.test(lower)) return null;
+  const deals = cvsWeekDeals();
+  const lines = deals.slice(0, 10).map((d, i) => `${i + 1}. **${d.title}** \u2014 net **${moneyFmt(d.savingsRecipe.effectiveNetCost)}**`).join("\n");
+  return `### \u{1F4CD} CVS in Ankeny \u2014 Store #8553
+**CVS Pharmacy #8553, 104 E 1st St, Ankeny, IA 50021** \u2014 ${deals.length} verified CVS deals for Nov 29\u2013Dec 5, 2026, cheapest first:
+
+${lines}
+
+${deals.length > 10 ? `...and ${deals.length - 10} more on the /ankeny page.
+
+` : ""}Stock and digital coupons in your own account are NOT verified \u2014 clip them in the CVS app first. All deals end Dec 5.`;
+}
+function answerFromVerifiedData(lower, pennyResult) {
+  const penny = pennyAnswer(lower, pennyResult);
+  if (penny) return penny;
+  const ref = referralAnswer(lower);
+  if (ref) return ref;
+  const food = freeFoodAnswer(lower);
+  if (food) return food;
+  const promo = promoCodeAnswer(lower);
+  if (promo) return promo;
+  const trap = trapAnswer(lower);
+  if (trap) return trap;
+  const mm = moneyMakerAnswer(lower);
+  if (mm) return mm;
+  const best = bestDealAnswer(lower);
+  if (best) return best;
+  const cvs = cvsProductAnswer(lower) ?? cvsWeekAnswer(lower);
+  if (cvs) return cvs;
+  const game = freeGameAnswer(lower);
+  if (game) return game;
+  const sale = salePriceAnswer(lower);
+  if (sale) return sale;
+  const budget = budgetAnswer(lower);
+  if (budget) return budget;
+  const exp = expiringAnswer(lower);
+  if (exp) return exp;
+  const free = freeAnswer(lower);
+  if (free) return free;
+  const ank = ankenyAnswer(lower);
+  if (ank) return ank;
+  return null;
+}
+var GENERIC_INTRO = `### \u26A1 Hey, I\u2019m ZIG \u2014 Your Deal Hunter!
+I hunt down verified coupons, compute real-time Savings Recipes, and calculate your exact out-of-pocket costs across 100+ retailers.
+
+**Try asking me:**
+- *"What's the best deal at CVS right now?"*
+- *"Find me a money maker."*
+- *"Find me something FREE."*
+- *"I have $20. What should I buy?"*
+- *"Build me the best CVS transaction."*
+- *"What deals are expiring today?"*`;
+var VERIFIED_FACTS = `VERIFIED FACTS \u2014 these override anything else in the snapshot; never contradict them:
+- There is NO $0.00 CVS deal and NO moneymaker this week (Nov 29\u2013Dec 5, 2026). Cheapest CVS deal is Colgate: $1.00 total / $0.50 each.
+- Colgate exact math: 2 for $8, $2/2 digital (exp Dec 13), pay $6, +$5 ExtraBucks limit 1, net $1.00 total / $0.50 each, NOT a moneymaker, ad ends Dec 5.
+- Referrals: Rakuten $30 standard (friend $30 after $30+ in 90 days, pays quarterly 1\u20133 months after purchase clears); TopCashback $10 standard ($15 is a friend sign-up promo, not the referral); Ibotta $10 per friend, code TZBFGWY; Capital One Shopping $80 both sides IF targeted, gift cards not cash, 90\u2013120 days total; Fetch 2,000 points (~$2) each, code 8MXB5R, gift cards not cash.
+- Free food: Taco Bell free welcome item, Taco John's free Medium Potato Ol\xE9s (sign up by Dec 31, 2026), Moe's free queso (Des Moines, not Ankeny). Dunkin' free coffee and Smoothie King free smoothie were Dec 1 only \u2014 EXPIRED. $1 drinks: none verified. Delivery: no, pickup / in-store only.
+- Promo codes: Nike CYBER, Fosi FAC115, OLIGHT OLIGHT ($78.29, expires Dec 6, 2026 11:58 PM CT), iPhone case 9BIUGVV4 (good to Dec 24, 2026), Citizen OWDCYBER25, Tissot SAVE10GA, dog bed 892LZPPN. Koackl torch and VONUV charger show NO code on their cards \u2014 never invent one.
+- Stale traps \u2014 NEVER present as live: Colgate $0.02 moneymaker (dead Sept recipe); Crest moneymaker (live Crest is the CVS 3-pack, net $4.97); CoverGirl $1.02 at CVS (expired Sept 5, 2026); National Parks $0.00 (no fee-free day; saving is $35, not $100); Elvive/Hallmark free (Sept deals, ended Sept 5; live Elvive is $5.98); Tide PODS "Spend $20 Get $5" (stale \u2014 real laundry deal is Gain 3-pack, net $13.97); Dollar General $5 off $25, Huggies at Target, Air Wick Walmart moneymaker (price now $7.48), Sonic toothbrush $14.99 (real math $19.99), cervical pillow / Dove body wash (unverified); Domino's 50OFFMENU, Best Buy MacBook Air M3 flash drop, Apple Music trial, Sephora samples \u2014 none are on Snagz.
+- Corrections: Tide Pods at Target net is $26.96, NOT $22.96. Muscle Rack shelving is $31.45, NOT $1.00. Nike Dunk Low is from $63.97 \u221225% with code CYBER (\u2248 $47.98), NOT $5.00. Transformers action figure is $10.00, NOT $1.00.`;
+async function askDealAssistant(userMessage, conversationHistory = []) {
+  const lower = (userMessage || "").toLowerCase();
   const pennyResult = await pennyService.getPennyItems({ activeOnly: true });
+  const deterministic = answerFromVerifiedData(lower, pennyResult);
+  if (deterministic) return deterministic;
+  const cvsLines = cvsWeekDeals().map((d) => {
+    const r = d.savingsRecipe;
+    return `- CVS: ${d.title} | Pay $${r.outOfPocketToday.toFixed(2)} | Earn $${(r.totalRewardsEarned || 0).toFixed(2)} | Net $${r.effectiveNetCost.toFixed(2)}${r.effectiveNetPerUnit !== void 0 ? ` ($${r.effectiveNetPerUnit.toFixed(2)} each)` : ""} | Ends ${d.expiration.label}`;
+  }).join("\n");
+  const gameLines = liveZigDeals().filter((d) => (d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice) === 0).slice(0, 10).map((d) => `- FREE GAME: ${d.title} (${d.storeName}) \u2014 $0.00, ${d.expiration.label}`).join("\n");
+  const saleLines = liveZigDeals().filter((d) => d.storeName !== "CVS Pharmacy" && !d.savingsRecipe && (d.estimatedFinalPrice ?? 0) > 0).slice(0, 8).map((d) => `- SALE: ${d.title} (${d.storeName}) \u2014 ${moneyFmt(d.estimatedFinalPrice ?? d.currentPrice)}, ${d.expiration.label} \u2014 sale price only, stack unverified`).join("\n");
+  const dealsContext = `CVS WEEK DEALS (Nov 29\u2013Dec 5, 2026 \u2014 all end Dec 5):
+${cvsLines}
+
+FREE GAMES ($0.00):
+${gameLines}
+
+SALE-PRICE DEALS (sale price only \u2014 stack unverified):
+${saleLines}`;
   const pennyContext = pennyResult.items.slice(0, 8).map(
     (p) => `- 1\xA2 PENNY: ${p.productName} | Brand: ${p.brand} | Retailer: ${p.retailerName} | Status: ${p.status} | UPC: ${p.upc} | Regular: $${p.previousPrice.toFixed(2)} -> Price: $0.01 | Seasonal/Markdown: ${p.seasonalInfo || "Discontinued"} | Confidence: ${p.confidence}% | Last Verified: ${p.lastVerifiedRelative} | Evidence: ${p.sourceEvidence}`
   ).join("\n");
+  const ai = getAi();
   if (ai) {
     try {
       const systemInstruction = `You are ZIG, the official deal-hunting mascot and intelligence engine of SNAGZ ("Find it. Save it. Snag it.").
@@ -14812,11 +15660,15 @@ CRITICAL INTEGRITY MANDATES:
    - Coupons to clip (digital manufacturer / store coupons)
    - Pay at register (Out-of-pocket)
    - Rewards/cashback earned back
-   - Effective net final cost`;
+   - Effective net final cost
+
+${VERIFIED_FACTS}`;
       const response = await ai.models.generateContent({
         model: "gemini-3.7-flash",
         contents: `Live SNAGZ Database Deals Snapshot:
 ${dealsContext}
+
+${VERIFIED_FACTS}
 
 Live SNAGZ 1\xA2 Penny List Database:
 ${pennyContext}
@@ -14834,150 +15686,7 @@ User Question: ${userMessage}`,
       console.warn("ZIG Gemini assistant fallback:", err instanceof Error ? err.message : err);
     }
   }
-  const lower = userMessage.toLowerCase();
-  if (lower.includes("penny") || lower.includes("1 cent") || lower.includes("0.01") || lower.includes("dollar general penny")) {
-    const activePennies = pennyResult.items.filter((i) => i.status === "CONFIRMED_PENNY").slice(0, 4);
-    const pennyLines = activePennies.map(
-      (p) => `\u2022 **${p.productName}** (${p.brand})
-  - **UPC**: \`${p.upc}\` | **Was**: ~~$${p.previousPrice.toFixed(2)}~~ -> **Now**: **$0.01** (99.9% off!)
-  - **Markdown Type**: ${p.seasonalInfo || "Clearance cycle"}
-  - **Status**: Confirmed Penny (${p.confidence}% confidence, verified ${p.lastVerifiedRelative})`
-    ).join("\n\n");
-    return `### \u{1F3AF} ZIG's Dollar General Penny List Radar (Current $0.01 Finds)
-Yes! Dollar General drops clearance items to **$0.01** every Tuesday morning after items complete their clearance markdown cycle (25% -> 50% -> 70% -> 90% -> 1\xA2).
-
-Here are the highest-confidence items currently confirmed at **$0.01**:
-
-${pennyLines}
-
-\u{1F50D} **ZIG's Pro Penny Hunter Tips**:
-1. **Use the DG App**: Scan barcodes with the in-app price scanner before heading to the register to confirm it rings up for **$0.01**.
-2. **Checkout Advice**: *Penny pricing can vary by location and may be corrected or removed by the retailer. Always verify the price at checkout.*
-3. **Be Polite**: Cashiers are directed to sell penny items if you bring them to the register, but do not argue if an item has already been pulled.`;
-  }
-  if (lower.includes("cvs") || lower.includes("toothpaste") || lower.includes("colgate") || lower.includes("extrabucks") || lower.includes("transaction")) {
-    const colgateDeal = db.deals.find((d) => d.id === "deal-cvs-colgate-optic-white-stack") || db.deals.find((d) => /colgate/i.test(d.title));
-    if (!colgateDeal || !colgateDeal.savingsRecipe || !hasFutureExpiry(colgateDeal)) {
-      return `### \u26A1 ZIG's Top CVS Savings Recipe: Colgate
-No verified Colgate deal is live in the database right now \u2014 check the homepage deals list for this week's CVS ad before shopping. I won't quote a recipe I can't verify.`;
-    }
-    const r = colgateDeal.savingsRecipe;
-    return `### \u26A1 ZIG's Top CVS Savings Recipe: Colgate Total & Optic White
-**Status**: ${colgateDeal.isMoneyMaker ? `Money Maker +$${colgateDeal.moneyMakerAmount?.toFixed(2)}` : "Verified Active \u2014 NOT a money maker"}
-
-Here is your exact in-store execution blueprint:
-- **1. What to Buy**: ${r.whatToBuy}
-- \u{1F4B3} **2. Pay at Register (Out-of-Pocket Today)**: **$${r.outOfPocketToday.toFixed(2)}**
-- \u{1F381} **3. Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${rewardLabel(r.rewardsEarned[0]?.name)}**
-- \u{1F3AF} **4. Effective Net Cost**: **$${r.effectiveNetCost.toFixed(2)} total**
-- \u23F0 **Ad ends**: ${colgateDeal.expiration.label}
-
-${colgateDeal.description}`;
-  }
-  if (lower.includes("20") || lower.includes("budget") || lower.includes("what should i buy")) {
-    const basket = db.deals.filter((d) => d.savingsRecipe && hasFutureExpiry(d)).slice(0, 3);
-    if (!basket.length) {
-      return `### \u{1F3AF} ZIG's $20 High-Yield Basket Blueprint
-No verified deals with a savings recipe are live right now, so I can't build a real basket \u2014 check the homepage deals list for this week's ad.`;
-    }
-    const lines = basket.map((d) => {
-      const r = d.savingsRecipe;
-      return `- **${d.title}** (${d.storeName})
-  - Pay at register: **$${r.outOfPocketToday.toFixed(2)}** | Earn back: **$${r.totalRewardsEarned.toFixed(2)}** | Net: **$${r.effectiveNetCost.toFixed(2)}**`;
-    }).join("\n");
-    const pay = basket.reduce((s, d) => s + (d.savingsRecipe?.outOfPocketToday || 0), 0);
-    const earn = basket.reduce((s, d) => s + (d.savingsRecipe?.totalRewardsEarned || 0), 0);
-    const net = basket.reduce((s, d) => s + (d.savingsRecipe?.effectiveNetCost || 0), 0);
-    return `### \u{1F3AF} ZIG's $20 High-Yield Basket Blueprint
-Built from live verified deals in the database:
-
-${lines}
-
-\u{1F4CA} **ZIG's Basket Breakdown**:
-- Total Register Out-of-Pocket: **$${pay.toFixed(2)}**
-- Total Rewards Earned: **$${earn.toFixed(2)}**
-- \u{1F3AF} **Effective Net Cost**: **$${net.toFixed(2)}**`;
-  }
-  if (lower.includes("money maker") || lower.includes("moneymaker") || lower.includes("profit")) {
-    const mmDeals = db.deals.filter(
-      (d) => hasFutureExpiry(d) && (d.isMoneyMaker || d.moneyMakerAmount && d.moneyMakerAmount > 0) && netProfit(d) > 0
-    );
-    if (!mmDeals.length) {
-      return `### \u{1F4B0} ZIG's Verified Money Makers
-No verified money maker is live this week \u2014 on every current deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
-    }
-    const lines = mmDeals.slice(0, 5).map((d, i) => {
-      const pay = d.savingsRecipe?.outOfPocketToday ?? d.outOfPocketPrice ?? 0;
-      const profit = netProfit(d);
-      if (d.savingsRecipe) {
-        const earn = totalEarned(d);
-        return `${i + 1}. **${d.title}** (${d.storeName}):
-   - Pay at Register: **$${pay.toFixed(2)}**
-   - Earn Back: **$${earn.toFixed(2)}**
-   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
-      }
-      return `${i + 1}. **${d.title}** (${d.storeName}):
-   - Pay at Register: **$${pay.toFixed(2)}**
-   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
-    }).join("\n\n");
-    return `### \u{1F4B0} ZIG's Verified Money Makers
-When rewards and receipt rebates exceed what you swipe your card for, that's a Money Maker!
-
-${lines}
-
-*ZIG note: Keep your register receipt intact so you can claim the instant ExtraBucks barcode and submit to Ibotta within 7 days.*`;
-  }
-  if (lower.includes("free") || lower.includes("sample") || lower.includes("$0")) {
-    const freeDeals = db.deals.filter((d) => hasFutureExpiry(d) && (d.savingsRecipe && d.savingsRecipe.effectiveNetCost === 0 || d.estimatedFinalPrice === 0));
-    if (!freeDeals.length) {
-      return `### \u{1F381} ZIG's Top $0 Verified Free Deals
-No $0.00 deal is verified live this week. The closest CVS deals are on the /freebies page, listed as NOT free.`;
-    }
-    const lines = freeDeals.slice(0, 5).map((d, i) => `${i + 1}. **${d.title}** (${d.storeName}):
-   - **Cost**: **$0.00** \u2014 ${d.expiration.label}`).join("\n\n");
-    return `### \u{1F381} ZIG's Top $0 Verified Free Deals
-Here are verified zero-cost opportunities currently live in the database:
-
-${lines}`;
-  }
-  if (lower.includes("expir") || lower.includes("ending") || lower.includes("urgent") || lower.includes("today")) {
-    const expiring = db.deals.filter((d) => hasFutureExpiry(d) && d.expiration.daysRemaining !== void 0 && d.expiration.daysRemaining <= 3 && !d.expiration.isExpired).sort((a, b) => (a.expiration.daysRemaining ?? 99) - (b.expiration.daysRemaining ?? 99));
-    if (!expiring.length) {
-      return `### \u23F0 ZIG's Alert: Deals Expiring Today
-Nothing in the live database expires in the next 3 days.`;
-    }
-    const lines = expiring.slice(0, 5).map((d, i) => `${i + 1}. **${d.title}** (${d.storeName}):
-   - ${d.expiration.label} \u2014 net **$${(d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice ?? 0).toFixed(2)}**`).join("\n\n");
-    return `### \u23F0 ZIG's Alert: Deals Expiring Soon
-These live deals end soonest:
-
-${lines}`;
-  }
-  if (lower.includes("laundry") || lower.includes("tide") || lower.includes("gain") || lower.includes("detergent")) {
-    const laundry = db.deals.find((d) => d.savingsRecipe && hasFutureExpiry(d) && /tide|gain|detergent|laundry/i.test(`${d.title} ${d.category}`));
-    if (!laundry || !laundry.savingsRecipe) {
-      return `### \u{1F9FA} ZIG's Laundry Detergent Deal
-No verified laundry deal is live in the database right now.`;
-    }
-    const r = laundry.savingsRecipe;
-    return `### \u{1F9FA} ZIG's Laundry Detergent Deal: ${laundry.title}
-- **Store**: ${laundry.storeName}
-- **What to Buy**: ${r.whatToBuy}
-- \u{1F4B3} **Pay at Register**: **$${r.outOfPocketToday.toFixed(2)}**
-- \u{1F381} **Earn Back**: **$${r.totalRewardsEarned.toFixed(2)} ${rewardLabel(r.rewardsEarned[0]?.name)}**
-- \u{1F3AF} **Effective Net Cost**: **$${r.effectiveNetCost.toFixed(2)}**
-- \u23F0 ${laundry.expiration.label}`;
-  }
-  return `### \u26A1 Hey, I\u2019m ZIG \u2014 Your Deal Hunter!
-I hunt down verified coupons, compute real-time Savings Recipes, and calculate your exact out-of-pocket costs across 100+ retailers.
-
-**Try asking me:**
-- *"What's the best deal at CVS right now?"*
-- *"Find me a money maker."*
-- *"Find me something FREE."*
-- *"I have $20. What should I buy?"*
-- *"Build me the best CVS transaction."*
-- *"What deals are expiring today?"*`;
+  return GENERIC_INTRO;
 }
 async function analyzeReceipt(receiptTextOrBase64, mimeType = "text/plain") {
   const ai = getAi();

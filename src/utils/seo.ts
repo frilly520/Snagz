@@ -201,6 +201,24 @@ export function getDealNetPrice(deal: Deal): number | undefined {
   return typeof net === 'number' && Number.isFinite(net) ? net : undefined;
 }
 
+// A $0.00 / negative net is only a real price when the deal carries a real
+// future expiry. Dateless seed deals must never render their net as a
+// verified final price — display-only rule, seed data untouched.
+export function getDisplayNetPrice(deal: Deal): number | undefined {
+  const net = getDealNetPrice(deal);
+  if (net === undefined) return undefined;
+  if (!hasLiveExpiry(deal) && net <= 0) return undefined;
+  return net;
+}
+
+// True when the deal's net may be shown as a verified price / savings
+// figure. A dateless deal with a positive net is still showable; only the
+// $0-or-negative claim needs a dated offer behind it.
+export function isNetVerified(deal: Deal): boolean {
+  const net = getDealNetPrice(deal);
+  return net === undefined || hasLiveExpiry(deal) || net > 0;
+}
+
 export function isVerifiedMoneyMaker(deal: Deal): boolean {
   if (!deal.isMoneyMaker || !hasLiveExpiry(deal)) return false;
   const net = getDealNetPrice(deal);

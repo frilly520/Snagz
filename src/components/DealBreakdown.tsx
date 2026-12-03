@@ -75,8 +75,14 @@ export const DealBreakdown: React.FC<DealBreakdownProps> = ({ deal, isCompact = 
       },
       ...(deal.estimatedSavingsDollar ? [{
         stepNumber: deal.code ? 4 : 3,
-        instruction: `Confirm total savings of $${deal.estimatedSavingsDollar.toFixed(2)} (${deal.estimatedSavingsPercent?.toFixed(0) || '50'}% off regular $${(deal.originalPrice || 0).toFixed(2)} price)!`,
-        highlightedTip: 'Savings recipe verified active by SNAGZ.'
+        // A "100% off" / total-savings claim needs a dated offer behind it —
+        // never synthesise it for a dateless deal.
+        instruction: hasLiveExpiry(deal)
+          ? `Confirm total savings of $${deal.estimatedSavingsDollar.toFixed(2)} (${deal.estimatedSavingsPercent?.toFixed(0) || '50'}% off regular $${(deal.originalPrice || 0).toFixed(2)} price)!`
+          : 'Savings not verified — this offer has no expiry date on file, so confirm it before shopping.',
+        highlightedTip: hasLiveExpiry(deal)
+          ? 'Savings recipe verified active by SNAGZ.'
+          : 'Confirm the offer before shopping.'
       }] : [])
     ]
   };

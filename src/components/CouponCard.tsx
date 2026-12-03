@@ -28,8 +28,10 @@ import {
   getDealMerchantUrl,
   getDisplayDescription,
   getDisplayDiscount,
+  getDisplayNetPrice,
   hasLiveExpiry,
   isDealExpiredNow,
+  isNetVerified,
   isVerifiedFree,
   isVerifiedMoneyMaker
 } from '../utils/seo';
@@ -95,31 +97,45 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
   const expired = isDealExpiredNow(deal);
   const merchantUrl = getDealMerchantUrl(deal);
 
-  // Compute honest net price (preserving negative moneymaker nets if present in savingsRecipe)
+  // Compute honest net price (preserving negative moneymaker nets if present in savingsRecipe).
+  // A $0.00 / negative net with no dated offer behind it is NOT a verified
+  // price — display it as "Not verified" instead (display-only rule).
   const rawNet =
     deal.savingsRecipe?.effectiveNetCost ??
     (deal.estimatedFinalPrice !== undefined ? deal.estimatedFinalPrice : deal.currentPrice);
-  const hasPrice = typeof rawNet === 'number' && Number.isFinite(rawNet);
-  const displayPrice = hasPrice ? rawNet : 0;
+  const hasRawNet = typeof rawNet === 'number' && Number.isFinite(rawNet);
+  const displayNet = getDisplayNetPrice(deal);
+  const netUnverified = hasRawNet && displayNet === undefined;
+  const hasPrice = displayNet !== undefined;
+  const displayPrice = hasPrice ? displayNet : 0;
   const originalPrice =
     typeof deal.originalPrice === 'number' && Number.isFinite(deal.originalPrice)
       ? deal.originalPrice
       : undefined;
-  const savingsAmount =
-    deal.estimatedSavingsDollar ??
-    (originalPrice !== undefined && hasPrice && originalPrice > displayPrice
-      ? Number((originalPrice - Math.max(0, displayPrice)).toFixed(2))
-      : 0);
-  const savingsPct =
-    deal.estimatedSavingsPercent ??
-    deal.discountPercent ??
-    (originalPrice && originalPrice > 0 && savingsAmount > 0
-      ? Math.round((savingsAmount / originalPrice) * 100)
-      : 0);
+  // Savings figures are computed from the display net, never from an
+  // unverified $0 / negative net — a dateless $0 net cannot produce
+  // "SAVE $9.58" via any path.
+  const savingsAmount = !isNetVerified(deal)
+    ? 0
+    : deal.estimatedSavingsDollar ??
+      (originalPrice !== undefined && hasPrice && originalPrice > displayPrice
+        ? Number((originalPrice - Math.max(0, displayPrice)).toFixed(2))
+        : 0);
+  const savingsPct = !isNetVerified(deal)
+    ? 0
+    : deal.estimatedSavingsPercent ??
+      deal.discountPercent ??
+      (originalPrice && originalPrice > 0 && savingsAmount > 0
+        ? Math.round((savingsAmount / originalPrice) * 100)
+        : 0);
 
   // Honest, data-driven status badges (zero green, zero purple)
+  // "Verified Today" needs a real future expiry: seed records carry
+  // VERIFIED_ACTIVE with a lastChecked re-stamped on every deploy, so the
+  // status alone cannot prove the offer is live today.
   const isVerified =
     !expired &&
+    hasLiveExpiry(deal) &&
     (deal.verification?.status === 'VERIFIED_ACTIVE' ||
       deal.verification?.status === 'ACTIVE');
   const isHot = !expired && (isVerifiedMoneyMaker(deal) || (deal.dealScore ?? 0) >= 92);
@@ -150,7 +166,9 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
     if (isFree) return '100% FREE';
     // "100% OFF" is itself a free claim — only show it for a dated deal.
     if (savingsPct >= 15 && (savingsPct < 100 || hasLiveExpiry(deal))) return `${Math.round(savingsPct)}% OFF`;
-    if (savingsAmount > 0) return `SAVE ${formatPrice(savingsAmount)}`;
+    // The SAVE callout assumes the net is real — never show it for an
+    // unverified $0 / negative net.
+    if (savingsAmount > 0 && isNetVerified(deal)) return `SAVE ${formatPrice(savingsAmount)}`;
     const displayDiscount = getDisplayDiscount(deal);
     if (displayDiscount && displayDiscount.length <= 22) {
       return displayDiscount.toUpperCase();
@@ -412,7 +430,16 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
         {/* Price & Bold Discount Callout */}
         <div className="flex items-baseline justify-between gap-2 flex-wrap">
           <div className="flex items-baseline gap-2.5">
-            {hasPrice ? (
+            {netUnverified ? (
+              <span className="flex flex-col items-start gap-0.5">
+                <span className="text-2xl sm:text-3xl font-black tracking-tight font-mono text-slate-400">
+                  Not verified
+                </span>
+                <span className="text-xs text-slate-500 font-medium">
+                  Offer has no expiry date on file — confirm before shopping.
+                </span>
+              </span>
+            ) : hasPrice ? (
               <span
                 className={`text-2xl sm:text-3xl font-black tracking-tight font-mono ${
                   expired ? 'text-slate-400 line-through' : 'text-white'

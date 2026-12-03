@@ -1040,7 +1040,7 @@ export function renderAnkeny(): { status: number; html: string } {
   };
 }
 
-const FREE_FOOD_OFFERS: {
+export const FREE_FOOD_OFFERS: {
   section: string;
   name: string;
   detail: string;

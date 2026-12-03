@@ -20,7 +20,8 @@ import {
   getDisplayDescription,
   getDisplayStep,
   hasLiveExpiry,
-  isDealExpiredNow
+  isDealExpiredNow,
+  isNetVerified
 } from '../utils/seo';
 
 interface DealDetailsModalProps {
@@ -96,11 +97,16 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
     typeof deal.originalPrice === 'number' && Number.isFinite(deal.originalPrice)
       ? deal.originalPrice
       : undefined;
+  // A $0.00 / negative net with no dated offer behind it is not a verified
+  // price or savings figure — show "Not verified" instead (display-only).
+  const netVerified = isNetVerified(deal);
   const savings =
-    deal.estimatedSavingsDollar ??
-    (originalPrice !== undefined && originalPrice > finalPrice
-      ? Number((originalPrice - Math.max(0, finalPrice)).toFixed(2))
-      : 0);
+    !hasLiveExpiry(deal)
+      ? 0
+      : deal.estimatedSavingsDollar ??
+        (originalPrice !== undefined && originalPrice > finalPrice
+          ? Number((originalPrice - Math.max(0, finalPrice)).toFixed(2))
+          : 0);
 
   const handleCopyCode = async () => {
     if (!deal.code) return;
@@ -146,7 +152,9 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
           deal.savingsRecipe?.totalRewardsEarned
             ? `Earn ${formatPrice(deal.savingsRecipe.totalRewardsEarned)} in store rewards`
             : 'Verify price and any store-specific limits at checkout',
-          `Complete purchase for an estimated net of ${formatPrice(finalPrice)}`
+          netVerified
+            ? `Complete purchase for an estimated net of ${formatPrice(finalPrice)}`
+            : 'Net cost not verified — this offer has no expiry date on file, so confirm it before shopping.'
         ];
 
   return (
@@ -260,7 +268,11 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
                 Savings
               </span>
               <span className="text-lg sm:text-xl font-black text-sky-300 font-mono">
-                {savings > 0 ? formatPrice(savings) : 'Verified'}
+                {!hasLiveExpiry(deal)
+                  ? 'Not verified'
+                  : savings > 0
+                    ? formatPrice(savings)
+                    : 'Verified'}
               </span>
             </div>
           </div>
@@ -323,11 +335,11 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
               {finalPrice < 0 && hasLiveExpiry(deal) ? 'Net Profit (Moneymaker)' : 'Estimated Net Cost'}
             </span>
             <span className="text-2xl sm:text-3xl font-black text-white font-mono">
-              {formatPrice(finalPrice)}
+              {!netVerified ? 'Not verified' : formatPrice(finalPrice)}
             </span>
           </div>
 
-          {savings > 0 && (
+          {savings > 0 && hasLiveExpiry(deal) && (
             <div className="text-right">
               <span className="text-xs uppercase font-bold text-slate-400 tracking-wider block">
                 Total Savings
