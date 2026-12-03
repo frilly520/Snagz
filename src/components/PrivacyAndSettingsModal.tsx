@@ -5,7 +5,6 @@ import {
   Globe, 
   MapPin, 
   Bell, 
-  Trash2, 
   Check, 
   Smartphone,
   Sliders,
@@ -47,7 +46,6 @@ export const PrivacyAndSettingsModal: React.FC<PrivacyAndSettingsModalProps> = (
     currency: currency || 'USD',
     enableOfflineCache: true
   });
-  const [searchHistory, setSearchHistory] = useState<string[]>([]);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -65,7 +63,6 @@ export const PrivacyAndSettingsModal: React.FC<PrivacyAndSettingsModalProps> = (
       api.getPrivacySettings()
         .then((res) => {
           if (res.settings) setSettings(res.settings);
-          if (res.searchHistory) setSearchHistory(res.searchHistory);
         })
         .catch(console.error);
 
@@ -100,20 +97,10 @@ export const PrivacyAndSettingsModal: React.FC<PrivacyAndSettingsModalProps> = (
     }
   };
 
-  const handleClearHistory = async () => {
-    try {
-      await api.clearSearchHistory();
-      setSearchHistory([]);
-    } catch (err) {
-      console.error(err);
-    }
-  };
-
   const handlePurgeAll = async () => {
-    if (window.confirm('Are you sure you want to purge all your personal lists, watchlists, search history, and saved data?')) {
+    if (window.confirm('Are you sure you want to purge all your personal lists, watchlists, and saved data?')) {
       try {
         await api.purgeUserData();
-        setSearchHistory([]);
         alert('All personal data has been erased.');
         onClose();
         window.location.reload();
@@ -306,34 +293,6 @@ export const PrivacyAndSettingsModal: React.FC<PrivacyAndSettingsModalProps> = (
               }`} />
             </button>
           </div>
-        </div>
-
-        {/* Search History Management */}
-        <div className="mb-5 p-3.5 rounded-xl bg-[#0b0e17] border border-[#222b3e]">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-xs font-bold text-neutral-200">Recent Search History</span>
-            {searchHistory.length > 0 && (
-              <button
-                type="button"
-                onClick={handleClearHistory}
-                className="text-[11px] text-rose-400 hover:underline flex items-center gap-1"
-              >
-                <Trash2 className="w-3 h-3" />
-                <span>Clear History</span>
-              </button>
-            )}
-          </div>
-          {searchHistory.length === 0 ? (
-            <div className="text-xs text-neutral-500">No search history stored.</div>
-          ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {searchHistory.map((item, idx) => (
-                <span key={idx} className="text-xs px-2 py-0.5 rounded bg-[#141926] border border-[#222b3e] text-neutral-300">
-                  {item}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
 
         {/* About SNAGZ Section */}

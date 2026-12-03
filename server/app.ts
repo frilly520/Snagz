@@ -1164,10 +1164,7 @@ app.post('/api/calculator/stack', (req, res) => {
 // POST /api/ai/search-intent
 app.post('/api/ai/search-intent', async (req, res) => {
   const { query, location } = req.body;
-  if (query && typeof query === 'string') {
-    db.searchHistory.unshift(query);
-    if (db.searchHistory.length > 20) db.searchHistory = db.searchHistory.slice(0, 20);
-  }
+  // Search history is not stored: no query is recorded anywhere.
   try {
     const parsed = await translateSearchIntent(query, location);
     res.json(parsed);

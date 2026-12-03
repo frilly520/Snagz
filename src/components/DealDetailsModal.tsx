@@ -17,6 +17,7 @@ import {
   formatDealShareText,
   formatExpirationShort,
   getDealMerchantUrl,
+  hasLiveExpiry,
   isDealExpiredNow
 } from '../utils/seo';
 
@@ -317,7 +318,7 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
         <div className="mb-5 p-4 rounded-xl bg-[#0e1424] border border-blue-500/35 flex items-center justify-between gap-3">
           <div>
             <span className="text-xs uppercase font-bold text-sky-300 tracking-wider block">
-              {finalPrice < 0 ? 'Net Profit (Moneymaker)' : 'Estimated Net Cost'}
+              {finalPrice < 0 && hasLiveExpiry(deal) ? 'Net Profit (Moneymaker)' : 'Estimated Net Cost'}
             </span>
             <span className="text-2xl sm:text-3xl font-black text-white font-mono">
               {formatPrice(finalPrice)}

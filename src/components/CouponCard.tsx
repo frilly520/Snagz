@@ -26,7 +26,9 @@ import {
   formatDealShareText,
   formatExpirationShort,
   getDealMerchantUrl,
-  isDealExpiredNow
+  isDealExpiredNow,
+  isVerifiedFree,
+  isVerifiedMoneyMaker
 } from '../utils/seo';
 
 interface CouponCardProps {
@@ -117,7 +119,7 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
     !expired &&
     (deal.verification?.status === 'VERIFIED_ACTIVE' ||
       deal.verification?.status === 'ACTIVE');
-  const isHot = !expired && (deal.isMoneyMaker || (deal.dealScore ?? 0) >= 92);
+  const isHot = !expired && (isVerifiedMoneyMaker(deal) || (deal.dealScore ?? 0) >= 92);
   const isStackable =
     !expired &&
     (Boolean(deal.stacking?.isStackable) ||
@@ -129,7 +131,7 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
       Boolean(deal.stacking?.components?.some((c) => c.type === 'free_shipping')));
   const isFree =
     !expired &&
-    (deal.freeClassification === '$0_FREE' || (hasPrice && displayPrice <= 0));
+    isVerifiedFree(deal);
 
   const expiryText = formatExpirationShort(
     deal.expiration?.expirationDate,
@@ -138,7 +140,7 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
 
   // Discount callout badge text
   const discountHighlight = (() => {
-    if (deal.isMoneyMaker && (deal.moneyMakerAmount || displayPrice < 0)) {
+    if (isVerifiedMoneyMaker(deal)) {
       const profit = deal.moneyMakerAmount || Math.abs(displayPrice);
       return `+${currencySymbol}${profit.toFixed(2)} BACK`;
     }
@@ -371,7 +373,7 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
               {isHot && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-400/30 text-amber-200 text-xs font-bold">
                   <Flame className="w-3.5 h-3.5 text-amber-300" />
-                  <span>{deal.isMoneyMaker ? 'Moneymaker' : 'Hot Deal'}</span>
+                  <span>{isVerifiedMoneyMaker(deal) ? 'Moneymaker' : 'Hot Deal'}</span>
                 </span>
               )}
               {isStackable && (

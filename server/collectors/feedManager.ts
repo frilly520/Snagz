@@ -8,6 +8,11 @@ import { Deal, PromoCode } from '../../src/types';
 
 export class FeedManager {
   private isIngesting = false;
+  // When the current run started. A background refresh killed by a serverless
+  // freeze never reaches its finally block, so without this the flag stays
+  // stuck true forever on a warm instance and every later run (incl. the
+  // daily cron trigger) returns an empty summary instantly.
+  private ingestionStartedAt = 0;
   private lastRunSummary: IngestionRunSummary | null = null;
 
   public getLastRunSummary(): IngestionRunSummary | null {
@@ -16,8 +21,11 @@ export class FeedManager {
 
   /**
    * Stale-While-Revalidate check for serverless & idle environments.
-   * If data has never been fetched in this instance, it awaits the collection.
-   * If data is stale (older than maxAgeMs, default 30 mins), it triggers collection in background.
+   * If data has never been fetched in this instance, it awaits the collection
+   * (blocking): a fire-and-forget background run gets killed when Vercel
+   * freezes the function after the response, so it never completes and the
+   * instance keeps serving only the 65 seed deals. Merely-stale data still
+   * refreshes in the background, since the old data is served meanwhile.
    */
   public async ensureFreshData(maxAgeMs: number = 30 * 60 * 1000): Promise<void> {
     const lastRun = this.getLastRunSummary();
@@ -30,7 +38,13 @@ export class FeedManager {
     } else {
       const lastTimestamp = lastRun?.timestamp ? new Date(lastRun.timestamp).getTime() : 0;
       const age = Date.now() - lastTimestamp;
-      if ((hasNeverRun || age > maxAgeMs) && !this.isIngesting) {
+      if (hasNeverRun && !this.isIngesting) {
+        // Never ran on this instance but seed deals exist: block and collect
+        // now, otherwise this instance serves only seeds forever (the old
+        // background call was killed by the serverless freeze).
+        console.log('[FeedManager] First run on this instance, collecting live feeds (blocking)...');
+        await this.runIngestion();
+      } else if (age > maxAgeMs && !this.isIngesting) {
         // Stale data detected (> 30 mins): refresh asynchronously in background without blocking user
         console.log(`[FeedManager] Data is ${(age / 60000).toFixed(1)}m old (threshold: ${maxAgeMs / 60000}m), triggering background revalidation...`);
         this.runIngestion().catch(err => {
@@ -46,7 +60,14 @@ export class FeedManager {
    */
   public async runIngestion(): Promise<IngestionRunSummary> {
     if (this.isIngesting) {
-      return this.lastRunSummary || {
+      // Watchdog: a run started over 2 minutes ago on a warm instance can
+      // never finish — its function was frozen mid-run and the finally block
+      // never reset the flag. Treat it as stuck, reset, and run fresh.
+      if (Date.now() - this.ingestionStartedAt > 120_000) {
+        console.warn('[FeedManager] Stuck ingestion flag detected (started >2m ago), resetting and re-running.');
+        this.isIngesting = false;
+      } else {
+        return this.lastRunSummary || {
         runId: `run-${Date.now()}`,
         timestamp: new Date().toISOString(),
         dealsDiscovered: 0,
@@ -59,10 +80,12 @@ export class FeedManager {
         duplicatesSkipped: 0,
         durationMs: 0,
         sources: []
-      };
+        };
+      }
     }
 
     this.isIngesting = true;
+    this.ingestionStartedAt = Date.now();
     const startTime = Date.now();
     const runId = `run-${Date.now()}`;
     console.log(`[FeedManager] Running automated deal & coupon collection (${runId})...`);

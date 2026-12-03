@@ -62,7 +62,7 @@ import { PennyListView } from './components/PennyListView';
 import { PriceFinderView } from './components/PriceFinderView';
 import { hiddenDealsManager } from './services/hiddenDealsManager';
 import { testFirestoreConnection, isFirebaseConfigured } from './services/firebase';
-import { buildDealShareUrl, updatePageMeta } from './utils/seo';
+import { buildDealShareUrl, hasLiveExpiry, updatePageMeta } from './utils/seo';
 
 export type AppNavTab = 'home' | 'deals' | 'stores' | 'promocodes' | 'pricefinder' | 'free' | 'saved' | 'penny' | 'savings' | 'admin';
 
@@ -234,8 +234,9 @@ export function App() {
     if (selectedDealForDetails) {
       const d = selectedDealForDetails;
       const net = d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice ?? d.currentPrice;
+      const liveExpiry = hasLiveExpiry(d);
       const priceStr = typeof net === 'number' && Number.isFinite(net)
-        ? net < 0 ? `+$${Math.abs(net).toFixed(2)} Moneymaker` : net === 0 ? '$0.00 FREE' : `$${net.toFixed(2)}`
+        ? net < 0 && liveExpiry ? `+$${Math.abs(net).toFixed(2)} Moneymaker` : net === 0 && liveExpiry ? '$0.00 FREE' : `$${net.toFixed(2)}`
         : d.discountDisplay || 'Verified Deal';
       updatePageMeta({
         title: `${d.title} (${priceStr}) at ${d.storeName} | SNAGZ`,

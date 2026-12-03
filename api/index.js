@@ -8779,6 +8779,11 @@ async function fetchFlippWeeklyAds() {
 var FeedManager = class {
   constructor() {
     this.isIngesting = false;
+    // When the current run started. A background refresh killed by a serverless
+    // freeze never reaches its finally block, so without this the flag stays
+    // stuck true forever on a warm instance and every later run (incl. the
+    // daily cron trigger) returns an empty summary instantly.
+    this.ingestionStartedAt = 0;
     this.lastRunSummary = null;
   }
   getLastRunSummary() {
@@ -8786,8 +8791,11 @@ var FeedManager = class {
   }
   /**
    * Stale-While-Revalidate check for serverless & idle environments.
-   * If data has never been fetched in this instance, it awaits the collection.
-   * If data is stale (older than maxAgeMs, default 30 mins), it triggers collection in background.
+   * If data has never been fetched in this instance, it awaits the collection
+   * (blocking): a fire-and-forget background run gets killed when Vercel
+   * freezes the function after the response, so it never completes and the
+   * instance keeps serving only the 65 seed deals. Merely-stale data still
+   * refreshes in the background, since the old data is served meanwhile.
    */
   async ensureFreshData(maxAgeMs = 30 * 60 * 1e3) {
     const lastRun = this.getLastRunSummary();
@@ -8798,7 +8806,10 @@ var FeedManager = class {
     } else {
       const lastTimestamp = lastRun?.timestamp ? new Date(lastRun.timestamp).getTime() : 0;
       const age = Date.now() - lastTimestamp;
-      if ((hasNeverRun || age > maxAgeMs) && !this.isIngesting) {
+      if (hasNeverRun && !this.isIngesting) {
+        console.log("[FeedManager] First run on this instance, collecting live feeds (blocking)...");
+        await this.runIngestion();
+      } else if (age > maxAgeMs && !this.isIngesting) {
         console.log(`[FeedManager] Data is ${(age / 6e4).toFixed(1)}m old (threshold: ${maxAgeMs / 6e4}m), triggering background revalidation...`);
         this.runIngestion().catch((err) => {
           console.warn("[FeedManager] Background refresh warning:", err?.message || err);
@@ -8812,22 +8823,28 @@ var FeedManager = class {
    */
   async runIngestion() {
     if (this.isIngesting) {
-      return this.lastRunSummary || {
-        runId: `run-${Date.now()}`,
-        timestamp: (/* @__PURE__ */ new Date()).toISOString(),
-        dealsDiscovered: 0,
-        dealsUpdated: 0,
-        dealsCreated: 0,
-        couponsDiscovered: 0,
-        couponsCreated: 0,
-        couponsUpdated: 0,
-        expiredCleaned: 0,
-        duplicatesSkipped: 0,
-        durationMs: 0,
-        sources: []
-      };
+      if (Date.now() - this.ingestionStartedAt > 12e4) {
+        console.warn("[FeedManager] Stuck ingestion flag detected (started >2m ago), resetting and re-running.");
+        this.isIngesting = false;
+      } else {
+        return this.lastRunSummary || {
+          runId: `run-${Date.now()}`,
+          timestamp: (/* @__PURE__ */ new Date()).toISOString(),
+          dealsDiscovered: 0,
+          dealsUpdated: 0,
+          dealsCreated: 0,
+          couponsDiscovered: 0,
+          couponsCreated: 0,
+          couponsUpdated: 0,
+          expiredCleaned: 0,
+          duplicatesSkipped: 0,
+          durationMs: 0,
+          sources: []
+        };
+      }
     }
     this.isIngesting = true;
+    this.ingestionStartedAt = Date.now();
     const startTime = Date.now();
     const runId = `run-${Date.now()}`;
     console.log(`[FeedManager] Running automated deal & coupon collection (${runId})...`);
@@ -16867,10 +16884,6 @@ app.post("/api/calculator/stack", (req, res) => {
 });
 app.post("/api/ai/search-intent", async (req, res) => {
   const { query: query2, location } = req.body;
-  if (query2 && typeof query2 === "string") {
-    db.searchHistory.unshift(query2);
-    if (db.searchHistory.length > 20) db.searchHistory = db.searchHistory.slice(0, 20);
-  }
   try {
     const parsed = await translateSearchIntent(query2, location);
     res.json(parsed);

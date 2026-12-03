@@ -96,11 +96,12 @@ export function formatDealShareText(deal: Deal, currencySymbol = '$'): string {
     deal.savingsRecipe?.effectiveNetCost ??
     deal.estimatedFinalPrice ??
     deal.currentPrice;
+  const liveExpiry = hasLiveExpiry(deal);
   const priceLine =
     typeof netPrice === 'number' && Number.isFinite(netPrice)
-      ? netPrice < 0
+      ? netPrice < 0 && liveExpiry
         ? `FREE + ${currencySymbol}${Math.abs(netPrice).toFixed(2)} Moneymaker`
-        : netPrice === 0
+        : netPrice === 0 && liveExpiry
           ? `${currencySymbol}0.00 FREE`
           : `${currencySymbol}${netPrice.toFixed(2)}`
       : deal.discountDisplay || 'Verified Deal';
@@ -176,6 +177,40 @@ export function isDealExpiredNow(deal: Deal): boolean {
     }
   }
   return false;
+}
+
+/**
+ * A moneymaker / FREE claim is only trustworthy when the deal carries a real
+ * expiry date still in the future. Dateless seed deals (e.g. the old Crest /
+ * CoverGirl moneymaker claims) must never be badged as free or moneymakers —
+ * there is no dated offer behind the claim, so the badge is a lie.
+ * Display-only rule: the deal data itself is untouched.
+ */
+export function hasLiveExpiry(deal: Deal): boolean {
+  const raw = deal.expiration?.expirationDate;
+  if (!raw) return false;
+  const ms = new Date(raw).getTime();
+  return Number.isFinite(ms) && ms > Date.now();
+}
+
+export function getDealNetPrice(deal: Deal): number | undefined {
+  const net =
+    deal.savingsRecipe?.effectiveNetCost ??
+    deal.estimatedFinalPrice ??
+    deal.currentPrice;
+  return typeof net === 'number' && Number.isFinite(net) ? net : undefined;
+}
+
+export function isVerifiedMoneyMaker(deal: Deal): boolean {
+  if (!deal.isMoneyMaker || !hasLiveExpiry(deal)) return false;
+  const net = getDealNetPrice(deal);
+  return Boolean(deal.moneyMakerAmount) || (net !== undefined && net < 0);
+}
+
+export function isVerifiedFree(deal: Deal): boolean {
+  if (!hasLiveExpiry(deal)) return false;
+  const net = getDealNetPrice(deal);
+  return deal.freeClassification === '$0_FREE' || (net !== undefined && net <= 0);
 }
 
 export function isPromoExpiredNow(promo: PromoCode): boolean {

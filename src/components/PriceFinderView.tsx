@@ -24,7 +24,6 @@ import {
   Wrench,
   Check,
   Copy,
-  History,
   DollarSign,
   Flame,
   ThumbsUp
@@ -79,7 +78,6 @@ export const PriceFinderView: React.FC<PriceFinderViewProps> = ({
   const [searchResult, setSearchResult] = useState<PriceFinderSearchResult | null>(null);
   const [selectedProduct, setSelectedProduct] = useState<PriceFinderProduct | null>(null);
   const [suggestions, setSuggestions] = useState<string[]>(DEFAULT_POPULAR_SEARCHES);
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
   const [copiedCouponCode, setCopiedCouponCode] = useState<string | null>(null);
 
   // Price Alert Modal
@@ -92,15 +90,10 @@ export const PriceFinderView: React.FC<PriceFinderViewProps> = ({
   const [showDisclaimer, setShowDisclaimer] = useState(false);
 
   useEffect(() => {
-    // Load recent searches from localStorage
+    // Search history is gone: drop any previously stored recent searches so
+    // they never show again on this device.
     try {
-      const saved = localStorage.getItem(RECENT_SEARCHES_STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) {
-          setRecentSearches(parsed.slice(0, 8));
-        }
-      }
+      localStorage.removeItem(RECENT_SEARCHES_STORAGE_KEY);
     } catch {
       // Ignore localStorage errors
     }
@@ -114,28 +107,6 @@ export const PriceFinderView: React.FC<PriceFinderViewProps> = ({
       performSearch(initialQuery);
     }
   }, [initialQuery]);
-
-  const saveRecentSearch = (term: string) => {
-    const trimmed = term.trim();
-    if (!trimmed) return;
-    try {
-      const existing = recentSearches.filter(s => s.toLowerCase() !== trimmed.toLowerCase());
-      const updated = [trimmed, ...existing].slice(0, 8);
-      setRecentSearches(updated);
-      localStorage.setItem(RECENT_SEARCHES_STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // Ignore localStorage errors
-    }
-  };
-
-  const clearRecentSearches = () => {
-    try {
-      setRecentSearches([]);
-      localStorage.removeItem(RECENT_SEARCHES_STORAGE_KEY);
-    } catch {
-      // Ignore
-    }
-  };
 
   const loadInitialData = async () => {
     setIsLoading(true);
@@ -167,9 +138,6 @@ export const PriceFinderView: React.FC<PriceFinderViewProps> = ({
   const performSearch = async (queryToUse?: string) => {
     const q = queryToUse !== undefined ? queryToUse : searchQuery;
     setIsLoading(true);
-    if (q.trim()) {
-      saveRecentSearch(q);
-    }
     try {
       const res = await api.searchPriceFinder({
         q,
@@ -330,32 +298,6 @@ export const PriceFinderView: React.FC<PriceFinderViewProps> = ({
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </form>
-
-        {/* Recent Searches (Search Memory) */}
-        {recentSearches.length > 0 && (
-          <div className="flex items-center gap-2 mt-2.5 overflow-x-auto pb-1 scrollbar-none text-xs">
-            <span className="text-slate-400 font-medium whitespace-nowrap flex items-center gap-1">
-              <History className="w-3 h-3 text-blue-400" /> Recent:
-            </span>
-            {recentSearches.map((term) => (
-              <button
-                key={term}
-                type="button"
-                onClick={() => handleSelectSuggestion(term)}
-                className="text-[11px] px-2.5 py-0.5 rounded-md bg-[#121826] hover:bg-[#1c2438] text-slate-300 hover:text-white border border-[#222b3e] whitespace-nowrap transition-all"
-              >
-                {term}
-              </button>
-            ))}
-            <button
-              type="button"
-              onClick={clearRecentSearches}
-              className="text-[10px] text-slate-500 hover:text-slate-300 underline ml-1"
-            >
-              Clear
-            </button>
-          </div>
-        )}
 
         {/* Popular Example Search Chips */}
         <div className="flex items-center gap-2 mt-2 overflow-x-auto pb-1 scrollbar-none">

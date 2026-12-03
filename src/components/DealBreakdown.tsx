@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { DealSavingsRecipe, Deal } from '../types';
+import { hasLiveExpiry } from '../utils/seo';
 import { 
   DollarSign, 
   Sparkles, 
@@ -114,7 +115,9 @@ export const DealBreakdown: React.FC<DealBreakdownProps> = ({ deal, isCompact = 
 
   const dynamicRebates = recipe.totalCashbackRebates;
   const dynamicEffectiveNet = Number((dynamicOutOfPocket - dynamicRewards - dynamicRebates).toFixed(2));
-  const dynamicIsMoneyMaker = dynamicEffectiveNet < 0;
+  // Only badge a moneymaker when the deal carries a real future expiry — a
+  // dateless recipe math claim (e.g. old Crest / CoverGirl) is not verified.
+  const dynamicIsMoneyMaker = dynamicEffectiveNet < 0 && hasLiveExpiry(deal);
   const dynamicMoneyMakerProfit = dynamicIsMoneyMaker ? Math.abs(dynamicEffectiveNet) : 0;
 
   const toggleStep = (idx: number) => {
@@ -146,7 +149,7 @@ export const DealBreakdown: React.FC<DealBreakdownProps> = ({ deal, isCompact = 
         </div>
       )}
 
-      {!dynamicIsMoneyMaker && dynamicEffectiveNet === 0 && (
+      {!dynamicIsMoneyMaker && dynamicEffectiveNet === 0 && hasLiveExpiry(deal) && (
         <div className="bg-gradient-to-r from-blue-900/60 to-indigo-900/60 text-white rounded-xl p-4 shadow-sm border border-blue-500/30 flex items-center gap-3">
           <div className="bg-blue-500/20 p-2 rounded-lg text-amber-300">
             <Award className="w-5 h-5 text-amber-300" />
