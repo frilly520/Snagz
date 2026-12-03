@@ -171,7 +171,9 @@ export const ChristmasAdvent: React.FC = () => {
           </h2>
           <ul className="mt-3">
             {todayEntry.deals.map((deal, i) => (
-              <DealRow key={`${deal.chain}-${i}`} deal={deal} />
+              <React.Fragment key={`${deal.chain}-${i}`}>
+                <DealRow deal={deal} />
+              </React.Fragment>
             ))}
           </ul>
         </section>
@@ -244,7 +246,11 @@ export const ChristmasAdvent: React.FC = () => {
                     {entry.deals.length === 0 ? (
                       <li className="text-sm text-slate-400 py-2">No verified deal listed for this day.</li>
                     ) : (
-                      entry.deals.map((deal, i) => <DealRow key={`${deal.chain}-${i}`} deal={deal} />)
+                      entry.deals.map((deal, i) => (
+                        <React.Fragment key={`${deal.chain}-${i}`}>
+                          <DealRow deal={deal} />
+                        </React.Fragment>
+                      ))
                     )}
                   </ul>
                 )}

@@ -21,14 +21,16 @@ export interface StoreDef {
   storeId: string;
   domain: string;
   blurb: string;
+  // Local logo file under public/logos/ (see public/logos/README.md).
+  logo?: string;
 }
 
 export const STORES: StoreDef[] = [
-  { slug: 'cvs', name: 'CVS Pharmacy', storeId: 'store-cvs', domain: 'cvs.com', blurb: 'ExtraCare digital coupons + ExtraBucks stacks, checked against the weekly ad.' },
-  { slug: 'walgreens', name: 'Walgreens', storeId: 'store-walgreens', domain: 'walgreens.com', blurb: 'Weekly-ad sale prices. Coupon stacks on these are not verified — check the Walgreens app.' },
-  { slug: 'dollar-general', name: 'Dollar General', storeId: 'store-dollargeneral', domain: 'dollargeneral.com', blurb: 'Weekly-ad sale prices. Coupon stacks on these are not verified — check the DG app.' },
-  { slug: 'walmart', name: 'Walmart', storeId: 'store-walmart', domain: 'walmart.com', blurb: 'Weekly-ad sale prices. Coupon stacks on these are not verified.' },
-  { slug: 'target', name: 'Target', storeId: 'store-target', domain: 'target.com', blurb: 'Weekly-ad sale prices. Coupon stacks on these are not verified — check Circle offers.' },
+  { slug: 'cvs', name: 'CVS Pharmacy', storeId: 'store-cvs', domain: 'cvs.com', blurb: 'ExtraCare digital coupons + ExtraBucks stacks, checked against the weekly ad.', logo: '/logos/cvs.svg' },
+  { slug: 'walgreens', name: 'Walgreens', storeId: 'store-walgreens', domain: 'walgreens.com', blurb: 'Weekly-ad sale prices. Coupon stacks on these are not verified — check the Walgreens app.', logo: '/logos/walgreens.svg' },
+  { slug: 'dollar-general', name: 'Dollar General', storeId: 'store-dollargeneral', domain: 'dollargeneral.com', blurb: 'Weekly-ad sale prices. Coupon stacks on these are not verified — check the DG app.', logo: '/logos/dollar-general.svg' },
+  { slug: 'walmart', name: 'Walmart', storeId: 'store-walmart', domain: 'walmart.com', blurb: 'Weekly-ad sale prices. Coupon stacks on these are not verified.', logo: '/logos/walmart.svg' },
+  { slug: 'target', name: 'Target', storeId: 'store-target', domain: 'target.com', blurb: 'Weekly-ad sale prices. Coupon stacks on these are not verified — check Circle offers.', logo: '/logos/target.svg' },
 ];
 
 const STORE_BY_ID: Record<string, StoreDef> = Object.fromEntries(STORES.map((s) => [s.storeId, s]));
@@ -350,6 +352,8 @@ footer{color:#71717a;font-size:13px;margin-top:48px;border-top:1px solid #222b3e
 .hubgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px;margin:20px 0}
 .hubgrid a{display:block;background:#121624;border:1px solid #222b3e;border-radius:16px;padding:18px;text-decoration:none;color:#f4f4f5}
 .hubgrid a span{display:block;color:#a1a1aa;font-size:14px;margin-top:4px}
+.hubgrid a img.hub-logo{display:block;height:30px;max-width:150px;object-fit:contain;background:#fff;border-radius:8px;padding:4px 8px;margin-bottom:10px}
+.store-logo{display:block;height:56px;max-width:230px;object-fit:contain;background:#fff;border-radius:12px;padding:8px 12px;margin:4px 0 14px}
 details{background:#121624;border:1px solid #222b3e;border-radius:12px;padding:14px 16px;margin:0 0 10px}
 details summary{cursor:pointer;font-weight:600}
 </style>
@@ -580,11 +584,16 @@ export function filterToolbarHtml(current: DealFilters, basePath: string): strin
 // ---------------------------------------------------------------------------
 
 export function renderDealsHub(f: DealFilters): { status: number; html: string } {
-  const deals = applyFilters(getEligibleDeals(), f);
-  const freeCount = getEligibleDeals().filter((d) => (netCost(d) ?? Infinity) <= 0).length;
+  const eligible = getEligibleDeals();
+  const deals = applyFilters(eligible, f);
+  const freeCount = eligible.filter((d) => (netCost(d) ?? Infinity) <= 0).length;
+  // Raw total including dateless deals and same-product duplicates, which the
+  // eligible list drops. If the two differ, the page says so in plain words
+  // instead of letting two different totals float around.
+  const rawTotal = getAllDeals().length;
   const hubCards = STORES.map(
     (s) =>
-      `<a href="/deals/${s.slug}"><strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
+      `<a href="/deals/${s.slug}">${s.logo ? `<img class="hub-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" />` : ''}<strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
   ).join('');
   const hubs = `<div class="hubgrid">
     <a href="/freebies"><strong>🎁 Freebies</strong><span>Only deals that are actually $0.00 net — plus free game giveaways.</span></a>
@@ -595,7 +604,9 @@ export function renderDealsHub(f: DealFilters): { status: number; html: string }
   </div>`;
   const body = `${hubs}
   <h2>All stores</h2><div class="hubgrid">${hubCards}</div>
-  <h2>All deals (${deals.length})</h2>
+  <h2>All deals (${eligible.length})</h2>
+  ${deals.length !== eligible.length ? `<p class="meta">Showing ${deals.length} of ${eligible.length} dated deals — your filters narrowed the list.</p>` : ''}
+  ${rawTotal > eligible.length ? `<p class="meta">This page lists the ${eligible.length} deals with a verified expiry date. ${rawTotal - eligible.length} more deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : ''}
   ${filterToolbarHtml(f, '/deals')}
   ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join('')}</div>` : '<div class="empty">No deals match those filters. Try clearing the search or the free-only box.</div>'}
   <h2>How Snagz is different</h2>
@@ -635,7 +646,22 @@ export function renderStorePage(slug: string, f: DealFilters): { status: number;
   if (!store) return { status: 404, html: notFoundHtml(`/deals/${slug}`) };
   const all = getEligibleDeals().filter((d) => storeSlugOf(d) === slug);
   const deals = applyFilters(all, f);
-  const body = `<p class="sub">${esc(store.blurb)}</p>
+  // Raw total for this store including dateless deals and same-product
+  // duplicates, which the eligible list drops. When the two differ the page
+  // says so in plain words (e.g. CVS: 101 dated deals here vs 103 in the
+  // app) instead of letting two different totals float around unexplained.
+  const rawTotal = getAllDeals().filter((d) => storeSlugOf(d) === slug).length;
+  const countNotes = [
+    deals.length !== all.length
+      ? `<p class="meta">Showing ${deals.length} of ${all.length} dated ${esc(store.name)} deals — your filters narrowed the list.</p>`
+      : '',
+    rawTotal > all.length
+      ? `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date. ${rawTotal - all.length} more ${esc(store.name)} deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>`
+      : '',
+  ].filter(Boolean).join('\n  ');
+  const body = `${store.logo ? `<img class="store-logo" src="${esc(store.logo)}" alt="${esc(store.name)} logo" />` : ''}
+  <p class="sub">${esc(store.blurb)}</p>
+  ${countNotes}
   ${filterToolbarHtml(f, `/deals/${slug}`)}
   ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join('')}</div>` : '<div class="empty">No live deals at this store right now. Check the other stores — new weekly ads land every Sunday.</div>'}
   ${shareBoxHtml(`${SITE_URL}/deals/${slug}`, `${store.name} coupon deals — Snagz`)}
@@ -655,10 +681,10 @@ export function renderStorePage(slug: string, f: DealFilters): { status: number;
     status: 200,
     html: pageShell({
       title: `${store.name} Coupon Deals — Verified Stacks, Net Cost to the Cent | Snagz`,
-      description: `${store.name} coupon deals with verified math: sale price, digital coupons, rewards and net cost. ${deals.length} live deals.`,
+      description: `${store.name} coupon deals with verified math: sale price, digital coupons, rewards and net cost. ${all.length} live deals.`,
       canonical: `${SITE_URL}/deals/${slug}`,
       jsonLd: itemList,
-      h1: `${store.name} deals (${deals.length})`,
+      h1: `${store.name} deals (${all.length})`,
       sub: esc(store.blurb),
       body,
     }),

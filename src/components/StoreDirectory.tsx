@@ -20,6 +20,7 @@ import {
 } from 'lucide-react';
 import { Store, Deal, RetailerCategory, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
+import { getStoreLogoPath } from '../utils/storeLogos';
 
 interface StoreDirectoryProps {
   stores: Store[];
@@ -111,14 +112,20 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
   const liveDealCount = (store: Store) =>
     deals.filter(d => d.storeId === store.id || d.storeDomain === store.domain).length;
   
-  const selectedStoreDeals = allStoreDeals.filter(d => {
-    if (storeDealTypeFilter === 'ALL') return true;
-    if (storeDealTypeFilter === 'WEEKLY_AD') return d.isWeeklyAdDeal || d.weeklyAdInfo || d.dealType === 'WEEKLY_AD_ITEM';
-    if (storeDealTypeFilter === 'DIGITAL_COUPON') return d.dealType === 'DIGITAL_COUPON' || d.code;
-    if (storeDealTypeFilter === 'REWARDS') return d.dealType === 'STORE_REWARDS' || d.loyaltyRequired;
-    if (storeDealTypeFilter === 'CLEARANCE') return d.dealType === 'CLEARANCE';
+  // One predicate for the deal-type sub-tabs, shared by the tab counts and
+  // the filtered grid below, so the counts and the list can never disagree.
+  const matchesStoreDealType = (d: Deal, type: string): boolean => {
+    if (type === 'ALL') return true;
+    // 'WEEKLY_AD_ITEM' / 'STORE_REWARDS' are not in the DealType union, but
+    // the live API data can carry them, so compare as plain strings.
+    if (type === 'WEEKLY_AD') return Boolean(d.isWeeklyAdDeal || d.weeklyAdInfo || (d.dealType as string) === 'WEEKLY_AD_ITEM');
+    if (type === 'DIGITAL_COUPON') return d.dealType === 'DIGITAL_COUPON' || Boolean(d.code);
+    if (type === 'REWARDS') return (d.dealType as string) === 'STORE_REWARDS' || Boolean(d.loyaltyRequired);
+    if (type === 'CLEARANCE') return d.dealType === 'CLEARANCE';
     return true;
-  });
+  };
+
+  const selectedStoreDeals = allStoreDeals.filter((d) => matchesStoreDealType(d, storeDealTypeFilter));
 
   // If a store profile is selected:
   if (selectedStore) {
@@ -141,13 +148,19 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
         <div className="p-5 sm:p-6 rounded-xl bg-[#121624] border border-[#222b3e]">
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-14 h-14 rounded-xl overflow-hidden bg-[#0d101a] border border-[#222b3e] p-1.5 flex items-center justify-center shrink-0">
-                <img 
-                  src={selectedStore.logo} 
-                  alt={selectedStore.name} 
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-contain rounded"
-                />
+              <div className="w-14 h-14 rounded-xl overflow-hidden bg-white border border-[#222b3e] p-1.5 flex items-center justify-center shrink-0">
+                {getStoreLogoPath(selectedStore) ? (
+                  <img
+                    src={getStoreLogoPath(selectedStore)}
+                    alt={selectedStore.name}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-contain rounded"
+                  />
+                ) : (
+                  <span className="text-lg font-black text-blue-600">
+                    {selectedStore.name.slice(0, 2).toUpperCase()}
+                  </span>
+                )}
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
@@ -222,10 +235,10 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
           <div className="flex items-center gap-1.5 flex-wrap">
             {[
               { id: 'ALL', label: `All Deals (${allStoreDeals.length})` },
-              { id: 'WEEKLY_AD', label: 'Weekly Ad & Circulars' },
-              { id: 'DIGITAL_COUPON', label: 'Digital Coupons' },
-              { id: 'REWARDS', label: 'Store Rewards & Loyalty' },
-              { id: 'CLEARANCE', label: 'Clearance' }
+              { id: 'WEEKLY_AD', label: `Weekly Ad & Circulars (${allStoreDeals.filter((d) => matchesStoreDealType(d, 'WEEKLY_AD')).length})` },
+              { id: 'DIGITAL_COUPON', label: `Digital Coupons (${allStoreDeals.filter((d) => matchesStoreDealType(d, 'DIGITAL_COUPON')).length})` },
+              { id: 'REWARDS', label: `Store Rewards & Loyalty (${allStoreDeals.filter((d) => matchesStoreDealType(d, 'REWARDS')).length})` },
+              { id: 'CLEARANCE', label: `Clearance (${allStoreDeals.filter((d) => matchesStoreDealType(d, 'CLEARANCE')).length})` }
             ].map(tab => (
               <button
                 key={tab.id}
@@ -406,14 +419,20 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
               <div>
                 <div className="flex items-start justify-between gap-3 mb-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#0a0e18] border border-[#24304a] p-1.5 flex items-center justify-center shrink-0">
-                      <img
-                        src={store.logo}
-                        alt={store.name}
-                        referrerPolicy="no-referrer"
-                        loading="lazy"
-                        className="w-full h-full object-contain rounded"
-                      />
+                    <div className="w-11 h-11 rounded-xl overflow-hidden bg-white border border-[#24304a] p-1.5 flex items-center justify-center shrink-0">
+                      {getStoreLogoPath(store) ? (
+                        <img
+                          src={getStoreLogoPath(store)}
+                          alt={store.name}
+                          referrerPolicy="no-referrer"
+                          loading="lazy"
+                          className="w-full h-full object-contain rounded"
+                        />
+                      ) : (
+                        <span className="text-sm font-black text-blue-600">
+                          {store.name.slice(0, 2).toUpperCase()}
+                        </span>
+                      )}
                     </div>
                     <div className="min-w-0">
                       <h3 className="font-extrabold text-white text-base group-hover:text-blue-300 transition-colors truncate">

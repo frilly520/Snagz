@@ -10,13 +10,15 @@ import {
   PiggyBank,
   X,
   ArrowUpDown,
-  TreePine
+  TreePine,
+  Brain
 } from 'lucide-react';
 
 interface BottomNavProps {
   activeTab: string;
   onTabChange: (tab: any) => void;
   savedCount: number;
+  onOpenAiAssistant?: () => void;
   onOpenPrivacySettings?: () => void;
   onOpenSavingsTracker?: () => void;
 }
@@ -25,6 +27,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
   activeTab,
   onTabChange,
   savedCount,
+  onOpenAiAssistant,
   onOpenPrivacySettings,
   onOpenSavingsTracker
 }) => {
@@ -140,6 +143,25 @@ export const BottomNav: React.FC<BottomNavProps> = ({
                 </div>
               </button>
 
+              <button
+                type="button"
+                onClick={() => {
+                  setShowMoreMenu(false);
+                  onTabChange('pricefinder');
+                }}
+                className={`min-h-[56px] p-3 rounded-xl border flex items-center gap-2.5 text-left transition-colors ${
+                  activeTab === 'pricefinder'
+                    ? 'bg-blue-600/20 text-blue-200 border-blue-400/50 font-bold'
+                    : 'bg-[#151d30] text-slate-200 border-[#25324e] hover:bg-[#1c2640]'
+                }`}
+              >
+                <ArrowUpDown className="w-5 h-5 text-sky-400 shrink-0" />
+                <div className="min-w-0">
+                  <div className="text-sm font-bold">Price Finder</div>
+                  <div className="text-xs text-slate-400 truncate">Compare prices</div>
+                </div>
+              </button>
+
               {onOpenSavingsTracker && (
                 <button
                   type="button"
@@ -211,16 +233,19 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           <span className="text-xs leading-none">Codes</span>
         </button>
 
+        {/* Center: Ask ZIG — the AI deal assistant, reachable from every
+            screen. The old Prices tab lives in the More sheet now. */}
         <button
-          id="nav-tab-pricefinder"
+          id="nav-tab-zig"
           type="button"
-          onClick={() => onTabChange('pricefinder')}
-          className={`min-h-[48px] min-w-[58px] flex flex-col items-center justify-center gap-1 py-1 px-2 rounded-xl transition-colors ${
-            activeTab === 'pricefinder' ? 'text-blue-400 font-bold' : 'text-slate-400 hover:text-white'
-          }`}
+          onClick={onOpenAiAssistant}
+          aria-label="Ask ZIG — AI deal assistant"
+          className="min-h-[48px] min-w-[58px] flex flex-col items-center justify-center gap-1 py-1 px-2 rounded-xl transition-colors text-blue-400 font-bold"
         >
-          <ArrowUpDown className="w-5 h-5" />
-          <span className="text-xs leading-none">Prices</span>
+          <span className="w-11 h-11 -mt-5 rounded-full bg-blue-600 border-2 border-[#0b101d] shadow-lg shadow-blue-950/60 flex items-center justify-center">
+            <Brain className="w-5 h-5 text-white" />
+          </span>
+          <span className="text-xs leading-none">ZIG</span>
         </button>
 
         <button
@@ -240,7 +265,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({
           type="button"
           onClick={() => setShowMoreMenu(!showMoreMenu)}
           className={`min-h-[48px] min-w-[58px] flex flex-col items-center justify-center gap-1 py-1 px-2 rounded-xl transition-colors ${
-            activeTab === 'free' || activeTab === 'penny' || activeTab === 'saved' || activeTab === 'savings' || activeTab === 'christmas' || showMoreMenu
+            activeTab === 'free' || activeTab === 'penny' || activeTab === 'saved' || activeTab === 'savings' || activeTab === 'christmas' || activeTab === 'pricefinder' || showMoreMenu
               ? 'text-blue-400 font-bold'
               : 'text-slate-400 hover:text-white'
           }`}

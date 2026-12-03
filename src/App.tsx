@@ -74,6 +74,13 @@ export function App() {
 
   // Main Data States
   const [deals, setDeals] = useState<Deal[]>([]);
+  // Unfiltered full deal set, loaded once with no search/category filters.
+  // The homepage, store directory and freebies hub count and render from
+  // this — never from the filtered feed — so their counts always agree with
+  // each other and with the full store totals (e.g. CVS shows the same
+  // number on the homepage card, the directory card and the store page).
+  const [allDeals, setAllDeals] = useState<Deal[]>([]);
+  const [isLoadingAllDeals, setIsLoadingAllDeals] = useState(true);
   const [bestDealData, setBestDealData] = useState<{ bestDeal: Deal; evaluation: BestDealEvaluation } | null>(null);
   const [priceDropAlerts, setPriceDropAlerts] = useState<PriceDropCombinationAlert[]>([]);
   // Dismissed price-drop alerts, kept in localStorage so a dismissed alert
@@ -172,6 +179,10 @@ export function App() {
   const visibleDeals = useMemo(() => {
     return hiddenDealsManager.filterVisibleDeals(deals);
   }, [deals, hiddenVersion]);
+
+  const visibleAllDeals = useMemo(() => {
+    return hiddenDealsManager.filterVisibleDeals(allDeals);
+  }, [allDeals, hiddenVersion]);
 
   const visiblePriceDropAlerts = priceDropAlerts.filter(a => !dismissedAlertIds.has(a.id));
 
@@ -356,6 +367,20 @@ export function App() {
     }
   };
 
+  const loadAllDeals = async () => {
+    setIsLoadingAllDeals(true);
+    try {
+      const res = await api.getDeals({});
+      if (res && Array.isArray(res.deals)) {
+        setAllDeals(res.deals);
+      }
+    } catch (err) {
+      console.warn('Failed to load full deal set:', err);
+    } finally {
+      setIsLoadingAllDeals(false);
+    }
+  };
+
   const loadInitialData = async () => {
     try {
       if (isFirebaseConfigured) {
@@ -386,6 +411,7 @@ export function App() {
 
   useEffect(() => {
     loadInitialData();
+    loadAllDeals();
   }, []);
 
   useEffect(() => {
@@ -630,8 +656,6 @@ export function App() {
         onOpenBarcodeScanner={() => setIsBarcodeScannerOpen(true)}
         onOpenExtensionModal={() => setIsExtensionModalOpen(true)}
         onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
-        onOpenAdmin={() => setActiveTab(activeTab === 'admin' ? 'home' : 'admin')}
-        isAdminActive={activeTab === 'admin'}
         selectedCategory={selectedCategory}
         onSelectCategory={(cat) => {
           setSelectedCategory(cat);
@@ -681,11 +705,11 @@ export function App() {
               </span>
             </button>
             <CleanHomeView
-            deals={visibleDeals}
+            deals={visibleAllDeals}
             stores={stores}
             currency={currency}
             savedDealIds={savedDealIds}
-            isLoading={isLoadingDeals}
+            isLoading={isLoadingDeals || isLoadingAllDeals}
             onToggleSaveDeal={handleToggleSaveDeal}
             onOpenDetails={(d) => setSelectedDealForDetails(d)}
             onOpenAddToList={(d) => setSelectedDealForAddToList(d)}
@@ -707,6 +731,10 @@ export function App() {
             }}
             onDealsUpdated={(freshDeals) => {
               setDeals(prev => {
+                const freshIds = new Set(freshDeals.map(f => f.id));
+                return [...freshDeals, ...prev.filter(p => !freshIds.has(p.id))];
+              });
+              setAllDeals(prev => {
                 const freshIds = new Set(freshDeals.map(f => f.id));
                 return [...freshDeals, ...prev.filter(p => !freshIds.has(p.id))];
               });
@@ -845,7 +873,10 @@ export function App() {
 
               <button
                 type="button"
-                onClick={loadDeals}
+                onClick={() => {
+                  loadDeals();
+                  loadAllDeals();
+                }}
                 title="Refresh Deals Feed"
                 aria-label="Refresh Deals Feed"
                 className="min-w-[42px] min-h-[42px] p-2.5 rounded-xl bg-[#121829] hover:bg-[#1a243b] border border-[#24304a] text-slate-300 hover:text-white flex items-center justify-center transition-colors"
@@ -918,7 +949,7 @@ export function App() {
         {activeTab === 'stores' && (
           <StoreDirectory
             stores={stores}
-            deals={visibleDeals}
+            deals={visibleAllDeals}
             savedDealIds={savedDealIds}
             currency={currency}
             onToggleSaveDeal={handleToggleSaveDeal}
@@ -936,7 +967,7 @@ export function App() {
         {/* DESTINATION 5: FREE DEALS HUB */}
         {activeTab === 'free' && (
           <FreeDealsHub
-            deals={visibleDeals}
+            deals={visibleAllDeals}
             savedDealIds={savedDealIds}
             currency={currency}
             onToggleSave={handleToggleSaveDeal}
@@ -981,7 +1012,7 @@ export function App() {
             onRemoveFromWatchlist={handleRemoveFromWatchlist}
             onCreateAlert={handleCreateAlert}
             onDeleteAlert={handleDeleteAlert}
-            allDeals={visibleDeals}
+            allDeals={visibleAllDeals}
           />
         )}
 
@@ -1002,6 +1033,7 @@ export function App() {
             deals={deals}
             onRefreshDeals={() => {
               loadDeals();
+              loadAllDeals();
               loadInitialData();
             }}
           />
@@ -1038,6 +1070,7 @@ export function App() {
         activeTab={activeTab}
         onTabChange={(tab) => setActiveTab(tab)}
         savedCount={savedDealIds.size}
+        onOpenAiAssistant={() => setIsAiAssistantOpen(true)}
         onOpenPrivacySettings={() => setIsPrivacyModalOpen(true)}
         onOpenSavingsTracker={() => setActiveTab('savings')}
       />

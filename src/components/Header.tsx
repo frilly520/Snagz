@@ -17,7 +17,6 @@ import {
   ScanBarcode, 
   Puzzle, 
   Settings, 
-  ShieldAlert, 
   Globe,
   Tag,
   EyeOff,
@@ -42,8 +41,6 @@ interface HeaderProps {
   onOpenBarcodeScanner: () => void;
   onOpenExtensionModal: () => void;
   onOpenAiAssistant: () => void;
-  onOpenAdmin: () => void;
-  isAdminActive: boolean;
   selectedCategory: string;
   onSelectCategory: (cat: string) => void;
   categories: { name: string; count: number }[];
@@ -78,8 +75,6 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenBarcodeScanner,
   onOpenExtensionModal,
   onOpenAiAssistant,
-  onOpenAdmin,
-  isAdminActive,
   sortOption,
   onSortChange,
   onOpenAlertsDrawer,
@@ -309,17 +304,6 @@ export const Header: React.FC<HeaderProps> = ({
                   >
                     <Puzzle className="w-4 h-4 text-blue-300" />
                     <span>Browser Extension</span>
-                  </button>
-
-                  <div className="my-1.5 border-t border-[#1f2940]" />
-
-                  <button
-                    type="button"
-                    onClick={onOpenAdmin}
-                    className="w-full px-4 py-2.5 flex items-center gap-3 hover:bg-[#19233b] text-left transition-colors font-medium"
-                  >
-                    <ShieldAlert className="w-4 h-4 text-rose-400" />
-                    <span>{isAdminActive ? 'Exit Admin Mode' : 'Admin Operations'}</span>
                   </button>
                 </div>
               )}

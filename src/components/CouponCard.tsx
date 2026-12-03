@@ -35,6 +35,7 @@ import {
   isVerifiedFree,
   isVerifiedMoneyMaker
 } from '../utils/seo';
+import { getDealStoreLogoPath } from '../utils/storeLogos';
 
 interface CouponCardProps {
   deal: Deal;
@@ -226,10 +227,10 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
         {/* Row 1: Store identity & top-right quick actions */}
         <div className="flex items-start justify-between gap-3 mb-3.5">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-xl overflow-hidden bg-[#0a0e18] border border-[#24304a] flex items-center justify-center p-1.5 shrink-0">
-              {deal.storeLogo && !logoError ? (
+            <div className="w-10 h-10 rounded-xl overflow-hidden bg-white border border-[#24304a] flex items-center justify-center p-1.5 shrink-0">
+              {getDealStoreLogoPath(deal) && !logoError ? (
                 <img
-                  src={deal.storeLogo}
+                  src={getDealStoreLogoPath(deal)}
                   alt={deal.storeName}
                   referrerPolicy="no-referrer"
                   loading="lazy"
@@ -237,7 +238,7 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
                   onError={() => setLogoError(true)}
                 />
               ) : (
-                <span className="text-sm font-black text-blue-300">
+                <span className="text-sm font-black text-blue-600">
                   {(deal.storeName || 'S').slice(0, 2).toUpperCase()}
                 </span>
               )}

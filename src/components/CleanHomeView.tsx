@@ -1,18 +1,26 @@
 import React, { useState, useMemo } from 'react';
 import {
-  Flame,
   ArrowRight,
   Store as StoreIcon,
   Tag,
   Sparkles,
   ArrowUpDown,
   Search,
-  X
+  X,
+  Gift,
+  TrendingDown
 } from 'lucide-react';
 import { Deal, Store, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
 import { LiveCouponRadar } from './LiveCouponRadar';
 import { DealCardSkeleton } from './DealCardSkeleton';
+import { getDisplayNetPrice, getDealNetPrice, hasLiveExpiry, isVerifiedFree } from '../utils/seo';
+import { getStoreLogoPath } from '../utils/storeLogos';
+
+// How many cards the homepage shows per section before the "see all" link.
+// The section header always states the true total ("Showing 6 of 103"), so
+// a capped grid never reads as the whole list.
+const HOMEPAGE_SECTION_SHOWN = 6;
 
 interface CleanHomeViewProps {
   deals: Deal[];
@@ -88,21 +96,55 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
   const [instantQuery, setInstantQuery] = useState('');
   const [quickPriceQuery, setQuickPriceQuery] = useState('');
 
-  // Instant 5-second filtering right on the home screen (no signup or page load needed)
-  const filteredTrending = useMemo(() => {
+  // Instant search matches across the FULL deal set (not a capped feed):
+  // the caller passes the unfiltered list as `deals`, so the count below is
+  // the true match count. Only the grid is capped, and the header says so.
+  const instantMatches = useMemo(() => {
     const q = instantQuery.trim().toLowerCase();
-    if (!q) return deals.slice(0, 6);
-    return deals
-      .filter(
-        (d) =>
-          d.title.toLowerCase().includes(q) ||
-          d.storeName.toLowerCase().includes(q) ||
-          (d.category && d.category.toLowerCase().includes(q)) ||
-          (d.description && d.description.toLowerCase().includes(q)) ||
-          (d.code && d.code.toLowerCase().includes(q))
-      )
-      .slice(0, 6);
+    if (!q) return [];
+    return deals.filter(
+      (d) =>
+        d.title.toLowerCase().includes(q) ||
+        d.storeName.toLowerCase().includes(q) ||
+        (d.category && d.category.toLowerCase().includes(q)) ||
+        (d.description && d.description.toLowerCase().includes(q)) ||
+        (d.code && d.code.toLowerCase().includes(q))
+    );
   }, [deals, instantQuery]);
+
+  const shownInstantMatches = instantMatches.slice(0, HOMEPAGE_SECTION_SHOWN);
+
+  // Freebies first: verified $0.00 deals only — a $0 net counts only with a
+  // real future expiry behind it (isVerifiedFree). Sorted by store then
+  // title so one source (e.g. PC game giveaways) doesn't fill the whole row.
+  const freebies = useMemo(() => {
+    return deals
+      .filter((d) => isVerifiedFree(d))
+      .sort((a, b) =>
+        a.storeName.localeCompare(b.storeName) || a.title.localeCompare(b.title)
+      );
+  }, [deals]);
+
+  const shownFreebies = freebies.slice(0, HOMEPAGE_SECTION_SHOWN);
+
+  // Then the best verified deals, cheapest first: a dated offer with a real
+  // net price above $0 (freebies already have their own section above, so
+  // they are excluded here instead of shown twice).
+  const bestVerified = useMemo(() => {
+    return deals
+      .filter((d) => {
+        if (!hasLiveExpiry(d)) return false;
+        const net = getDisplayNetPrice(d);
+        return net !== undefined && net > 0;
+      })
+      .sort((a, b) => {
+        const aNet = getDealNetPrice(a) ?? Infinity;
+        const bNet = getDealNetPrice(b) ?? Infinity;
+        return aNet - bNet || a.title.localeCompare(b.title);
+      });
+  }, [deals]);
+
+  const shownBestVerified = bestVerified.slice(0, HOMEPAGE_SECTION_SHOWN);
 
   // Real live deal counts per featured store (zero fabricated random counts)
   const popularStores = useMemo(() => {
@@ -122,7 +164,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
 
       return {
         name: matched?.name || name,
-        logo: matched?.logo || '',
+        logo: getStoreLogoPath(matched) || '',
         dealCount: liveCount
       };
     });
@@ -208,23 +250,179 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
         </div>
       </section>
 
-      {/* 2. TOP TRENDING DEALS (Immediately Usable Below the Hero) */}
+      {/* 2. INSTANT SEARCH RESULTS — only while the hero search has a query.
+          The grid is capped at 6, but the header always states the true match
+          count and links to the full list, so a partial first screen never
+          reads as the whole result set. */}
+      {instantQuery.trim() && (
+        <section>
+          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 pb-3 border-b border-[#1d263b]">
+            <div className="flex items-center gap-3">
+              <div className="p-2.5 rounded-xl bg-blue-500/15 text-blue-300 border border-blue-400/30">
+                <Search className="w-5 h-5" />
+              </div>
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                  Instant Matches for &ldquo;{instantQuery.trim()}&rdquo;
+                </h2>
+                <p className="text-sm text-slate-400 mt-0.5">
+                  {instantMatches.length === 0
+                    ? 'No matching offers — try a broader store name like CVS, Walgreens, or Target.'
+                    : instantMatches.length > shownInstantMatches.length
+                      ? `Showing ${shownInstantMatches.length} of ${instantMatches.length} matching offers`
+                      : `${instantMatches.length} matching ${instantMatches.length === 1 ? 'offer' : 'offers'} ready to copy & shop`}
+                </p>
+              </div>
+            </div>
+
+            {instantMatches.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onQuickDealSearch?.(instantQuery.trim())}
+                className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#141b2d] hover:bg-[#1c2640] border border-[#24314e] text-sm font-bold text-blue-300 hover:text-white flex items-center gap-1.5 transition-all self-start sm:self-auto group"
+              >
+                <span>See all {instantMatches.length} deals</span>
+                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+              </button>
+            )}
+          </div>
+
+          {isLoading && deals.length === 0 ? (
+            <DealCardSkeleton count={4} columns={2} />
+          ) : instantMatches.length === 0 ? (
+            <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
+              <Tag className="w-10 h-10 text-slate-500 mx-auto mb-3" />
+              <h3 className="text-lg font-bold text-white mb-1">
+                No active deals match &ldquo;{instantQuery}&rdquo;
+              </h3>
+              <p className="text-sm text-slate-400 max-w-md mx-auto mb-5">
+                Try a broader store name like CVS, Walgreens, or Target — or check our Verified Promo Codes tab.
+              </p>
+              <div className="flex items-center justify-center gap-3 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setInstantQuery('')}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-colors"
+                >
+                  Clear Search
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigateTab('promocodes')}
+                  className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#182238] hover:bg-[#22304f] border border-[#2b3b5e] text-slate-200 text-sm font-bold transition-colors"
+                >
+                  Browse Promo Codes
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+              {shownInstantMatches.map((deal) => (
+                <CouponCard
+                  key={deal.id}
+                  deal={deal}
+                  isSaved={savedDealIds.has(deal.id)}
+                  currency={currency}
+                  onToggleSave={onToggleSaveDeal}
+                  onOpenDetails={onOpenDetails}
+                  onOpenAddToList={onOpenAddToList}
+                  onVote={onVote}
+                  onTriggerConfirmation={onTriggerConfirmation}
+                  onHideDeal={onHideDeal}
+                  onReportDeal={onReportDeal}
+                  onNotify={onNotify}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* 2a. FREEBIES FIRST — verified $0.00 deals only. Category content
+          (PC games, etc.) never gets its own section on the front page: a
+          free game shows up here only because it is $0.00, and only up to
+          the cap, with the true total in the header. */}
+      <section>
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 pb-3 border-b border-[#1d263b]">
+          <div className="flex items-center gap-3">
+            <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+              <Gift className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+                Freebies — $0.00
+              </h2>
+              <p className="text-sm text-slate-400 mt-0.5">
+                {freebies.length === 0
+                  ? 'No verified $0.00 deals right now — check back when the next weekly ads land.'
+                  : freebies.length > shownFreebies.length
+                    ? `Showing ${shownFreebies.length} of ${freebies.length} verified $0.00 deals`
+                    : `${freebies.length} verified $0.00 ${freebies.length === 1 ? 'deal' : 'deals'} — actually free, no purchase needed`}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => onNavigateTab('free')}
+            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#141b2d] hover:bg-[#1c2640] border border-[#24314e] text-sm font-bold text-blue-300 hover:text-white flex items-center gap-1.5 transition-all self-start sm:self-auto group"
+          >
+            <span>See all free offers</span>
+            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
+          </button>
+        </div>
+
+        {isLoading && deals.length === 0 ? (
+          <DealCardSkeleton count={4} columns={2} />
+        ) : freebies.length === 0 ? (
+          <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
+            <Gift className="w-10 h-10 text-slate-500 mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-white mb-1">No verified $0.00 deals right now</h3>
+            <p className="text-sm text-slate-400 max-w-md mx-auto">
+              Free game giveaways and $0 stacks show up here the moment they are verified — check back soon.
+            </p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+            {shownFreebies.map((deal) => (
+              <CouponCard
+                key={deal.id}
+                deal={deal}
+                isSaved={savedDealIds.has(deal.id)}
+                currency={currency}
+                onToggleSave={onToggleSaveDeal}
+                onOpenDetails={onOpenDetails}
+                onOpenAddToList={onOpenAddToList}
+                onVote={onVote}
+                onTriggerConfirmation={onTriggerConfirmation}
+                onHideDeal={onHideDeal}
+                onReportDeal={onReportDeal}
+                onNotify={onNotify}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* 2b. BEST VERIFIED DEALS — cheapest first. Dated offers only, ranked
+          by net cost; $0.00 deals live in the freebies section above, so
+          this list starts at the cheapest deal that still costs money. */}
       <section>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 pb-3 border-b border-[#1d263b]">
           <div className="flex items-center gap-3">
             <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-400/30">
-              <Flame className="w-5 h-5" />
+              <TrendingDown className="w-5 h-5" />
             </div>
             <div>
               <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                {instantQuery.trim()
-                  ? `Instant Matches for "${instantQuery.trim()}"`
-                  : 'Top Trending Snags Today'}
+                Best Verified Deals — Cheapest First
               </h2>
               <p className="text-sm text-slate-400 mt-0.5">
-                {instantQuery.trim()
-                  ? `${filteredTrending.length} matching offers ready to copy & shop`
-                  : 'Real store circulars and verified coupon stacks active right now'}
+                {bestVerified.length === 0
+                  ? 'No dated verified deals right now.'
+                  : bestVerified.length > shownBestVerified.length
+                    ? `Showing ${shownBestVerified.length} of ${bestVerified.length} verified deals, ranked by net cost`
+                    : `${bestVerified.length} verified deals, ranked by net cost`}
               </p>
             </div>
           </div>
@@ -241,35 +439,17 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
 
         {isLoading && deals.length === 0 ? (
           <DealCardSkeleton count={4} columns={2} />
-        ) : filteredTrending.length === 0 ? (
+        ) : bestVerified.length === 0 ? (
           <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
             <Tag className="w-10 h-10 text-slate-500 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-white mb-1">
-              No active deals match "{instantQuery}"
-            </h3>
-            <p className="text-sm text-slate-400 max-w-md mx-auto mb-5">
-              Try a broader store name like CVS, Walgreens, or Target — or check our Verified Promo Codes tab.
+            <h3 className="text-lg font-bold text-white mb-1">No verified deals right now</h3>
+            <p className="text-sm text-slate-400 max-w-md mx-auto">
+              Check back when the next weekly ads land.
             </p>
-            <div className="flex items-center justify-center gap-3 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setInstantQuery('')}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-colors"
-              >
-                Show All Trending
-              </button>
-              <button
-                type="button"
-                onClick={() => onNavigateTab('promocodes')}
-                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#182238] hover:bg-[#22304f] border border-[#2b3b5e] text-slate-200 text-sm font-bold transition-colors"
-              >
-                Browse Promo Codes
-              </button>
-            </div>
           </div>
         ) : (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-            {filteredTrending.map((deal) => (
+            {shownBestVerified.map((deal) => (
               <CouponCard
                 key={deal.id}
                 deal={deal}
@@ -324,7 +504,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
               onClick={() => onSelectStore(store.name)}
               className="snagz-card group p-4 rounded-2xl flex items-center gap-3.5 text-left active:scale-[0.98]"
             >
-              <div className="w-11 h-11 rounded-xl overflow-hidden bg-[#0a0e18] border border-[#24304a] p-1.5 flex items-center justify-center shrink-0">
+              <div className="w-11 h-11 rounded-xl overflow-hidden bg-white border border-[#24304a] p-1.5 flex items-center justify-center shrink-0">
                 {store.logo ? (
                   <img
                     src={store.logo}
@@ -337,7 +517,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
                     }}
                   />
                 ) : (
-                  <span className="text-sm font-black text-blue-300">
+                  <span className="text-sm font-black text-blue-600">
                     {store.name.slice(0, 2).toUpperCase()}
                   </span>
                 )}
