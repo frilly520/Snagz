@@ -4295,7 +4295,7 @@ export const FALLBACK_DEALS: Deal[] = [
           "restrictions": "Limit 1 coupon per purchase"
         },
         {
-          "title": "$3.00 off Gain Flings Laundry Detergent 60 ct Digital Manufacturer Coupon",
+          "title": "$3.00 off Gain Flings Laundry Detergent 31 ct Digital Manufacturer Coupon",
           "type": "MANUFACTURER",
           "discountAmount": 3,
           "clipRequired": true,
@@ -4378,7 +4378,7 @@ export const FALLBACK_DEALS: Deal[] = [
           "confidence": 99
         },
         {
-          "title": "$3.00 off Gain Flings Laundry Detergent 60 ct Digital Manufacturer Coupon",
+          "title": "$3.00 off Gain Flings Laundry Detergent 31 ct Digital Manufacturer Coupon",
           "type": "mfr_coupon",
           "discountAmount": 3,
           "description": "CVS App Send to Card • Limit 1 coupon per purchase",
@@ -4472,7 +4472,7 @@ export const FALLBACK_DEALS: Deal[] = [
     },
     "howToGetSteps": [
       "Open the CVS app and sign in with your free ExtraCare account.",
-      "Clip the digital coupons: $5.00 off Gain Fireworks In-Wash Scent Beads Digital Manufacturer Coupon, $3.00 off Gain Flings Laundry Detergent 60 ct Digital Manufacturer Coupon, $2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon.",
+      "Clip the digital coupons: $5.00 off Gain Fireworks In-Wash Scent Beads Digital Manufacturer Coupon, $3.00 off Gain Flings Laundry Detergent 31 ct Digital Manufacturer Coupon, $2.00 off Gain Liquid Laundry Detergent 60 oz Digital Manufacturer Coupon.",
       "Add 4x qualifying item(s) to your cart.",
       "Pay $29.96 at the register or online checkout.",
       "Your receipt will print $10.00 in ExtraBucks immediately."

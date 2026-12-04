@@ -878,7 +878,7 @@ export function getCVSEcosystemDeals(): Deal[] {
         restrictions: "Limit 1 coupon per purchase"
       },
       {
-        title: "$3.00 off Gain Flings Laundry Detergent 60 ct Digital Manufacturer Coupon",
+        title: "$3.00 off Gain Flings Laundry Detergent 31 ct Digital Manufacturer Coupon",
         type: "MANUFACTURER",
         discountAmount: 3,
         clipRequired: true,

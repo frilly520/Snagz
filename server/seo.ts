@@ -178,12 +178,11 @@ function coreProductKey(d: Deal): string {
   return `${storeSlugOf(d)}|${t}`;
 }
 
-/** All deals: in-memory db + the CVS ecosystem synchronously (the db's async
- * adapter init may not have finished in a serverless cold start, so the
- * ecosystem deals are merged in here to guarantee Colgate et al. are present).
- * Same-product duplicates at the same store are deduped — the ecosystem
- * (deal-cvs-*) record wins over a seed (kcl-*) record. */
-export function getAllDeals(): Deal[] {
+/** All deal records before product dedupe: in-memory db + the CVS ecosystem
+ * merged by id only. This is what the live API serves, so the count notes
+ * use it for the raw totals — same-product duplicates that the product
+ * dedupe collapses (e.g. the two Colgate records at CVS) still count here. */
+export function getAllDealRecords(): Deal[] {
   const byId = new Map<string, Deal>();
   for (const d of db.deals || []) if (d && d.id) byId.set(d.id, d);
   try {
@@ -191,8 +190,17 @@ export function getAllDeals(): Deal[] {
   } catch {
     // CVS ecosystem unavailable — serve whatever the db has.
   }
+  return [...byId.values()];
+}
+
+/** All deals: in-memory db + the CVS ecosystem synchronously (the db's async
+ * adapter init may not have finished in a serverless cold start, so the
+ * ecosystem deals are merged in here to guarantee Colgate et al. are present).
+ * Same-product duplicates at the same store are deduped — the ecosystem
+ * (deal-cvs-*) record wins over a seed (kcl-*) record. */
+export function getAllDeals(): Deal[] {
   const byProduct = new Map<string, Deal>();
-  for (const d of byId.values()) {
+  for (const d of getAllDealRecords()) {
     const key = coreProductKey(d);
     const existing = byProduct.get(key);
     if (!existing) {
@@ -608,7 +616,7 @@ export function renderDealsHub(f: DealFilters): { status: number; html: string }
   // out too) so the gap only counts dateless deals and duplicates. If the
   // two differ, the page says so in plain words instead of letting two
   // different totals float around.
-  const rawTotal = getAllDeals().filter((d) => !isExpiredDeal(d)).length;
+  const rawTotal = getAllDealRecords().filter((d) => !isExpiredDeal(d)).length;
   const hubCards = STORES.map(
     (s) =>
       `<a href="/deals/${s.slug}">${s.logo ? `<img class="hub-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" />` : ''}<strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
@@ -668,17 +676,18 @@ export function renderStorePage(slug: string, f: DealFilters): { status: number;
   // duplicates, which the eligible list drops. Expired deals are excluded
   // (the API filters them out too), so the gap only counts dateless deals
   // and duplicates. When the two differ the page says so in plain words
-  // (e.g. CVS: 101 dated deals here vs 103 in the app) instead of letting
+  // (e.g. CVS: 107 dated deals here vs 108 in the app) instead of letting
   // two different totals float around unexplained.
-  const rawTotal = getAllDeals().filter((d) => storeSlugOf(d) === slug && !isExpiredDeal(d)).length;
+  const rawTotal = getAllDealRecords().filter((d) => storeSlugOf(d) === slug && !isExpiredDeal(d)).length;
   const countNotes = [
     deals.length !== all.length
       ? `<p class="meta">Showing ${deals.length} of ${all.length} dated ${esc(store.name)} deals — your filters narrowed the list.</p>`
       : '',
     // The count note always renders — when the listed total equals the app
     // total it says so plainly; when dateless/duplicate deals are excluded
-    // it says how many. (rawTotal is computed from the post-dedupe record
-    // set; the pre-dedupe gap question is a separate, unanswered item.)
+    // it says how many. (rawTotal is computed from the pre-product-dedupe
+    // record set, so same-product duplicates the page collapses are counted
+    // and explained instead of vanishing silently.)
     rawTotal > all.length
       ? `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date. ${rawTotal - all.length} more ${esc(store.name)} deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>`
       : `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date.</p>`,

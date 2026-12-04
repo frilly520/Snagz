@@ -2371,7 +2371,7 @@ function getCVSEcosystemDeals() {
         restrictions: "Limit 1 coupon per purchase"
       },
       {
-        title: "$3.00 off Gain Flings Laundry Detergent 60 ct Digital Manufacturer Coupon",
+        title: "$3.00 off Gain Flings Laundry Detergent 31 ct Digital Manufacturer Coupon",
         type: "MANUFACTURER",
         discountAmount: 3,
         clipRequired: true,
@@ -6997,15 +6997,18 @@ function coreProductKey(d) {
   t = t.replace(/[^a-z0-9]/g, "");
   return `${storeSlugOf(d)}|${t}`;
 }
-function getAllDeals() {
+function getAllDealRecords() {
   const byId = /* @__PURE__ */ new Map();
   for (const d of db.deals || []) if (d && d.id) byId.set(d.id, d);
   try {
     for (const d of getCVSEcosystemDeals()) if (d && d.id) byId.set(d.id, d);
   } catch {
   }
+  return [...byId.values()];
+}
+function getAllDeals() {
   const byProduct = /* @__PURE__ */ new Map();
-  for (const d of byId.values()) {
+  for (const d of getAllDealRecords()) {
     const key = coreProductKey(d);
     const existing = byProduct.get(key);
     if (!existing) {
@@ -7362,7 +7365,7 @@ function renderDealsHub(f) {
   const eligible = getEligibleDeals();
   const deals = applyFilters(eligible, f);
   const freeCount = eligible.filter((d) => netCost(d) === 0).length;
-  const rawTotal = getAllDeals().filter((d) => !isExpiredDeal(d)).length;
+  const rawTotal = getAllDealRecords().filter((d) => !isExpiredDeal(d)).length;
   const hubCards = STORES.map(
     (s) => `<a href="/deals/${s.slug}">${s.logo ? `<img class="hub-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" />` : ""}<strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
   ).join("");
@@ -7415,13 +7418,14 @@ function renderStorePage(slug, f) {
   if (!store) return { status: 404, html: notFoundHtml(`/deals/${slug}`) };
   const all = getEligibleDeals().filter((d) => storeSlugOf(d) === slug);
   const deals = applyFilters(all, f);
-  const rawTotal = getAllDeals().filter((d) => storeSlugOf(d) === slug && !isExpiredDeal(d)).length;
+  const rawTotal = getAllDealRecords().filter((d) => storeSlugOf(d) === slug && !isExpiredDeal(d)).length;
   const countNotes = [
     deals.length !== all.length ? `<p class="meta">Showing ${deals.length} of ${all.length} dated ${esc(store.name)} deals \u2014 your filters narrowed the list.</p>` : "",
     // The count note always renders — when the listed total equals the app
     // total it says so plainly; when dateless/duplicate deals are excluded
-    // it says how many. (rawTotal is computed from the post-dedupe record
-    // set; the pre-dedupe gap question is a separate, unanswered item.)
+    // it says how many. (rawTotal is computed from the pre-product-dedupe
+    // record set, so same-product duplicates the page collapses are counted
+    // and explained instead of vanishing silently.)
     rawTotal > all.length ? `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date. ${rawTotal - all.length} more ${esc(store.name)} deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date.</p>`
   ].filter(Boolean).join("\n  ");
   const body = `${store.logo ? `<img class="store-logo" src="${esc(store.logo)}" alt="${esc(store.name)} logo" />` : ""}
