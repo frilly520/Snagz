@@ -19,6 +19,7 @@ import {
   getDealMerchantUrl,
   getDisplayDescription,
   getDisplayStep,
+  getDisplayTitle,
   hasLiveExpiry,
   isDealExpiredNow,
   isNetVerified
@@ -235,7 +236,7 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
         {/* Title & Description */}
         <div className="mb-5">
           <h3 id="deal-modal-title" className="text-xl sm:text-2xl font-black text-white leading-snug mb-2">
-            {deal.title}
+            {getDisplayTitle(deal)}
           </h3>
           <p className="text-sm sm:text-base text-slate-300 leading-relaxed">
             {getDisplayDescription(deal)}

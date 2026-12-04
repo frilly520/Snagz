@@ -29,6 +29,7 @@ import {
   getDisplayDescription,
   getDisplayDiscount,
   getDisplayNetPrice,
+  getDisplayTitle,
   hasLiveExpiry,
   isDealExpiredNow,
   isNetVerified,
@@ -275,7 +276,7 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
               type="button"
               onClick={handleShareDeal}
               title="Share Deal"
-              aria-label={`Share ${deal.title}`}
+              aria-label={`Share ${getDisplayTitle(deal)}`}
               className={`min-w-[38px] min-h-[38px] px-2.5 rounded-xl border transition-all active:scale-95 flex items-center justify-center gap-1 text-xs font-bold ${
                 shared
                   ? 'bg-sky-500/20 text-sky-200 border-sky-400/40'
@@ -418,7 +419,7 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
 
         {/* Row 3: Prominent Title & Muted Terms Description */}
         <h3 className="font-bold text-white text-lg sm:text-[19px] leading-snug group-hover:text-blue-300 transition-colors line-clamp-2 mb-2">
-          {deal.title}
+          {getDisplayTitle(deal)}
         </h3>
 
         <p className="text-sm text-slate-400 line-clamp-2 leading-relaxed mb-4">

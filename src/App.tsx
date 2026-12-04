@@ -64,7 +64,7 @@ import { PennyListView } from './components/PennyListView';
 import { PriceFinderView } from './components/PriceFinderView';
 import { hiddenDealsManager } from './services/hiddenDealsManager';
 import { testFirestoreConnection, isFirebaseConfigured } from './services/firebase';
-import { buildDealShareUrl, getDisplayDescription, getDisplayDiscount, getDisplayNetPrice, hasLiveExpiry, updatePageMeta } from './utils/seo';
+import { buildDealShareUrl, getDisplayDescription, getDisplayDiscount, getDisplayNetPrice, getDisplayTitle, hasLiveExpiry, updatePageMeta } from './utils/seo';
 
 export type AppNavTab = 'home' | 'deals' | 'stores' | 'promocodes' | 'pricefinder' | 'free' | 'saved' | 'penny' | 'savings' | 'admin' | 'christmas';
 
@@ -257,7 +257,7 @@ export function App() {
         ? displayNet < 0 && liveExpiry ? `+$${Math.abs(displayNet).toFixed(2)} Moneymaker` : displayNet === 0 && liveExpiry ? '$0.00 FREE' : `$${displayNet.toFixed(2)}`
         : getDisplayDiscount(d) || (liveExpiry ? 'Verified Deal' : 'Not verified');
       updatePageMeta({
-        title: `${d.title} (${priceStr}) at ${d.storeName} | SNAGZ`,
+        title: `${getDisplayTitle(d)} (${priceStr}) at ${d.storeName} | SNAGZ`,
         description: getDisplayDescription(d) || `Verified ${d.storeName} deal on SNAGZ — Find it. Save it. Snag it.`,
         url: buildDealShareUrl(d.id),
         image: d.productImage || undefined,

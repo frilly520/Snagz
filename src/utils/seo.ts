@@ -107,7 +107,7 @@ export function formatDealShareText(deal: Deal, currencySymbol = '$'): string {
       : deal.discountDisplay || 'Verified Deal';
 
   const parts = [
-    `${deal.storeName}: ${deal.title}`,
+    `${deal.storeName}: ${getDisplayTitle(deal)}`,
     `Price: ${priceLine}${deal.originalPrice && typeof netPrice === 'number' && deal.originalPrice > netPrice ? ` (Reg. ${currencySymbol}${deal.originalPrice.toFixed(2)})` : ''}`,
     deal.code ? `Code: ${deal.code}` : null,
     buildDealShareUrl(deal.id)
@@ -268,12 +268,38 @@ export function isVerifiedFree(deal: Deal): boolean {
 const UNVERIFIED_CLAIM_TAIL =
   /\s*=\s*(?:\$[\d,]+(?:\.\d{2})?\s*)?(?:100%\s*)?(?:FREE|MONEYMAKER|MONEY MAKER)!?\.?\s*$/i;
 
+// Same claim with no "=" — e.g. "...producing an effective $1.02 MONEY
+// MAKER!" or a trailing "$1.02 MONEY MAKER!". A "$" amount or "100%" is
+// required before FREE / MONEYMAKER so product names ending in "Free"
+// (e.g. "Tide Free") are never touched.
+const UNVERIFIED_CLAIM_TAIL_NO_EQUALS =
+  /(?:,\s*producing an effective\s+|\s+)(?:\$[\d,]+(?:\.\d{2})?\s*(?:100%\s*)?|100%\s*)(?:FREE|MONEYMAKER|MONEY MAKER)!?\.?\s*$/i;
+
+// A "$X MONEY MAKER" / "100% FREE" claim embedded in a title (e.g.
+// "CoverGirl Eye Cosmetics (2-Pack): $1.02 MONEY MAKER (Pay $6.98, ...)").
+// Titles are the one place the description scrub does not reach, so the
+// claim kept rendering on cards, detail dialogs, tab titles and share text.
+const UNVERIFIED_TITLE_CLAIM =
+  /\s*:?\s*(?:\$[\d,]+(?:\.\d{2})?\s*(?:100%\s*)?|100%\s*)(?:FREE|MONEYMAKER|MONEY MAKER)\b\.?/i;
+
+export function scrubUnverifiedClaimText(text: string): string {
+  return text.replace(UNVERIFIED_CLAIM_TAIL, '').replace(UNVERIFIED_CLAIM_TAIL_NO_EQUALS, '').trim();
+}
+
 // A step asserting the final cost is free / a moneymaker.
 const UNVERIFIED_FINAL_COST_CLAIM =
   /final cost:.*\b(completely free|100%\s*free|money ?maker)\b/i;
 
-export function scrubUnverifiedClaimText(text: string): string {
-  return text.replace(UNVERIFIED_CLAIM_TAIL, '').trim();
+export function getDisplayTitle(deal: Deal): string {
+  const raw = deal.title || '';
+  if (hasLiveExpiry(deal)) return raw;
+  const stripped = raw
+    .replace(UNVERIFIED_TITLE_CLAIM, '')
+    .replace(/\s{2,}/g, ' ')
+    .replace(/\s*[-–—:]\s*$/, '')
+    .replace(/^\s*[-–—:]\s*/, '')
+    .trim();
+  return stripped || raw;
 }
 
 export function getDisplayDescription(deal: Deal): string {

@@ -8,7 +8,7 @@ import {
   Layers
 } from 'lucide-react';
 import { Deal, BestDealEvaluation, SupportedCurrency } from '../types';
-import { copyToClipboard, getDealMerchantUrl, getDisplayDescription, getDisplayNetPrice } from '../utils/seo';
+import { copyToClipboard, getDealMerchantUrl, getDisplayDescription, getDisplayNetPrice, getDisplayTitle } from '../utils/seo';
 
 interface BestDealBannerProps {
   deal: Deal;
@@ -101,7 +101,7 @@ export const BestDealBanner: React.FC<BestDealBannerProps> = ({
               onClick={() => onOpenDetails && onOpenDetails(deal)}
               className="text-left text-lg sm:text-xl font-extrabold text-white hover:text-blue-300 transition-colors line-clamp-1 block w-full"
             >
-              {deal.title}
+              {getDisplayTitle(deal)}
             </button>
 
             <p className="text-sm text-slate-400 line-clamp-1 mt-1">
