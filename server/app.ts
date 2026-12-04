@@ -9,6 +9,7 @@ import { testConnection } from './dbClient';
 import { metricsRepository } from './repositories';
 import { liveCouponService } from './liveCouponService';
 import { feedManager } from './collectors/feedManager';
+import { isExpiredDeal } from './seo';
 import { Deal, StackingBreakdown, UserList, DealAlert, ProductWatchlistItem, UserReport, SavingsLogItem } from '../src/types';
 
 dotenv.config();
@@ -370,9 +371,14 @@ app.get('/api/deals', async (req, res) => {
 
     let results = db.deals.filter(d => d && d.id && d.expiration && d.verification);
 
-    // Exclude expired unless explicitly requested
+    // Exclude expired unless explicitly requested — same rule as the SEO
+    // pages (server/seo.ts isExpiredDeal). The isExpired flag alone is not
+    // enough: seed deals hardcode isExpired: false with a past
+    // expirationDate (e.g. the Sept 5 CVS seeds), so the flag-only check
+    // served 29 expired deals the store pages already exclude — homepage
+    // showed 671 / 119 CVS while /deals showed 642 / 108.
     if (sort !== 'expiring_soon' && expiringOnly !== 'true') {
-      results = results.filter(d => !d.expiration.isExpired && d.verification.status !== 'EXPIRED');
+      results = results.filter(d => !isExpiredDeal(d));
     }
 
     // Free filtering
@@ -1212,7 +1218,7 @@ app.post('/api/extension/match', (req, res) => {
     });
   }
 
-  const storeDeals = db.deals.filter(d => d.storeId === matchedStore.id && !d.expiration.isExpired);
+  const storeDeals = db.deals.filter(d => d.storeId === matchedStore.id && !isExpiredDeal(d));
   const bestCodeDeal = storeDeals.find(d => d.code);
 
   res.json({

@@ -23,6 +23,7 @@ import {
   PriceFinderProduct
 } from '../types';
 import { FALLBACK_DEALS, FALLBACK_STORES } from './fallbackDeals';
+import { isDealExpiredNow } from '../utils/seo';
 import { legitimatePromoCodes } from '../../server/promoCodesData';
 import { krazyCouponLadyDeals } from '../../server/couponingSeedData';
 
@@ -110,13 +111,16 @@ export const api = {
         return res;
       }
       // If server returned 0 deals for default empty query, use verified fallback catalog
+      // (expired deals filtered out, same rule as the server — the static
+      // fallback still carries the old Sept seed deals).
       if (!params?.q && (!params?.category || params.category === 'All') && (!res || !res.deals || res.deals.length === 0)) {
-        return { count: FALLBACK_DEALS.length, deals: FALLBACK_DEALS };
+        const live = FALLBACK_DEALS.filter(d => !isDealExpiredNow(d));
+        return { count: live.length, deals: live };
       }
       return res || { count: 0, deals: [] };
     } catch (err) {
       console.warn('Network request to /api/deals failed, using verified deals fallback:', err);
-      let results = [...FALLBACK_DEALS];
+      let results = FALLBACK_DEALS.filter(d => !isDealExpiredNow(d));
       if (params?.q) {
         const q = params.q.toLowerCase();
         results = results.filter(d => 
