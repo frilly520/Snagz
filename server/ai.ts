@@ -881,6 +881,11 @@ function cvsProductAnswer(lower: string): string | null {
   }
   if (/tide/.test(lower)) return null; // Tide questions are handled by the trap branch (H6 / C1).
   if (/laundry|detergent/.test(lower)) {
+    // A bundle question ("laundry bundle") is the 4-item Gain bundle, not
+    // the 3-pack — route it to the bundle answer so Gemini never has to
+    // guess the bundle math (it once invented "Buy 3 at $13.32 each" and a
+    // "$10/3" coupon from the totals alone).
+    if (/bundle|4-?prod|four|flings|fireworks/.test(lower)) return gainBundleAnswer();
     const d3 = idFor('deal-cvs-gain-liquid-3x-nov29');
     if (!d3) return missing('Gain Liquid 3-pack');
     return (
@@ -1256,6 +1261,8 @@ I hunt down verified coupons, compute real-time Savings Recipes, and calculate y
 const VERIFIED_FACTS = `VERIFIED FACTS — these override anything else in the snapshot; never contradict them:
 - There is NO $0.00 CVS deal and NO moneymaker this week (Nov 29–Dec 5, 2026). Cheapest CVS deal is Colgate: $1.00 total / $0.50 each.
 - Colgate exact math: 2 for $8, $2/2 digital (exp Dec 13), pay $6, +$5 ExtraBucks limit 1, net $1.00 total / $0.50 each, NOT a moneymaker, ad ends Dec 5.
+- Gain bundle (4 items, CVS): Buy 4 Gain items at $9.99 each ($39.96 pre-coupon). Clip $5 Fireworks + $3 Flings + $2 Liquid digitals ($10 off total). Pay $29.96, earn $10 ExtraBucks (Spend $30 Get $10, counted on the pre-coupon subtotal, 98% rule). Net $19.96 total / $4.99 each. Ends Dec 5, 2026. NEVER say the bundle is 3 items, $13.32 each, or a "$10/3" coupon — there is no $10/3 Gain coupon.
+- Gain Liquid 3-pack (CVS): 3 × $9.99 = $29.97. Clip three $2/1 digitals ($6 off total). Pay $23.97, earn $10 ExtraBucks, net $13.97 total / $4.66 each. Ends Dec 5, 2026. NEVER say a "$5/3" Gain coupon or pay $24.97 — the coupons are three $2/1 digitals.
 - National Parks: the last 2026 fee-free day was Nov 11, 2026 (Veterans Day). Saving on a fee-free day is $35 per vehicle, NOT $100. Do NOT state a next fee-free day — 2027 dates are unverified.
 - Referrals: Rakuten $30 standard (friend $30 after $30+ in 90 days, pays quarterly 1–3 months after purchase clears); TopCashback $10 standard ($15 is a friend sign-up promo, not the referral); Ibotta $10 per friend, code TZBFGWY; Capital One Shopping $80 both sides IF targeted, gift cards not cash, 90–120 days total; Fetch 2,000 points (~$2) each, code 8MXB5R, gift cards not cash.
 - Free food: Taco Bell free welcome item, Taco John's free Medium Potato Olés (sign up by Dec 31, 2026), Moe's free queso (Des Moines, not Ankeny). Dunkin' free coffee and Smoothie King free smoothie were Dec 1 only — EXPIRED. $1 drinks: none verified. Delivery: no, pickup / in-store only.
@@ -1280,7 +1287,13 @@ export async function askDealAssistant(userMessage: string, conversationHistory:
   // deals — plus the VERIFIED FACTS block.
   const cvsLines = cvsWeekDeals().map((d) => {
     const r = d.savingsRecipe!;
-    return `- CVS: ${d.title} | Pay $${r.outOfPocketToday.toFixed(2)} | Earn $${(r.totalRewardsEarned || 0).toFixed(2)} | Net $${r.effectiveNetCost.toFixed(2)}${r.effectiveNetPerUnit !== undefined ? ` ($${r.effectiveNetPerUnit.toFixed(2)} each)` : ''} | Ends ${d.expiration.label}`;
+    // Spell out the coupons so Gemini never has to invent them — it once
+    // hallucinated a "$10/3" Gain coupon and "Buy 3 at $13.32 each" for
+    // the bundle from the totals alone.
+    const clip = (r.coupons || []).length
+      ? ` | Clip: ${(r.coupons || []).map((c) => `${moneyFmt(c.discountAmount)} ${c.title.replace(/^\$\d+(?:\.\d{2})?\s+off\s+/i, '').replace(/\s+digital manufacturer coupon$/i, '')}`).join(' + ')}`
+      : '';
+    return `- CVS: ${d.title} | Pay $${r.outOfPocketToday.toFixed(2)} | Earn $${(r.totalRewardsEarned || 0).toFixed(2)} | Net $${r.effectiveNetCost.toFixed(2)}${r.effectiveNetPerUnit !== undefined ? ` ($${r.effectiveNetPerUnit.toFixed(2)} each)` : ''}${clip} | Ends ${d.expiration.label}`;
   }).join('\n');
   const gameLines = liveZigDeals()
     .filter((d) => (d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice) === 0)

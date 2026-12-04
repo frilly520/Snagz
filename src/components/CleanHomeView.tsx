@@ -146,6 +146,12 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
 
   const shownBestVerified = bestVerified.slice(0, HOMEPAGE_SECTION_SHOWN);
 
+  // While the first load is still in flight the sections show skeletons,
+  // not empty states — and the headers must not claim "no deals" before
+  // the data has arrived either. `deals` is the unfiltered set, so once
+  // it is non-empty a zero-length section is a real empty state.
+  const loadingSections = isLoading && deals.length === 0;
+
   // Real live deal counts per featured store (zero fabricated random counts)
   const popularStores = useMemo(() => {
     return FEATURED_STORE_NAMES.map((name) => {
@@ -353,11 +359,13 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
                 Freebies — $0.00
               </h2>
               <p className="text-sm text-slate-400 mt-0.5">
-                {freebies.length === 0
-                  ? 'No verified $0.00 deals right now — check back when the next weekly ads land.'
-                  : freebies.length > shownFreebies.length
-                    ? `Showing ${shownFreebies.length} of ${freebies.length} verified $0.00 deals`
-                    : `${freebies.length} verified $0.00 ${freebies.length === 1 ? 'deal' : 'deals'} — actually free, no purchase needed`}
+                {loadingSections
+                  ? 'Loading verified $0.00 deals…'
+                  : freebies.length === 0
+                    ? 'No verified $0.00 deals right now — check back when the next weekly ads land.'
+                    : freebies.length > shownFreebies.length
+                      ? `Showing ${shownFreebies.length} of ${freebies.length} verified $0.00 deals`
+                      : `${freebies.length} verified $0.00 ${freebies.length === 1 ? 'deal' : 'deals'} — actually free, no purchase needed`}
               </p>
             </div>
           </div>
@@ -372,7 +380,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
           </button>
         </div>
 
-        {isLoading && deals.length === 0 ? (
+        {loadingSections ? (
           <DealCardSkeleton count={4} columns={2} />
         ) : freebies.length === 0 ? (
           <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
@@ -418,11 +426,13 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
                 Best Verified Deals — Cheapest First
               </h2>
               <p className="text-sm text-slate-400 mt-0.5">
-                {bestVerified.length === 0
-                  ? 'No dated verified deals right now.'
-                  : bestVerified.length > shownBestVerified.length
-                    ? `Showing ${shownBestVerified.length} of ${bestVerified.length} verified deals, ranked by net cost`
-                    : `${bestVerified.length} verified deals, ranked by net cost`}
+                {loadingSections
+                  ? 'Loading verified deals…'
+                  : bestVerified.length === 0
+                    ? 'No dated verified deals right now.'
+                    : bestVerified.length > shownBestVerified.length
+                      ? `Showing ${shownBestVerified.length} of ${bestVerified.length} verified deals, ranked by net cost`
+                      : `${bestVerified.length} verified deals, ranked by net cost`}
               </p>
             </div>
           </div>
@@ -437,7 +447,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
           </button>
         </div>
 
-        {isLoading && deals.length === 0 ? (
+        {loadingSections ? (
           <DealCardSkeleton count={4} columns={2} />
         ) : bestVerified.length === 0 ? (
           <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">

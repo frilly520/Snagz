@@ -600,7 +600,9 @@ export function filterToolbarHtml(current: DealFilters, basePath: string): strin
 export function renderDealsHub(f: DealFilters): { status: number; html: string } {
   const eligible = getEligibleDeals();
   const deals = applyFilters(eligible, f);
-  const freeCount = eligible.filter((d) => (netCost(d) ?? Infinity) <= 0).length;
+  // "Free" means a net of exactly $0.00 — a moneymaker (negative net) is
+  // not a $0.00 deal, and neither is a $0.01 deal.
+  const freeCount = eligible.filter((d) => netCost(d) === 0).length;
   // Raw total including dateless deals and same-product duplicates, which the
   // eligible list drops. Expired deals are excluded (the API filters them
   // out too) so the gap only counts dateless deals and duplicates. If the
@@ -622,7 +624,7 @@ export function renderDealsHub(f: DealFilters): { status: number; html: string }
   <h2>All stores</h2><div class="hubgrid">${hubCards}</div>
   <h2>All deals (${eligible.length})</h2>
   ${deals.length !== eligible.length ? `<p class="meta">Showing ${deals.length} of ${eligible.length} dated deals — your filters narrowed the list.</p>` : ''}
-  ${rawTotal > eligible.length ? `<p class="meta">This page lists the ${eligible.length} deals with a verified expiry date. ${rawTotal - eligible.length} more deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : ''}
+  ${rawTotal > eligible.length ? `<p class="meta">This page lists the ${eligible.length} deals with a verified expiry date. ${rawTotal - eligible.length} more deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : `<p class="meta">This page lists the ${eligible.length} deals with a verified expiry date.</p>`}
   ${filterToolbarHtml(f, '/deals')}
   ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join('')}</div>` : '<div class="empty">No deals match those filters. Try clearing the search or the free-only box.</div>'}
   <h2>How Snagz is different</h2>
@@ -673,9 +675,13 @@ export function renderStorePage(slug: string, f: DealFilters): { status: number;
     deals.length !== all.length
       ? `<p class="meta">Showing ${deals.length} of ${all.length} dated ${esc(store.name)} deals — your filters narrowed the list.</p>`
       : '',
+    // The count note always renders — when the listed total equals the app
+    // total it says so plainly; when dateless/duplicate deals are excluded
+    // it says how many. (rawTotal is computed from the post-dedupe record
+    // set; the pre-dedupe gap question is a separate, unanswered item.)
     rawTotal > all.length
       ? `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date. ${rawTotal - all.length} more ${esc(store.name)} deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>`
-      : '',
+      : `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date.</p>`,
   ].filter(Boolean).join('\n  ');
   const body = `${store.logo ? `<img class="store-logo" src="${esc(store.logo)}" alt="${esc(store.name)} logo" />` : ''}
   <p class="sub">${esc(store.blurb)}</p>
@@ -961,7 +967,9 @@ async function fetchFreeGames(): Promise<FreeGame[]> {
 
 export async function renderFreebies(): Promise<{ status: number; html: string }> {
   const eligible = getEligibleDeals();
-  const freeDeals = eligible.filter((d) => (netCost(d) ?? Infinity) <= 0);
+  // "Free" means a net of exactly $0.00 — a moneymaker (negative net) is
+  // not a $0.00 deal, and neither is a $0.01 deal.
+  const freeDeals = eligible.filter((d) => netCost(d) === 0);
   const nearFree = eligible
     .filter((d) => {
       const n = netCost(d);

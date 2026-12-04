@@ -7361,7 +7361,7 @@ function filterToolbarHtml(current, basePath) {
 function renderDealsHub(f) {
   const eligible = getEligibleDeals();
   const deals = applyFilters(eligible, f);
-  const freeCount = eligible.filter((d) => (netCost(d) ?? Infinity) <= 0).length;
+  const freeCount = eligible.filter((d) => netCost(d) === 0).length;
   const rawTotal = getAllDeals().filter((d) => !isExpiredDeal(d)).length;
   const hubCards = STORES.map(
     (s) => `<a href="/deals/${s.slug}">${s.logo ? `<img class="hub-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" />` : ""}<strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
@@ -7377,7 +7377,7 @@ function renderDealsHub(f) {
   <h2>All stores</h2><div class="hubgrid">${hubCards}</div>
   <h2>All deals (${eligible.length})</h2>
   ${deals.length !== eligible.length ? `<p class="meta">Showing ${deals.length} of ${eligible.length} dated deals \u2014 your filters narrowed the list.</p>` : ""}
-  ${rawTotal > eligible.length ? `<p class="meta">This page lists the ${eligible.length} deals with a verified expiry date. ${rawTotal - eligible.length} more deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : ""}
+  ${rawTotal > eligible.length ? `<p class="meta">This page lists the ${eligible.length} deals with a verified expiry date. ${rawTotal - eligible.length} more deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : `<p class="meta">This page lists the ${eligible.length} deals with a verified expiry date.</p>`}
   ${filterToolbarHtml(f, "/deals")}
   ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join("")}</div>` : '<div class="empty">No deals match those filters. Try clearing the search or the free-only box.</div>'}
   <h2>How Snagz is different</h2>
@@ -7418,7 +7418,11 @@ function renderStorePage(slug, f) {
   const rawTotal = getAllDeals().filter((d) => storeSlugOf(d) === slug && !isExpiredDeal(d)).length;
   const countNotes = [
     deals.length !== all.length ? `<p class="meta">Showing ${deals.length} of ${all.length} dated ${esc(store.name)} deals \u2014 your filters narrowed the list.</p>` : "",
-    rawTotal > all.length ? `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date. ${rawTotal - all.length} more ${esc(store.name)} deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : ""
+    // The count note always renders — when the listed total equals the app
+    // total it says so plainly; when dateless/duplicate deals are excluded
+    // it says how many. (rawTotal is computed from the post-dedupe record
+    // set; the pre-dedupe gap question is a separate, unanswered item.)
+    rawTotal > all.length ? `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date. ${rawTotal - all.length} more ${esc(store.name)} deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date.</p>`
   ].filter(Boolean).join("\n  ");
   const body = `${store.logo ? `<img class="store-logo" src="${esc(store.logo)}" alt="${esc(store.name)} logo" />` : ""}
   <p class="sub">${esc(store.blurb)}</p>
@@ -7677,7 +7681,7 @@ async function fetchFreeGames() {
 }
 async function renderFreebies() {
   const eligible = getEligibleDeals();
-  const freeDeals = eligible.filter((d) => (netCost(d) ?? Infinity) <= 0);
+  const freeDeals = eligible.filter((d) => netCost(d) === 0);
   const nearFree = eligible.filter((d) => {
     const n = netCost(d);
     return n !== null && n > 0 && n < 1;
@@ -8127,7 +8131,8 @@ async function fetchSlickdealsRss() {
             currentPrice = prices[0];
           }
         }
-        const isFree = /\b(free|\$0)\b/i.test(title) && currentPrice === 0;
+        const titleWithoutShipping = title.replace(/\bfree\s+(shipping|s&h|delivery|returns?)\b/gi, "");
+        const isFree = /\b(free|\$0(?:\.00)?)\b/i.test(titleWithoutShipping) && currentPrice === 0;
         const freeClassification = isFree ? "$0_FREE" : "NOT_FREE";
         const codeMatch = combined.match(/(?:promo code|coupon code|with code|w\/\s*code|apply code|use code|code:?)\s+([A-Z0-9_\-]{3,20})/i);
         let couponCode;
@@ -8170,7 +8175,11 @@ async function fetchSlickdealsRss() {
           storeId: storeInfo.id,
           storeDomain: storeInfo.domain,
           storeLogo: storeInfo.logo,
-          currentPrice: currentPrice || 0.01,
+          // A genuinely free item prices at $0.00 so the display rule (net
+          // exactly $0.00) keeps it in Freebies. Anything else with no
+          // parsed price keeps the $0.01 placeholder so it never reads
+          // as free.
+          currentPrice: isFree ? 0 : currentPrice || 0.01,
           // Never invent a list price: only the source's own regular/MSRP
           // price (when the feed shows two prices) may be used.
           originalPrice: originalPrice || void 0,
@@ -15532,6 +15541,7 @@ ${GAIN_3PACK_THRESHOLD_NOTE}`;
   }
   if (/tide/.test(lower)) return null;
   if (/laundry|detergent/.test(lower)) {
+    if (/bundle|4-?prod|four|flings|fireworks/.test(lower)) return gainBundleAnswer();
     const d3 = idFor("deal-cvs-gain-liquid-3x-nov29");
     if (!d3) return missing("Gain Liquid 3-pack");
     return renderRecipe(d3, `### \u{1F9FA} ZIG's Laundry Deal: Gain Liquid (3-Pack) at CVS`) + `
@@ -15862,6 +15872,8 @@ I hunt down verified coupons, compute real-time Savings Recipes, and calculate y
 var VERIFIED_FACTS = `VERIFIED FACTS \u2014 these override anything else in the snapshot; never contradict them:
 - There is NO $0.00 CVS deal and NO moneymaker this week (Nov 29\u2013Dec 5, 2026). Cheapest CVS deal is Colgate: $1.00 total / $0.50 each.
 - Colgate exact math: 2 for $8, $2/2 digital (exp Dec 13), pay $6, +$5 ExtraBucks limit 1, net $1.00 total / $0.50 each, NOT a moneymaker, ad ends Dec 5.
+- Gain bundle (4 items, CVS): Buy 4 Gain items at $9.99 each ($39.96 pre-coupon). Clip $5 Fireworks + $3 Flings + $2 Liquid digitals ($10 off total). Pay $29.96, earn $10 ExtraBucks (Spend $30 Get $10, counted on the pre-coupon subtotal, 98% rule). Net $19.96 total / $4.99 each. Ends Dec 5, 2026. NEVER say the bundle is 3 items, $13.32 each, or a "$10/3" coupon \u2014 there is no $10/3 Gain coupon.
+- Gain Liquid 3-pack (CVS): 3 \xD7 $9.99 = $29.97. Clip three $2/1 digitals ($6 off total). Pay $23.97, earn $10 ExtraBucks, net $13.97 total / $4.66 each. Ends Dec 5, 2026. NEVER say a "$5/3" Gain coupon or pay $24.97 \u2014 the coupons are three $2/1 digitals.
 - National Parks: the last 2026 fee-free day was Nov 11, 2026 (Veterans Day). Saving on a fee-free day is $35 per vehicle, NOT $100. Do NOT state a next fee-free day \u2014 2027 dates are unverified.
 - Referrals: Rakuten $30 standard (friend $30 after $30+ in 90 days, pays quarterly 1\u20133 months after purchase clears); TopCashback $10 standard ($15 is a friend sign-up promo, not the referral); Ibotta $10 per friend, code TZBFGWY; Capital One Shopping $80 both sides IF targeted, gift cards not cash, 90\u2013120 days total; Fetch 2,000 points (~$2) each, code 8MXB5R, gift cards not cash.
 - Free food: Taco Bell free welcome item, Taco John's free Medium Potato Ol\xE9s (sign up by Dec 31, 2026), Moe's free queso (Des Moines, not Ankeny). Dunkin' free coffee and Smoothie King free smoothie were Dec 1 only \u2014 EXPIRED. $1 drinks: none verified. Delivery: no, pickup / in-store only.
@@ -15875,7 +15887,8 @@ async function askDealAssistant(userMessage, conversationHistory = []) {
   if (deterministic) return deterministic;
   const cvsLines = cvsWeekDeals().map((d) => {
     const r = d.savingsRecipe;
-    return `- CVS: ${d.title} | Pay $${r.outOfPocketToday.toFixed(2)} | Earn $${(r.totalRewardsEarned || 0).toFixed(2)} | Net $${r.effectiveNetCost.toFixed(2)}${r.effectiveNetPerUnit !== void 0 ? ` ($${r.effectiveNetPerUnit.toFixed(2)} each)` : ""} | Ends ${d.expiration.label}`;
+    const clip = (r.coupons || []).length ? ` | Clip: ${(r.coupons || []).map((c) => `${moneyFmt(c.discountAmount)} ${c.title.replace(/^\$\d+(?:\.\d{2})?\s+off\s+/i, "").replace(/\s+digital manufacturer coupon$/i, "")}`).join(" + ")}` : "";
+    return `- CVS: ${d.title} | Pay $${r.outOfPocketToday.toFixed(2)} | Earn $${(r.totalRewardsEarned || 0).toFixed(2)} | Net $${r.effectiveNetCost.toFixed(2)}${r.effectiveNetPerUnit !== void 0 ? ` ($${r.effectiveNetPerUnit.toFixed(2)} each)` : ""}${clip} | Ends ${d.expiration.label}`;
   }).join("\n");
   const gameLines = liveZigDeals().filter((d) => (d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice) === 0).slice(0, 10).map((d) => `- FREE GAME: ${d.title} (${d.storeName}) \u2014 $0.00, ${d.expiration.label}`).join("\n");
   const saleLines = liveZigDeals().filter((d) => d.storeName !== "CVS Pharmacy" && !d.savingsRecipe && (d.estimatedFinalPrice ?? 0) > 0).slice(0, 8).map((d) => `- SALE: ${d.title} (${d.storeName}) \u2014 ${moneyFmt(d.estimatedFinalPrice ?? d.currentPrice)}, ${d.expiration.label} \u2014 sale price only, stack unverified`).join("\n");

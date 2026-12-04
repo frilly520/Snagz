@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Gift, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Deal, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
+import { getDealNetPrice } from '../utils/seo';
 
 interface FreeDealsHubProps {
   deals: Deal[];
@@ -42,8 +43,14 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
     { id: 'NEARLY_FREE', label: 'Under $1' }
   ];
 
+  // "$0 100% Free" means a net of exactly $0.00 — a $0.01 deal mis-tagged
+  // $0_FREE (e.g. a "Free S&H" sale) must never show up under it, in the
+  // ALL view or in its own tab. Other classifications (free shipping,
+  // samples, trials) are about the offer type, not a $0 net, so they keep
+  // the classification-only rule.
   const filteredDeals = deals.filter((d) => {
     if (d.freeClassification === 'NOT_FREE') return false;
+    if (d.freeClassification === '$0_FREE' && getDealNetPrice(d) !== 0) return false;
     if (selectedType === 'ALL') return true;
     return d.freeClassification === selectedType;
   });

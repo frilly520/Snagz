@@ -842,8 +842,11 @@ export function App() {
               </div>
             </div>
 
-            {/* Best Deal Engine Showcase (if not hidden) */}
-            {bestDealData && !hiddenDealsManager.isDealHidden(bestDealData.bestDeal.id) && !freeOnly && (
+            {/* Best Deal Engine Showcase (if not hidden) — hidden when the
+                current category / filter has no active deals, so a #1
+                banner never floats above an empty list (e.g. Sony
+                headphones over an empty Electronics & Computers list). */}
+            {bestDealData && visibleDeals.length > 0 && !hiddenDealsManager.isDealHidden(bestDealData.bestDeal.id) && !freeOnly && (
               <BestDealBanner
                 deal={bestDealData.bestDeal}
                 evaluation={bestDealData.evaluation}

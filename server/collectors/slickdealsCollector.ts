@@ -159,8 +159,12 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
           }
         }
 
-        // Free classification check
-        const isFree = /\b(free|\$0)\b/i.test(title) && currentPrice === 0;
+        // Free classification check — "free" must describe the ITEM, not
+        // free shipping/delivery ("Free S&H" is not a free product). A
+        // title with no price at all ($0 parsed) is not evidence of free
+        // either — only an explicit free/$0 item with no price found.
+        const titleWithoutShipping = title.replace(/\bfree\s+(shipping|s&h|delivery|returns?)\b/gi, '');
+        const isFree = /\b(free|\$0(?:\.00)?)\b/i.test(titleWithoutShipping) && currentPrice === 0;
         const freeClassification = isFree ? '$0_FREE' : 'NOT_FREE';
 
         // Coupon code extraction
@@ -215,7 +219,11 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
           storeId: storeInfo.id,
           storeDomain: storeInfo.domain,
           storeLogo: storeInfo.logo,
-          currentPrice: currentPrice || 0.01,
+          // A genuinely free item prices at $0.00 so the display rule (net
+          // exactly $0.00) keeps it in Freebies. Anything else with no
+          // parsed price keeps the $0.01 placeholder so it never reads
+          // as free.
+          currentPrice: isFree ? 0 : (currentPrice || 0.01),
           // Never invent a list price: only the source's own regular/MSRP
           // price (when the feed shows two prices) may be used.
           originalPrice: originalPrice || undefined,

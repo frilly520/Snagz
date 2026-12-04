@@ -244,8 +244,13 @@ export function isVerifiedMoneyMaker(deal: Deal): boolean {
 
 export function isVerifiedFree(deal: Deal): boolean {
   if (!hasLiveExpiry(deal)) return false;
+  // "Free" means a net of exactly $0.00 — nothing else. A $0.01 deal is
+  // NOT free (e.g. a Slickdeals "Free S&H" sale mis-tagged $0_FREE), and a
+  // negative net is a moneymaker, not a freebie. The old `net <= 0` rule
+  // let $0.01 deals into the Freebies section and onto the "100% FREE"
+  // badge. freeClassification alone never proves free either.
   const net = getDealNetPrice(deal);
-  return deal.freeClassification === '$0_FREE' || (net !== undefined && net <= 0);
+  return net !== undefined && net === 0;
 }
 
 /**
@@ -286,12 +291,24 @@ export function getDisplayStep(deal: Deal, step: string): string {
 }
 
 // A discount callout ("100% FREE ($0.00)", "FREE + $0.01 MONEYMAKER") is
-// itself a free/moneymaker claim — never render it for a dateless deal.
+// itself a free/moneymaker claim — never render it for a dateless deal, and
+// never render it when the net does not back the claim up. A $0.01 deal
+// mis-tagged $0_FREE (e.g. a "Free S&H" sale) carries a "100% $0 FREE"
+// discountDisplay — the claim is false at $0.01, so the callout is
+// suppressed. A "Free Shipping" callout is about delivery, not the price,
+// so it is left alone.
 export function getDisplayDiscount(deal: Deal): string | undefined {
   const raw = deal.discountDisplay;
   if (!raw) return undefined;
-  if (hasLiveExpiry(deal)) return raw;
-  return /free|money ?maker|100%/i.test(raw) ? undefined : raw;
+  if (!hasLiveExpiry(deal)) {
+    return /free|money ?maker|100%/i.test(raw) ? undefined : raw;
+  }
+  const priceFreeClaim = /100%|\$0|money ?maker/i.test(raw);
+  const shippingOnly = /free\s+(shipping|s&h|delivery|returns?)\b/i.test(raw);
+  if (priceFreeClaim && !shippingOnly && !isVerifiedFree(deal) && !isVerifiedMoneyMaker(deal)) {
+    return undefined;
+  }
+  return raw;
 }
 
 export function isPromoExpiredNow(promo: PromoCode): boolean {
