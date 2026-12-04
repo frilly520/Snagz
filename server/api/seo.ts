@@ -7,11 +7,24 @@
 // no <div id="root"> — so Google can read the deals.
 
 import { renderSeoRoute } from '../seo';
+import { db } from '../db';
 import { feedManager } from '../collectors/feedManager';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 async function refreshFeeds(): Promise<void> {
+  // The build-time snapshot baseline already serves full counts, and a live
+  // run within the last 30 minutes is fresh by the same rule the API path
+  // uses. Only race a live refresh when the newest data we have (snapshot
+  // or last live run) is older than that — previously this raced a full
+  // ingestion on EVERY SEO page load, so a cold instance that lost the 8s
+  // race rendered from seeds only (26 CVS deals instead of 107).
+  const lastRunTs = feedManager.getLastRunSummary()?.timestamp
+    ? new Date(feedManager.getLastRunSummary()!.timestamp).getTime()
+    : 0;
+  const snapTs = db.snapshotFetchedAt ? new Date(db.snapshotFetchedAt).getTime() : 0;
+  if (Date.now() - Math.max(lastRunTs, snapTs) <= 30 * 60 * 1000) return;
+
   // First hit in a fresh instance: collect the live feeds (Flipp weekly ads,
   // CheapShark, GamerPower, Slickdeals) so SEO pages include them. Cap the
   // wait at 8s — if a feed is slow, render from the seed + CVS data we

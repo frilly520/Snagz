@@ -34,6 +34,40 @@ export class FeedManager {
    */
   public async ensureFreshData(maxAgeMs: number = 30 * 60 * 1000): Promise<void> {
     const lastRun = this.getLastRunSummary();
+
+    // Snapshot baseline: this instance already serves the full
+    // last-known-good deal set bundled at build time (see
+    // scripts/generate-deals-snapshot.ts and db.loadSnapshotBaseline).
+    // Treat the snapshot as the last run — serve it immediately and refresh
+    // in the background when it is stale, instead of blocking the first
+    // request on a live ingestion that can fail transiently or time out on
+    // a cold instance (which is how a first cold hit used to serve only
+    // the ~34 seed deals).
+    if (!lastRun && db.snapshotFetchedAt) {
+      this.lastRunSummary = {
+        runId: `snapshot-${db.snapshotFetchedAt}`,
+        timestamp: db.snapshotFetchedAt,
+        dealsDiscovered: db.snapshotDealCount,
+        dealsCreated: 0,
+        dealsUpdated: 0,
+        couponsDiscovered: 0,
+        couponsCreated: 0,
+        couponsUpdated: 0,
+        expiredCleaned: 0,
+        duplicatesSkipped: 0,
+        durationMs: 0,
+        sources: []
+      };
+      const age = Date.now() - new Date(db.snapshotFetchedAt).getTime();
+      if (age > maxAgeMs && !this.isIngesting) {
+        console.log(`[FeedManager] Snapshot baseline is ${(age / 60000).toFixed(1)}m old, refreshing in background...`);
+        this.runIngestion().catch(err => {
+          console.warn('[FeedManager] Background refresh warning:', err?.message || err);
+        });
+      }
+      return;
+    }
+
     const hasNeverRun = !lastRun || lastRun.dealsDiscovered === 0;
 
     if (hasNeverRun && db.deals.length === 0) {

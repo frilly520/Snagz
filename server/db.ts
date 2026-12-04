@@ -26,6 +26,13 @@ import { legitimatePromoCodes } from './promoCodesData';
 import { comprehensiveStores, sampleStoreLocations, sampleLoyaltyPrograms } from './retailerDatabase';
 import { CVSAdapter, WalmartAdapter, WalgreensAdapter, KrogerAdapter, HomeDepotAdapter, AutoZoneAdapter, DollarGeneralAdapter, CostcoAdapter, AldiAdapter } from './retailerAdapters';
 import { krazyCouponLadyDeals } from './couponingSeedData';
+// Build-time snapshot of the last-known-good ingested deals (see
+// scripts/generate-deals-snapshot.ts). esbuild inlines this JSON into the
+// server bundle, so a cold serverless instance can load it synchronously
+// with no fetch and no waiting. The file is generated at build time and
+// committed as the fallback; if it is missing/empty the import below still
+// resolves (empty snapshot) and the server behaves exactly as before.
+import dealsSnapshot from '../data/deals-snapshot.json';
 
 // Initial Seed Stores
 export const initialStores: Store[] = [
@@ -1374,8 +1381,68 @@ class InMemoryDatabase {
   promoCodes: PromoCode[] = [...legitimatePromoCodes];
   hiddenDeals: Map<string, HiddenDealItem> = new Map();
 
+  // Build-time snapshot baseline (see scripts/generate-deals-snapshot.ts).
+  // snapshotFetchedAt is the ISO timestamp the snapshot was generated, or
+  // null when no usable snapshot was loaded. FeedManager treats a loaded
+  // snapshot as the last ingestion run, so a cold instance serves full
+  // counts immediately and refreshes in the background instead of blocking
+  // the first request on live ingestion.
+  snapshotFetchedAt: string | null = null;
+  snapshotDealCount = 0;
+
   constructor() {
+    this.loadSnapshotBaseline();
     this.initDeals();
+  }
+
+  /**
+   * Merge the build-time snapshot of collector-ingested deals into the
+   * in-memory db, synchronously at cold start. Seed/ecosystem deals are
+   * NOT in the snapshot (they come from code), so this only ever ADDS
+   * collector deals by id — it can never resurrect a seed removed from
+   * code. Deals whose real expiry has already passed are dropped (never
+   * re-dated); dateless deals are kept, exactly as live ingestion keeps
+   * them. Skipped entirely when SNAGZ_NO_SNAPSHOT=1 (the snapshot
+   * generator itself, so its before/after diff stays clean).
+   */
+  private loadSnapshotBaseline(): void {
+    if (process.env.SNAGZ_NO_SNAPSHOT === '1') return;
+    try {
+      const snap: any = dealsSnapshot as any;
+      if (!snap || !Array.isArray(snap.deals) || snap.deals.length === 0) return;
+      const now = Date.now();
+      const existingIds = new Set(this.deals.map((d) => d.id));
+      let added = 0;
+      for (const d of snap.deals) {
+        if (!d || !d.id || existingIds.has(d.id)) continue;
+        if (d?.expiration?.isExpired === true) continue;
+        const exp = d?.expiration?.expirationDate
+          ? new Date(d.expiration.expirationDate).getTime()
+          : NaN;
+        if (Number.isFinite(exp) && exp < now) continue;
+        this.deals.push(d as Deal);
+        existingIds.add(d.id);
+        added++;
+      }
+      const couponKey = (c: any) =>
+        `${String(c.code).toUpperCase()}|${String(c.storeSlug || c.storeName || '').toLowerCase()}`;
+      const existingCoupons = new Set(this.promoCodes.map(couponKey));
+      for (const c of snap.promoCodes || []) {
+        if (!c || !c.code || existingCoupons.has(couponKey(c))) continue;
+        if (c.verificationStatus === 'EXPIRED') continue;
+        const exp = c.expirationDate ? new Date(c.expirationDate).getTime() : NaN;
+        if (Number.isFinite(exp) && exp < now) continue;
+        this.promoCodes.push(c as PromoCode);
+        existingCoupons.add(couponKey(c));
+      }
+      if (added > 0) {
+        this.snapshotFetchedAt =
+          typeof snap.generatedAt === 'string' ? snap.generatedAt : null;
+        this.snapshotDealCount = added;
+      }
+    } catch (err: any) {
+      console.warn('[db] Snapshot baseline unavailable:', err?.message || err);
+    }
   }
 
   private async initDeals() {

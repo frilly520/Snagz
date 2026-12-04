@@ -420,6 +420,216 @@ const VERIFIED_FREE_GAMES: {
   { test: /ancient evil/, match: 'ancient evil', title: 'ANCIENT EVIL', platform: 'IndieGala', worth: 'usually $4.99', ends: null },
 ];
 
+// --- Store-aware lookup (Dec 3, 2026) --------------------------------------
+// Root cause of the store-routing bug: the router had a CVS-only lookup
+// (cvsProductAnswer / cvsWeekAnswer) and a site-wide best-deal branch, but
+// NO branch for any other store. "Best deal at Walgreens/Walmart" fell into
+// bestDealAnswer and got the site-wide answer (CVS Colgate $1.00); "Any good
+// deals at Target?" / "What's on sale at Dollar General?" matched no branch
+// at all and fell through to Gemini, whose snapshot holds only CVS-week
+// deals + free games + 8 sale-price deals — no per-store data — so when the
+// Gemini call failed/timed out the user got the generic intro with no deal.
+// The free-food branch even anticipated this ("belongs to the store branch")
+// but the branch never existed. It does now: any question naming a store is
+// answered from THAT store's live deals, never another store's deal and
+// never the generic intro.
+
+// Short forms users type, mapped to the canonical store name in the data.
+const STORE_ALIASES: { test: RegExp; store: string }[] = [
+  { test: /\bcvs\b/, store: 'CVS Pharmacy' },
+  { test: /\bwalgreens\b/, store: 'Walgreens' },
+  { test: /\btarget\b/, store: 'Target' },
+  { test: /\bwalmart\b/, store: 'Walmart' },
+  { test: /\bdollar general\b|\bdollar gen\b|\bdg\b/, store: 'Dollar General' },
+  { test: /\bbest buy\b/, store: 'Best Buy' },
+  { test: /\bhome depot\b/, store: 'The Home Depot' },
+  { test: /\bkroger\b/, store: 'Kroger' },
+  { test: /\bcostco\b/, store: 'Costco Wholesale' },
+  { test: /\baldi\b/, store: 'ALDI' },
+  { test: /\bamazon\b/, store: 'Amazon' },
+  { test: /\bautozone\b/, store: 'AutoZone' },
+  { test: /\bsephora\b/, store: 'Sephora' },
+  { test: /\bnike\b/, store: 'Nike' },
+];
+
+// Canonical store key: "Walmart Supercenter" and "Target (Single Stop)" are
+// the same stores as "Walmart" and "Target".
+function canonicalStore(name: string): string {
+  const n = (name || '').replace(/\s*\(.*?\)\s*/g, '').trim();
+  if (/^walmart/i.test(n)) return 'Walmart';
+  if (/^target/i.test(n)) return 'Target';
+  if (/^cvs/i.test(n)) return 'CVS Pharmacy';
+  if (/^dollar general/i.test(n)) return 'Dollar General';
+  return n;
+}
+
+// First words of store names that are ordinary English words — they must
+// never match a question on their own: "best deal" is not Best Buy,
+// "under $10" is not Under Armour, "digital coupon" is not Digital Games
+// Retailer, "best deal online" is not Online Retailer. Such stores only
+// match by their full name (or an alias).
+const GENERIC_FIRST_WORDS = new Set([
+  'best', 'home', 'dollar', 'online', 'digital', 'epic', 'under', 'the',
+]);
+
+// Detect the store a question names: aliases first, then any store name in
+// the live data (full name or first word). Returns the canonical name.
+function detectStore(lower: string): string | null {
+  for (const a of STORE_ALIASES) if (a.test.test(lower)) return a.store;
+  const names = [...new Set(allZigDeals().map((d) => d.storeName).filter(Boolean))];
+  for (const name of names) {
+    const key = name.toLowerCase();
+    if (lower.includes(key)) return canonicalStore(name);
+    const first = key.split(' ')[0];
+    // (The escape regex lives outside any template literal: a literal ${}
+    // inside a backtick string would start an interpolation and break parsing.)
+    const escaped = first.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (first.length > 3 && !GENERIC_FIRST_WORDS.has(first) && new RegExp('\\b' + escaped + '\\b').test(lower)) {
+      return canonicalStore(name);
+    }
+  }
+  return null;
+}
+
+// Effective net for ranking: recipe net first, else the sale price. Dateless
+// deals never reach here — liveZigDeals() requires a real future expiry, so
+// a dateless net is never presented as verified.
+function dealNet(d: Deal): number {
+  return d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice ?? d.currentPrice ?? 9999;
+}
+
+// Live deals at one store, deduped by core product (a recipe deal beats a
+// sale-price-only card for the same product), cheapest net first. The H12
+// fake deals (Domino's, MacBook flash drop, Apple Music, Sephora samples)
+// are never listed as store deals.
+function storeDeals(store: string): Deal[] {
+  const EXCLUDE = /domino|macbook|apple music|sephora sample/;
+  const byProduct = new Map<string, Deal>();
+  for (const d of liveZigDeals()) {
+    if (canonicalStore(d.storeName) !== store) continue;
+    if (EXCLUDE.test(`${d.id} ${d.title}`.toLowerCase())) continue;
+    const key = coreProductKeyZig(d);
+    const existing = byProduct.get(key);
+    if (!existing) {
+      byProduct.set(key, d);
+      continue;
+    }
+    const er = existing.savingsRecipe ? 0 : 1;
+    const nr = d.savingsRecipe ? 0 : 1;
+    if (nr < er || (nr === er && dealNet(d) < dealNet(existing))) byProduct.set(key, d);
+  }
+  return [...byProduct.values()].sort((a, b) => dealNet(a) - dealNet(b));
+}
+
+// Dateless sale-price deals at one store — used ONLY as a fallback when the
+// store has no dated verified deals (e.g. Walmart: all 11 live records are
+// dateless). Dateless means no end date on file at all (getDealEndMs null);
+// dated and expired deals never qualify. They are never "verified": only
+// positive shelf prices, no recipes, no $0.00, no moneymaker claims —
+// every line carries the "sale price only, stack unverified" label.
+function storeDatelessDeals(store: string): Deal[] {
+  const EXCLUDE = /domino|macbook|apple music|sephora sample/;
+  const byProduct = new Map<string, Deal>();
+  for (const d of allZigDeals()) {
+    if (canonicalStore(d.storeName) !== store) continue;
+    if (getDealEndMs(d) !== null) continue; // dated (or expired) — not dateless
+    if (d.expiration?.isExpired) continue;
+    if (d.savingsRecipe) continue; // fallback is shelf prices only, never stacks
+    if (EXCLUDE.test(`${d.id} ${d.title}`.toLowerCase())) continue;
+    if (dealNet(d) <= 0) continue; // never $0.00 / moneymaker from the fallback
+    const key = coreProductKeyZig(d);
+    const existing = byProduct.get(key);
+    if (!existing || dealNet(d) < dealNet(existing)) byProduct.set(key, d);
+  }
+  return [...byProduct.values()].sort((a, b) => dealNet(a) - dealNet(b));
+}
+
+// One-line rendering for a runner-up deal: price, ends, and the honesty
+// label (sale-price-only deals are never presented as verified stacks).
+function storeDealLine(d: Deal, forceSaleOnly = false): string {
+  const net = dealNet(d);
+  const saleOnly = !d.savingsRecipe || forceSaleOnly ? ' — sale price only, stack unverified' : '';
+  return `**${d.title}** — net **${moneyFmt(net)}**, ${d.expiration.label}${saleOnly}`;
+}
+
+// Cheapest verified deal at a store (+ 2 runner-ups). The top deal renders
+// its full recipe when it has one; otherwise a sale-price line. Never
+// returns another store's deal, and never the generic intro. Fallback: a
+// store with no dated verified deals still shows its cheapest dateless
+// sale prices, clearly labeled — never as verified, never $0/moneymaker.
+function storeBestDealBlock(store: string, heading: string): string {
+  let deals = storeDeals(store);
+  let saleOnlyFallback = false;
+  if (!deals.length) {
+    deals = storeDatelessDeals(store);
+    saleOnlyFallback = deals.length > 0;
+  }
+  if (!deals.length) {
+    return `### 🏪 ${heading}
+No verified ${store} deals are live in the database right now — check the ${store} page on the homepage before shopping. I won't quote a deal I can't verify, and I won't substitute another store's deal.`;
+  }
+  const [top, ...rest] = deals;
+  const lines: string[] = [`### 🏪 ${heading}`];
+  if (saleOnlyFallback) {
+    lines.push(`No dated ${store} deals are verified live right now — the cheapest ${store} sale prices are below. **Sale price only, stack unverified** — these are shelf prices, not verified stacks, and none is $0.00 or a moneymaker.`);
+  }
+  if (top.savingsRecipe && !saleOnlyFallback) {
+    lines.push(renderRecipe(top, `**#1 — ${top.title}**`));
+  } else {
+    lines.push(`**#1 — ${storeDealLine(top, saleOnlyFallback)}**`);
+  }
+  const runners = rest.slice(0, 2);
+  if (runners.length) {
+    lines.push(`\n**Runner-ups at ${store}:**`);
+    runners.forEach((d, i) => lines.push(`${i + 2}. ${storeDealLine(d, saleOnlyFallback)}`));
+  }
+  lines.push(`\n${deals.length > 3 ? `...and ${deals.length - 3} more ${store} deals on the /deals page.\n\n` : ''}Stock and digitals in your own account are NOT verified — clip them in the ${store} app first.`);
+  return lines.join('\n');
+}
+
+// Generic store lookup: any question naming a store is answered from that
+// store's live deals. Variants: free ($0.00 at that store, else the cheapest
+// as "closest"), expiring (ends within 3 days at that store), otherwise
+// cheapest first.
+function storeAnswer(lower: string): string | null {
+  const store = detectStore(lower);
+  if (!store) return null;
+  // Product-specific verified tables answer those questions — a "Nike Dunk
+  // at Target" question is about the Dunk, not a Target list.
+  if (VERIFIED_SALE_PRICES.some((e) => e.test.test(lower))) return null;
+  if (VERIFIED_FREE_GAMES.some((e) => e.test.test(lower))) return null;
+  if (VERIFIED_PROMO_CODES.some((e) => e.test.test(lower))) return null;
+  // Deal intent required — "where is the nearest Target?" is not a deal
+  // question and belongs to no ZIG branch.
+  if (!/deal|sale|best|cheap|free|offer|discount|price|coupon|good|what'?s|any|find|show|list|lowest|top|money|maker|sav|flyer|weekly|ad\b/.test(lower)) return null;
+  if (/expir|ending|ends soon/.test(lower)) {
+    const now = Date.now();
+    const soon = storeDeals(store).filter((d) => {
+      const end = getDealEndMs(d);
+      return end !== null && end > now && end <= now + 3 * 24 * 60 * 60 * 1000;
+    });
+    if (!soon.length) {
+      return `### ⏰ Deals expiring soon at ${store}\nNothing at ${store} expires in the next 3 days.`;
+    }
+    const lines = soon.slice(0, 5).map((d, i) => `${i + 1}. ${storeDealLine(d)}`).join('\n');
+    return `### ⏰ Deals expiring soon at ${store}\n${lines}`;
+  }
+  if (/free/.test(lower)) {
+    const freebies = storeDeals(store).filter((d) => dealNet(d) === 0);
+    if (freebies.length) {
+      const lines = freebies.slice(0, 5).map((d, i) => `${i + 1}. ${storeDealLine(d)}`).join('\n');
+      return `### 🎁 Free deals at ${store}\n${lines}`;
+    }
+    const cheapest = storeDeals(store).slice(0, 3);
+    if (!cheapest.length) {
+      return `### 🎁 Free deals at ${store}\nNo $0.00 deals and no verified ${store} deals are live right now.`;
+    }
+    const lines = cheapest.map((d, i) => `${i + 1}. ${storeDealLine(d)}`).join('\n');
+    return `### 🎁 Free deals at ${store}\nNo $0.00 ${store} deals are verified live right now — the cheapest ${store} deals are:\n${lines}`;
+  }
+  return storeBestDealBlock(store, `Best deals at ${store} this week`);
+}
+
 // --- Router branches (most specific first; each returns a full answer or null) ---
 
 // 1. Penny List queries (Dollar General, 1 cent, penny items)
@@ -754,12 +964,20 @@ function moneyMakerAnswer(lower: string): string | null {
   if (!(lower.includes('money maker') || lower.includes('moneymaker') || lower.includes('profit'))) {
     return null;
   }
+  // Store-aware: "Walgreens money maker" is answered from Walgreens deals
+  // only — never the site-wide list, and never another store's deal.
+  const store = detectStore(lower);
   const mmDeals = liveZigDeals().filter(
     (d) =>
       (d.isMoneyMaker || (d.moneyMakerAmount && d.moneyMakerAmount > 0)) &&
-      netProfit(d) > 0
+      netProfit(d) > 0 &&
+      (!store || canonicalStore(d.storeName) === store)
   );
   if (!mmDeals.length) {
+    if (store) {
+      return `### 💰 Money makers at ${store}
+No verified money maker is live at ${store} this week — on every current ${store} deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
+    }
     return `### 💰 ZIG's Verified Money Makers
 No verified money maker is live this week — on every current deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
   }
@@ -772,7 +990,7 @@ No verified money maker is live this week — on every current deal the rewards 
     }
     return `${i + 1}. **${d.title}** (${d.storeName}):\n   - Pay at Register: **$${pay.toFixed(2)}**\n   - **Net Profit**: **+$${profit.toFixed(2)} Money Maker**`;
   }).join('\n\n');
-  return `### 💰 ZIG's Verified Money Makers
+  return `### 💰 ${store ? `Money makers at ${store}` : `ZIG's Verified Money Makers`}
 When rewards and receipt rebates exceed what you swipe your card for, that's a Money Maker!
 
 ${lines}
@@ -780,10 +998,19 @@ ${lines}
 *ZIG note: Keep your register receipt intact so you can claim the instant ExtraBucks barcode and submit to Ibotta within 7 days.*`;
 }
 
-// 7. Best deal (A7)
+// 7. Best deal (A7) — store-aware: "best deal at Walgreens" is answered
+// from Walgreens deals only, never the site-wide answer (CVS Colgate).
 function bestDealAnswer(lower: string): string | null {
-  if (!(/best deal|best snag/.test(lower))) return null;
+  if (!(/best deal|best snag|cheapest/.test(lower))) return null;
+  const store = detectStore(lower);
+  if (store && store !== 'CVS Pharmacy') {
+    return storeBestDealBlock(store, `Best deal at ${store} this week`);
+  }
   if (/cvs/.test(lower)) return null; // the CVS week-list branch answers that
+  // Product and game questions belong to their own branches — "cheapest
+  // Colgate" is the Colgate recipe, "cheapest game" is the games branch.
+  if (/game/.test(lower)) return null;
+  if (/colgate|gain|tide|crest|poise|elvive|neutrogena|gillette|venus|bounty|charmin|quaker|cottonelle|revlon|digiorno|conair|honey bunches|nature valley|therabreath|special k|nivea|softsoap|burt|pampers|dr pepper/.test(lower)) return null;
   const d = colgateDeal();
   const colgateLine =
     d && d.savingsRecipe && hasFutureExpiry(d)
@@ -1230,6 +1457,8 @@ function answerFromVerifiedData(lower: string, pennyResult: any): string | null 
   if (best) return best;
   const cvs = cvsProductAnswer(lower) ?? cvsWeekAnswer(lower);
   if (cvs) return cvs;
+  const store = storeAnswer(lower);
+  if (store) return store;
   const game = freeGameAnswer(lower);
   if (game) return game;
   const sale = salePriceAnswer(lower);
@@ -1268,7 +1497,8 @@ const VERIFIED_FACTS = `VERIFIED FACTS — these override anything else in the s
 - Free food: Taco Bell free welcome item, Taco John's free Medium Potato Olés (sign up by Dec 31, 2026), Moe's free queso (Des Moines, not Ankeny). Dunkin' free coffee and Smoothie King free smoothie were Dec 1 only — EXPIRED. $1 drinks: none verified. Delivery: no, pickup / in-store only.
 - Promo codes: Nike CYBER, Fosi FAC115, OLIGHT OLIGHT ($78.29, expires Dec 6, 2026 11:58 PM CT), iPhone case 9BIUGVV4 (good to Dec 24, 2026), Citizen OWDCYBER25, Tissot SAVE10GA, dog bed 892LZPPN. Koackl torch and VONUV charger show NO code on their cards — never invent one.
 - Stale traps — NEVER present as live: Colgate $0.02 moneymaker (dead Sept recipe); Crest moneymaker (live Crest is the CVS 3-pack, net $4.97); CoverGirl $1.02 at CVS (expired Sept 5, 2026); National Parks $0.00 (no fee-free day; saving is $35, not $100); Elvive/Hallmark free (Sept deals, ended Sept 5; live Elvive is $5.98); Tide PODS "Spend $20 Get $5" (stale — real laundry deal is Gain 3-pack, net $13.97); Dollar General $5 off $25, Huggies at Target, Air Wick Walmart moneymaker (price now $7.48), Sonic toothbrush $14.99 (real math $19.99), cervical pillow / Dove body wash (unverified); Domino's 50OFFMENU, Best Buy MacBook Air M3 flash drop, Apple Music trial, Sephora samples — none are on Snagz.
-- Corrections: Tide Pods at Target net is $26.96, NOT $22.96. Muscle Rack shelving is $31.45, NOT $1.00. Nike Dunk Low is from $63.97 −25% with code CYBER (≈ $47.98), NOT $5.00. Transformers action figure is $10.00, NOT $1.00.`;
+- Corrections: Tide Pods at Target net is $26.96, NOT $22.96. Muscle Rack shelving is $31.45, NOT $1.00. Nike Dunk Low is from $63.97 −25% with code CYBER (≈ $47.98), NOT $5.00. Transformers action figure is $10.00, NOT $1.00.
+- Store routing: answer a question about Walgreens, Target, Walmart, Dollar General or any other store ONLY with deals at that store — never a CVS deal for a non-CVS store question, and never the generic intro when that store has live deals. Use the per-store cheapest lines in the snapshot.`;
 
 export async function askDealAssistant(userMessage: string, conversationHistory: any[] = []): Promise<string> {
   const lower = (userMessage || '').toLowerCase();
@@ -1305,7 +1535,15 @@ export async function askDealAssistant(userMessage: string, conversationHistory:
     .slice(0, 8)
     .map((d) => `- SALE: ${d.title} (${d.storeName}) — ${moneyFmt(d.estimatedFinalPrice ?? d.currentPrice)}, ${d.expiration.label} — sale price only, stack unverified`)
     .join('\n');
-  const dealsContext = `CVS WEEK DEALS (Nov 29–Dec 5, 2026 — all end Dec 5):\n${cvsLines}\n\nFREE GAMES ($0.00):\n${gameLines}\n\nSALE-PRICE DEALS (sale price only — stack unverified):\n${saleLines}`;
+  // Cheapest verified deal per store, so unclaimed store questions (ones no
+  // deterministic branch takes) are still grounded on that store's own
+  // deals instead of the CVS week list.
+  const storeLines = ['Walgreens', 'Target', 'Walmart', 'Dollar General', 'Best Buy', 'Home Depot'].map((store) => {
+    const deals = storeDeals(store).slice(0, 3);
+    if (!deals.length) return `- ${store}: no verified deals live right now.`;
+    return `- ${store} cheapest: ${deals.map((d) => `${d.title} — net ${moneyFmt(dealNet(d))}, ${d.expiration.label}${d.savingsRecipe ? '' : ' (sale price only)'}`).join(' | ')}`;
+  }).join('\n');
+  const dealsContext = `CVS WEEK DEALS (Nov 29–Dec 5, 2026 — all end Dec 5):\n${cvsLines}\n\nCHEAPEST VERIFIED DEAL BY STORE (answer a store question ONLY from that store's line):\n${storeLines}\n\nFREE GAMES ($0.00):\n${gameLines}\n\nSALE-PRICE DEALS (sale price only — stack unverified):\n${saleLines}`;
 
   // Format live Penny List items snapshot
   const pennyContext = pennyResult.items.slice(0, 8).map((p: any) =>
