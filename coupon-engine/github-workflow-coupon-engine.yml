@@ -1,0 +1,76 @@
+# SETUP (one manual step): the connector's GitHub App lacks the
+# 'workflows' permission, so this file could not be placed automatically.
+# Copy it to .github/workflows/coupon-engine.yml in this repo
+# (GitHub web UI: Add file -> Create new file, paste, commit), or from a
+# local clone:  cp coupon-engine/github-workflow-coupon-engine.yml .github/workflows/coupon-engine.yml
+# After that, the hourly schedule and the manual Run button are live.
+
+name: Coupon Engine (hourly)
+
+# Runs the coupon engine in coupon-engine/ every hour, converts its
+# output to the Snagz deal format, and commits data/engine-deals.json
+# back to this repo. The commit triggers a Vercel redeploy, and the
+# engine deals ride along as a committed data file.
+#
+# Cost: this repo is PUBLIC, so GitHub Actions minutes are free and
+# unlimited. The only credential used is the repo's built-in
+# GITHUB_TOKEN (contents: write) — no secrets to configure.
+#
+# This replaces the retired frilly520/snagz-ingestion pipeline
+# (see coupon-engine/SNAGZ_INTEGRATION.md for the diagnosis).
+
+on:
+  schedule:
+    - cron: '7 * * * *'   # hourly, off the top of the hour
+  workflow_dispatch: {}    # manual run button
+
+permissions:
+  contents: write
+
+concurrency:
+  group: coupon-engine
+  cancel-in-progress: false
+
+jobs:
+  run-engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install engine dependencies
+        run: pip install -r coupon-engine/requirements.txt
+
+      - name: Install Chromium (Playwright fallback path)
+        run: python -m playwright install chromium
+
+      - name: Run coupon engine + export for Snagz
+        working-directory: coupon-engine
+        env:
+          BACKEND_API_KEY: actions-local-run
+          DEFAULT_ZIP: '50023'
+          # Bound the time walled sources (CVS/Walgreens/Target/Walmart)
+          # can burn in retries; they fail soft either way.
+          SCRAPE_TIMEOUT_SECONDS: '15'
+          SCRAPE_MAX_RETRIES: '2'
+        run: |
+          python run_pipeline.py --zip 50023 --no-webhook
+          python export_snagz.py --out ../data/engine-deals.json
+
+      - name: Commit refreshed engine deals
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/engine-deals.json
+          if git diff --cached --quiet; then
+            echo "engine-deals.json unchanged; nothing to commit"
+          else
+            git commit -m "chore: hourly coupon engine refresh"
+            git push
+          fi
