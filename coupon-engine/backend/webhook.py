@@ -1,1 +1,50 @@
-IiIiU2lnbmVkIHdlYmhvb2sgZGlzcGF0Y2hlcjogcHVzaGVzIGRlYWxzL3N0YWNrcy9yb2xsaW5nX3BsYW5zIHRvIHRoZQp1c2VyJ3Mgd2ViIGFwcCBhZnRlciBlYWNoIHNjcmFwZSBjeWNsZS4KCi0gVVJMIGZyb20gV0VCQVBQX1dFQkhPT0tfVVJMOyB3aGVuIHVuc2V0LCBkaXNwYXRjaCBpcyBhIGxvZ2dlZCBuby1vcC4KLSBTaWduYXR1cmU6IEhNQUMtU0hBMjU2IG9mIHRoZSByYXcgYm9keSB3aXRoIEJBQ0tFTkRfQVBJX0tFWSwgc2VudCBhcwogIFgtV2ViaG9vay1TaWduYXR1cmU7IHRoZSBBUEkga2V5IGl0c2VsZiBpcyBzZW50IGFzIFgtQVBJLUtleS4KIiIiCmZyb20gX19mdXR1cmVfXyBpbXBvcnQgYW5ub3RhdGlvbnMKCmltcG9ydCBoYXNobGliCmltcG9ydCBobWFjCmltcG9ydCBqc29uCmltcG9ydCBsb2dnaW5nCmltcG9ydCBvcwpmcm9tIHR5cGluZyBpbXBvcnQgTGlzdAoKaW1wb3J0IGh0dHB4Cgpmcm9tIHNjaGVtYSBpbXBvcnQgQ291cG9uRGVhbCwgUm9sbGluZ1RyYW5zYWN0aW9uUGxhbiwgU3RhY2tlZFNjZW5hcmlvCgpsb2cgPSBsb2dnaW5nLmdldExvZ2dlcigiY291cG9uX2VuZ2luZS53ZWJob29rIikKCgphc3luYyBkZWYgZGlzcGF0Y2goZGVhbHM6IExpc3RbQ291cG9uRGVhbF0sIHN0YWNrczogTGlzdFtTdGFja2VkU2NlbmFyaW9dLAogICAgICAgICAgICAgICAgICAgcGxhbnM6IExpc3RbUm9sbGluZ1RyYW5zYWN0aW9uUGxhbl0sCiAgICAgICAgICAgICAgICBldmVudDogc3RyID0gInNjcmFwZS5jb21wbGV0ZWQiKSAtPiBib29sOgogICAgdXJsID0gb3MuZ2V0ZW52KCJXRUJBUFBfV0VCSE9PS19VUUkwiLCAiIikuc3RyaXAoKQogICAgaWYgbm90IHVybDoKICAgICAgICBsb2cuaW5mbygid2ViaG9vazogV0VCQVBQX1dFQkhPT0tfVVJMIHVuc2V0IOKAlCBza2lwcGluZyBkaXNwYXRjaCAiCiAgICAgICAgICAgICAgICAgIiglZCBkZWFscywgJWQgc3RhY2tzLCAlZCBwbGFucyBjb21wdXRlZCBsb2NhbGx5KSIsCiAgICAgICAgICAgICAgICAgbGVuKGRlYWxzKSwgbGVuKHN0YWNrcyksIGxlbihwbGFucykpCiAgICAgICAgcmV0dXJuIEZhbHNlCiAgICBhcGlfa2V5ID0gb3MuZ2V0ZW52KCJCQUNLRU5EX0FQSV9LRVkiLCAiIikKICAgIGJvZHkgPSBqc29uLmR1bXBzKHsKICAgICAgICAiZXZlbnQiOiBldmVudCwKICAgICAgICAiZGVhbHMiOiBbZC5tb2RlbF9kdW1wKCkgZm9yIGQgaW4gZGVhbHNdLAogICAgICAgICJzdGFja3MiOiBbcy5tb2RlbF9kdW1wKCkgZm9yIHMgaW4gc3RhY2tzXSwKICAgICAgICAicm9sbGluZ19wbGFucyI6IFtwLm1vZGVsX2R1bXAoKSBmb3IgcCBpbiBwbGFuc10sCiAgICB9KS5lbmNvZGUoInV0Zi04IikKICAgIHNpZyA9IGhtYWMubmV3KGFwaV9rZXkuZW5jb2RlKCJ1dGYtOCIpLCBib2R5LCBoYXNobGliLnNoYTI1NikuaGV4ZGlnZXN0KCkKICAgIGhlYWRlcnMgPSB7IkNvbnRlbnQtVHlwZSI6ICJhcHBsaWNhdGlvbi9qc29uIiwKICAgICAgICAgICAgICAgIlgtQVBJLUtleSI6IGFwaV9rZXksICJYLVdlYmhvb2stU2lnbmF0dXJlIjogc2lnfQogICAgdHJ5OgogICAgICAgIGFzeW5jIHdpdGggaHR0cHguQXN5bmNDbGllbnQodGltZW91dD0zMCkgYXMgY2xpZW50OgogICAgICAgICAgICByZXNwID0gYXdhaXQgY2xpZW50LnBvc3QodXJsLCBjb250ZW50PWJvZHksIGhlYWRlcnM9aGVhZGVycykKICAgICAgICBsb2cuaW5mbygid2ViaG9vazogUE9TVCAlcyAtPiBIVFRQICVzIiwgdXJsLCByZXNwLnN0YXR1c19jb2RlKQogICAgICAgIHJldHVybiByZXNwLnN0YXR1c19jb2RlIDwgMzAwCiAgICBleGNlcHQgRXhjZXB0aW9uIGFzIGU6CiAgICAgICAgbG9nLndhcm5pbmcoIndlYmhvb2sgZGlzcGF0Y2ggZmFpbGVkOiAlcyIsIGUpCiAgICAgICAgcmV0dXJuIEZhbHNlCg==
+"""Signed webhook dispatcher: pushes deals/stacks/rolling_plans to the
+user's web app after each scrape cycle.
+
+- URL from WEBAPP_WEBHOOK_URL; when unset, dispatch is a logged no-op.
+- Signature: HMAC-SHA256 of the raw body with BACKEND_API_KEY, sent as
+  X-Webhook-Signature; the API key itself is sent as X-API-Key.
+"""
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import logging
+import os
+from typing import List
+
+import httpx
+
+from schema import CouponDeal, RollingTransactionPlan, StackedScenario
+
+log = logging.getLogger("coupon_engine.webhook")
+
+
+async def dispatch(deals: List[CouponDeal], stacks: List[StackedScenario],
+                   plans: List[RollingTransactionPlan],
+                   event: str = "scrape.completed") -> bool:
+    url = os.getenv("WEBAPP_WEBHOOK_URL", "").strip()
+    if not url:
+        log.info("webhook: WEBAPP_WEBHOOK_URL unset — skipping dispatch "
+                 "(%d deals, %d stacks, %d plans computed locally)",
+                 len(deals), len(stacks), len(plans))
+        return False
+    api_key = os.getenv("BACKEND_API_KEY", "")
+    body = json.dumps({
+        "event": event,
+        "deals": [d.model_dump() for d in deals],
+        "stacks": [s.model_dump() for s in stacks],
+        "rolling_plans": [p.model_dump() for p in plans],
+    }).encode("utf-8")
+    sig = hmac.new(api_key.encode("utf-8"), body, hashlib.sha256).hexdigest()
+    headers = {"Content-Type": "application/json",
+               "X-API-Key": api_key, "X-Webhook-Signature": sig}
+    try:
+        async with httpx.AsyncClient(timeout=30) as client:
+            resp = await client.post(url, content=body, headers=headers)
+        log.info("webhook: POST %s -> HTTP %s", url, resp.status_code)
+        return resp.status_code < 300
+    except Exception as e:
+        log.warning("webhook dispatch failed: %s", e)
+        return False
