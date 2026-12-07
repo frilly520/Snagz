@@ -1,1 +1,1 @@
-IiIiU2NyYXBlcnM6IHJldGFpbCBkaXJlY3QsIHJlYmF0ZSBhcHBzLCBhZ2dyZWdhdG9ycywgcHJvbW8gY29kZXMsIGNpcmN1bGFycy4iIiIK
+"""Scrapers: retail direct, rebate apps, aggregators, promo codes, circulars."""
