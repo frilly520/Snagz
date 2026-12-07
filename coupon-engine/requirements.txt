@@ -1,1 +1,12 @@
-ZmFzdGFwaQp1dmljb3JuCnB5ZGFudGljPj0yCmN1cmxfY2ZmaQpiZWF1dGlmdWxzb3VwNApwbGF5d3JpZ2h0Cmx4bWwKZmVlZHBhcnNlcgpweXRob24tZG90ZW52Cmh0dHB4CmFpb3NxbGl0ZQpyYXBpZGZ1enoK
+fastapi
+uvicorn
+pydantic>=2
+curl_cffi
+beautifulsoup4
+playwright
+lxml
+feedparser
+python-dotenv
+httpx
+aiosqlite
+rapidfuzz
