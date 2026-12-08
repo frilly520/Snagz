@@ -33,6 +33,11 @@ import { krazyCouponLadyDeals } from './couponingSeedData';
 // committed as the fallback; if it is missing/empty the import below still
 // resolves (empty snapshot) and the server behaves exactly as before.
 import dealsSnapshot from '../data/deals-snapshot.json';
+// Hourly coupon-engine output (GitHub Actions commits
+// data/engine-deals.json; see coupon-engine/SNAGZ_INTEGRATION.md).
+// Same envelope as the snapshot; merged as a second baseline below so
+// engine deals actually reach the app instead of sitting unread.
+import engineDeals from '../data/engine-deals.json';
 
 // Initial Seed Stores
 export const initialStores: Store[] = [
@@ -1409,32 +1414,7 @@ class InMemoryDatabase {
     if (process.env.SNAGZ_NO_SNAPSHOT === '1') return;
     try {
       const snap: any = dealsSnapshot as any;
-      if (!snap || !Array.isArray(snap.deals) || snap.deals.length === 0) return;
-      const now = Date.now();
-      const existingIds = new Set(this.deals.map((d) => d.id));
-      let added = 0;
-      for (const d of snap.deals) {
-        if (!d || !d.id || existingIds.has(d.id)) continue;
-        if (d?.expiration?.isExpired === true) continue;
-        const exp = d?.expiration?.expirationDate
-          ? new Date(d.expiration.expirationDate).getTime()
-          : NaN;
-        if (Number.isFinite(exp) && exp < now) continue;
-        this.deals.push(d as Deal);
-        existingIds.add(d.id);
-        added++;
-      }
-      const couponKey = (c: any) =>
-        `${String(c.code).toUpperCase()}|${String(c.storeSlug || c.storeName || '').toLowerCase()}`;
-      const existingCoupons = new Set(this.promoCodes.map(couponKey));
-      for (const c of snap.promoCodes || []) {
-        if (!c || !c.code || existingCoupons.has(couponKey(c))) continue;
-        if (c.verificationStatus === 'EXPIRED') continue;
-        const exp = c.expirationDate ? new Date(c.expirationDate).getTime() : NaN;
-        if (Number.isFinite(exp) && exp < now) continue;
-        this.promoCodes.push(c as PromoCode);
-        existingCoupons.add(couponKey(c));
-      }
+      const added = this.mergeBaselineData(snap);
       if (added > 0) {
         this.snapshotFetchedAt =
           typeof snap.generatedAt === 'string' ? snap.generatedAt : null;
@@ -1443,6 +1423,52 @@ class InMemoryDatabase {
     } catch (err: any) {
       console.warn('[db] Snapshot baseline unavailable:', err?.message || err);
     }
+    // Second baseline: the hourly coupon engine's deals, merged with the
+    // same expiry/dedupe rules. Its own try/catch, so a bad or missing
+    // engine file can never break the snapshot path.
+    try {
+      this.mergeBaselineData(engineDeals as any);
+    } catch (err: any) {
+      console.warn('[db] Engine baseline unavailable:', err?.message || err);
+    }
+  }
+
+  /**
+   * Merge one baseline file (build-time snapshot or coupon-engine
+   * export - same envelope) into the in-memory db. Adds only deals
+   * whose id is not already present and whose real expiry has not
+   * passed; dateless deals are kept, exactly as live ingestion keeps
+   * them. Promo codes dedupe on code|store and skip expired ones.
+   * Returns how many deals were added.
+   */
+  private mergeBaselineData(snap: any): number {
+    if (!snap || !Array.isArray(snap.deals) || snap.deals.length === 0) return 0;
+    const now = Date.now();
+    const existingIds = new Set(this.deals.map((d) => d.id));
+    let added = 0;
+    for (const d of snap.deals) {
+      if (!d || !d.id || existingIds.has(d.id)) continue;
+      if (d?.expiration?.isExpired === true) continue;
+      const exp = d?.expiration?.expirationDate
+        ? new Date(d.expiration.expirationDate).getTime()
+        : NaN;
+      if (Number.isFinite(exp) && exp < now) continue;
+      this.deals.push(d as Deal);
+      existingIds.add(d.id);
+      added++;
+    }
+    const couponKey = (c: any) =>
+      `${String(c.code).toUpperCase()}|${String(c.storeSlug || c.storeName || '').toLowerCase()}`;
+    const existingCoupons = new Set(this.promoCodes.map(couponKey));
+    for (const c of snap.promoCodes || []) {
+      if (!c || !c.code || existingCoupons.has(couponKey(c))) continue;
+      if (c.verificationStatus === 'EXPIRED') continue;
+      const exp = c.expirationDate ? new Date(c.expirationDate).getTime() : NaN;
+      if (Number.isFinite(exp) && exp < now) continue;
+      this.promoCodes.push(c as PromoCode);
+      existingCoupons.add(couponKey(c));
+    }
+    return added;
   }
 
   private async initDeals() {
