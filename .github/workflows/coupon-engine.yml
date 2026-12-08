@@ -51,5 +51,6 @@ jobs:
             echo "engine-deals.json unchanged; nothing to commit"
           else
             git commit -m "chore: hourly coupon engine refresh"
+            git pull --rebase origin main
             git push
           fi
