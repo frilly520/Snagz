@@ -9,6 +9,7 @@
 // No deal prices, dates or stacks are invented anywhere in this file.
 
 import { db } from './db';
+import { isDeadDeal } from './deadDeal';
 import { getCVSEcosystemDeals } from './cvsEcosystem';
 import type { Deal } from '../src/types';
 
@@ -131,11 +132,7 @@ export function isEligible(d: Deal, now = Date.now()): boolean {
  * being counted as dateless/duplicates.) Dateless deals are NOT expired —
  * they stay in the raw total. */
 export function isExpiredDeal(d: Deal, now = Date.now()): boolean {
-  if (!d || !d.id) return false;
-  if ((d as any).expiration?.isExpired) return true;
-  if ((d as any).verification?.status === 'EXPIRED') return true;
-  const exp = expiryDate(d);
-  return !!exp && exp.getTime() <= now;
+  return isDeadDeal(d, now);
 }
 
 export function daysLeft(d: Deal, now = Date.now()): number | null {

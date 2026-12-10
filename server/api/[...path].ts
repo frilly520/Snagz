@@ -3,6 +3,7 @@ import { db } from '../db';
 import { pennyService } from '../pennyService';
 import { priceFinderService } from '../priceFinderService';
 import { feedManager } from '../collectors/feedManager';
+import { isDeadDeal, isDeadPromoCode } from '../deadDeal';
 
 // Vercel Serverless Function: Catch-all for all /api/* routes
 export default async function handler(req: any, res: any) {
@@ -88,10 +89,12 @@ export default async function handler(req: any, res: any) {
       }
 
       if (subpath === 'promo-codes') {
-        const stores = Array.from(new Set((db.promoCodes || []).map(p => p.storeName))).sort();
+        // Dead promo codes are pulled always (user rule Dec 10, 2026).
+        const liveCodes = (db.promoCodes || []).filter(p => !isDeadPromoCode(p));
+        const stores = Array.from(new Set(liveCodes.map(p => p.storeName))).sort();
         const payload = {
-          count: (db.promoCodes || []).length,
-          promoCodes: db.promoCodes || [],
+          count: liveCodes.length,
+          promoCodes: liveCodes,
           stores
         };
         if (typeof res.status === 'function') return res.status(200).json(payload);
@@ -156,7 +159,9 @@ export default async function handler(req: any, res: any) {
       if (subpath.startsWith('deals/')) {
         const dealId = subpath.replace('deals/', '');
         const deal = db.deals.find(d => d.id === dealId);
-        if (deal) {
+        // Dead deals are pulled always — fall through to Express, which
+        // 404s them, instead of serving the corpse here.
+        if (deal && !isDeadDeal(deal)) {
           if (typeof res.status === 'function') return res.status(200).json(deal);
           res.statusCode = 200;
           return res.end(JSON.stringify(deal));

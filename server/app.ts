@@ -10,6 +10,7 @@ import { metricsRepository } from './repositories';
 import { liveCouponService } from './liveCouponService';
 import { feedManager } from './collectors/feedManager';
 import { isExpiredDeal } from './seo';
+import { isDeadPromoCode } from './deadDeal';
 import { Deal, StackingBreakdown, UserList, DealAlert, ProductWatchlistItem, UserReport, SavingsLogItem } from '../src/types';
 
 dotenv.config();
@@ -112,6 +113,7 @@ app.post('/api/live-deals/scan', async (req, res) => {
     const result = await liveCouponService.fetchLiveDeals(searchQuery);
 
     if (result.deals && result.deals.length > 0) {
+      result.deals = result.deals.filter((d: any) => !isExpiredDeal(d));
       const existingIds = new Set(db.deals.map(d => d.id));
       const freshDeals = result.deals.filter(d => !existingIds.has(d.id));
       db.deals = [...freshDeals, ...db.deals];
@@ -139,6 +141,7 @@ app.get('/api/live-deals', async (req, res) => {
     const result = await liveCouponService.fetchLiveDeals(searchQuery);
 
     if (result.deals && result.deals.length > 0) {
+      result.deals = result.deals.filter((d: any) => !isExpiredDeal(d));
       const existingIds = new Set(db.deals.map(d => d.id));
       const freshDeals = result.deals.filter(d => !existingIds.has(d.id));
       db.deals = [...freshDeals, ...db.deals];
@@ -371,15 +374,11 @@ app.get('/api/deals', async (req, res) => {
 
     let results = db.deals.filter(d => d && d.id && d.expiration && d.verification);
 
-    // Exclude expired unless explicitly requested — same rule as the SEO
-    // pages (server/seo.ts isExpiredDeal). The isExpired flag alone is not
-    // enough: seed deals hardcode isExpired: false with a past
-    // expirationDate (e.g. the Sept 5 CVS seeds), so the flag-only check
-    // served 29 expired deals the store pages already exclude — homepage
-    // showed 671 / 119 CVS while /deals showed 642 / 108.
-    if (sort !== 'expiring_soon' && expiringOnly !== 'true') {
-      results = results.filter(d => !isExpiredDeal(d));
-    }
+    // Dead deals are pulled always (user rule Dec 10, 2026) — no
+    // expiring_soon/expiringOnly exception. That exception served 59
+    // dead deals in the expiring-soon list. Same rule as the SEO pages
+    // (server/deadDeal.ts): flag, EXPIRED status, or past date.
+    results = results.filter(d => !isExpiredDeal(d));
 
     // Free filtering
     if (freeOnly === 'true') {
@@ -758,7 +757,7 @@ app.post('/api/deals/compare', (req, res) => {
 // GET /api/deals/:id
 app.get('/api/deals/:id', (req, res) => {
   const deal = db.deals.find(d => d.id === req.params.id);
-  if (!deal) {
+  if (!deal || isExpiredDeal(deal)) {
     return res.status(404).json({ error: 'Deal not found' });
   }
   res.json(deal);
@@ -768,7 +767,7 @@ app.get('/api/deals/:id', (req, res) => {
 app.post('/api/deals/:id/vote', (req, res) => {
   const { voteType } = req.body; // 'works' | 'doesnt_work'
   const deal = db.deals.find(d => d.id === req.params.id);
-  if (!deal) {
+  if (!deal || isExpiredDeal(deal)) {
     return res.status(404).json({ error: 'Deal not found' });
   }
 
@@ -798,7 +797,7 @@ app.post('/api/deals/:id/vote', (req, res) => {
 app.post('/api/deals/:id/report', (req, res) => {
   const { reportType, comment, savedAmountReported } = req.body;
   const deal = db.deals.find(d => d.id === req.params.id);
-  if (!deal) {
+  if (!deal || isExpiredDeal(deal)) {
     return res.status(404).json({ error: 'Deal not found' });
   }
 
@@ -829,7 +828,7 @@ app.post('/api/deals/:id/report', (req, res) => {
 app.get('/api/stores', (req, res) => {
   const { category, retailerCategory, hasWeeklyAd, q } = req.query as Record<string, string>;
   let stores = db.stores.map(s => {
-    const storeDeals = db.deals.filter(d => d.storeId === s.id || d.storeDomain === s.domain);
+    const storeDeals = db.deals.filter(d => (d.storeId === s.id || d.storeDomain === s.domain) && !isExpiredDeal(d));
     return {
       ...s,
       isFollowed: db.followedStoreIds.has(s.id),
@@ -869,7 +868,7 @@ app.get('/api/stores/:id', (req, res) => {
   if (!store) {
     return res.status(404).json({ error: 'Store not found' });
   }
-  const storeDeals = db.deals.filter(d => d.storeId === store.id || d.storeDomain === store.domain);
+  const storeDeals = db.deals.filter(d => (d.storeId === store.id || d.storeDomain === store.domain) && !isExpiredDeal(d));
   const storeLocations = db.locations.filter(l => l.storeId === store.id);
   const storeLoyalty = db.loyaltyPrograms.find(p => p.storeId === store.id);
 
@@ -919,6 +918,7 @@ app.post('/api/stores/:id/follow', (req, res) => {
 app.get('/api/categories', (req, res) => {
   const categoryCounts: Record<string, number> = {};
   for (const deal of db.deals) {
+    if (isExpiredDeal(deal)) continue;
     categoryCounts[deal.category] = (categoryCounts[deal.category] || 0) + 1;
   }
   const categories = Object.keys(categoryCounts).map(name => ({
@@ -940,7 +940,7 @@ app.get('/api/promo-codes', async (req, res) => {
   const filter = (req.query.filter as string || 'All').trim();
   const verifiedOnly = req.query.verifiedOnly !== 'false'; // default to verified
 
-  let results = [...db.promoCodes];
+  let results = db.promoCodes.filter(p => !isDeadPromoCode(p));
 
   // Store filter
   if (store && store !== 'all') {
@@ -1000,7 +1000,7 @@ app.get('/api/promo-codes', async (req, res) => {
 
 app.get('/api/promo-codes/:id', (req, res) => {
   const promo = db.promoCodes.find(p => p.id === req.params.id);
-  if (!promo) {
+  if (!promo || isDeadPromoCode(promo)) {
     return res.status(404).json({ error: 'Promo code not found' });
   }
   res.json(promo);
@@ -1287,7 +1287,7 @@ app.delete('/api/user/lists/:id', (req, res) => {
 
 // Saved / Favorites
 app.get('/api/user/saved', (req, res) => {
-  const savedDeals = db.deals.filter(d => db.savedDealIds.has(d.id));
+  const savedDeals = db.deals.filter(d => db.savedDealIds.has(d.id) && !isExpiredDeal(d));
   res.json({
     savedDealIds: Array.from(db.savedDealIds),
     deals: savedDeals

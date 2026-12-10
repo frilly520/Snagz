@@ -39,6 +39,7 @@ import dealsSnapshot from '../data/deals-snapshot.json';
 // engine deals actually reach the app instead of sitting unread.
 import engineDeals from '../data/engine-deals.json';
 import { stripHtml } from './collectors/matchupParser';
+import { isDeadDeal, isDeadPromoCode } from './deadDeal';
 
 // Initial Seed Stores
 export const initialStores: Store[] = [
@@ -1398,7 +1399,25 @@ class InMemoryDatabase {
 
   constructor() {
     this.loadSnapshotBaseline();
+    // Dead deals are pulled, always (user rule Dec 10, 2026): purge any
+    // dead seed/baseline deals at load, not just flag them.
+    this.purgeDeadDeals();
     this.initDeals();
+  }
+
+  /**
+   * Physically remove dead deals and dead promo codes from memory
+   * (server/deadDeal.ts is the single rule). Flagging alone let dead
+   * deals persist and leak through any surface that forgot to filter.
+   * Returns how many records were pulled.
+   */
+  purgeDeadDeals(): number {
+    const now = Date.now();
+    const beforeDeals = this.deals.length;
+    const beforeCodes = this.promoCodes.length;
+    this.deals = this.deals.filter((d) => !isDeadDeal(d, now));
+    this.promoCodes = this.promoCodes.filter((c) => !isDeadPromoCode(c, now));
+    return (beforeDeals - this.deals.length) + (beforeCodes - this.promoCodes.length);
   }
 
   /**
@@ -1517,6 +1536,7 @@ class InMemoryDatabase {
     } catch (err) {
       console.error('Error harvesting initial adapter deals:', err);
     }
+    this.purgeDeadDeals();
   }
 
   // Toggle user loyalty enrollment
@@ -1656,7 +1676,7 @@ class InMemoryDatabase {
 
   // Find Best Deal for a query or product with STORE-FIRST Intelligence
   findBestDeal(query?: string, category?: string): Deal | null {
-    let pool = [...this.deals].filter(d => d && d.id && d.expiration && !d.expiration.isExpired && d.verification && d.verification.status !== 'EXPIRED');
+    let pool = [...this.deals].filter(d => d && d.id && d.expiration && d.verification && !isDeadDeal(d));
 
     if (category && category !== 'All' && category !== 'ALL') {
       pool = pool.filter(d => 
@@ -1851,7 +1871,7 @@ class InMemoryDatabase {
 
   // Compare multiple deals
   compareDeals(dealIds: string[]) {
-    const selected = this.deals.filter(d => dealIds.includes(d.id));
+    const selected = this.deals.filter(d => dealIds.includes(d.id) && !isDeadDeal(d));
     if (selected.length === 0) return [];
     
     // Sort by best effective price & score

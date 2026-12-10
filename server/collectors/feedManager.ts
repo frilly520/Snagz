@@ -243,6 +243,12 @@ export class FeedManager {
     if (raw.isExpired) {
       return 'skipped';
     }
+    // Past-dated raw deals are dead on arrival even when the collector
+    // didn't flag them — never ingest a dead deal.
+    if (raw.expirationDate) {
+      const expMs = new Date(raw.expirationDate).getTime();
+      if (Number.isFinite(expMs) && expMs <= Date.now()) return 'skipped';
+    }
 
     const normTitle = raw.title.toLowerCase().replace(/[^a-z0-9]/g, '');
     // Free-game giveaways from different sources are the same deal, but
@@ -407,31 +413,8 @@ export class FeedManager {
    * Purge expired offers from active catalog.
    */
   public purgeExpiredOffers(): number {
-    const now = Date.now();
-    let expiredCount = 0;
-
-    for (const deal of db.deals) {
-      if (!deal.expiration.isExpired && deal.expiration.expirationDate) {
-        const expTime = new Date(deal.expiration.expirationDate).getTime();
-        if (!isNaN(expTime) && expTime < now) {
-          deal.expiration.isExpired = true;
-          deal.verification.status = 'EXPIRED';
-          expiredCount++;
-        }
-      }
-    }
-
-    for (const coupon of db.promoCodes) {
-      if (coupon.verificationStatus !== 'EXPIRED' && coupon.expirationDate) {
-        const expTime = new Date(coupon.expirationDate).getTime();
-        if (!isNaN(expTime) && expTime < now) {
-          coupon.verificationStatus = 'EXPIRED';
-          expiredCount++;
-        }
-      }
-    }
-
-    return expiredCount;
+    // Dead deals are pulled, not flagged (user rule Dec 10, 2026).
+    return db.purgeDeadDeals();
   }
 }
 
