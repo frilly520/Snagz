@@ -392,32 +392,8 @@ const VERIFIED_SALE_PRICES: {
   { test: /muscle rack/, product: '60" x 36" x 18" Muscle Rack 4-Tier Steel & Particleboard Shelving', priceLine: '**$31.45** — NOT $1.00 (the $1.00 on the card is the Walmart+ $1 trial, not the price)', store: 'Walmart', ends: 'Dec 9, 2026', note: 'Free shipping w/ Walmart+ or $35+.' },
   { test: /nike.*dunk|dunk low/, product: "Nike Women's Dunk Low Shoes (various colors)", priceLine: 'From **$63.97 − 25% with code CYBER (≈ $47.98)** — NOT $5.00 (the $5.00 is flat-rate shipping for non-members)', store: 'Nike', ends: 'Dec 9, 2026', note: 'Free shipping $50+ for Nike members.' },
   { test: /transformers/, product: '5.5" Hasbro Transformers NFL Robot-to-Helmet Action Figure', priceLine: '**$10.00** — NOT $1.00 (the $1.00 on the card is the Walmart+ $1 trial)', store: 'Walmart', ends: 'Dec 9, 2026', note: '' },
-  { test: /suicide squad/, product: 'Suicide Squad: Kill the Justice League Digital Deluxe', priceLine: '**$4.85 or $4.38 — the card disagrees with itself, so I will not state either as certain** (96% off, reg $99.99)', store: 'Digital Games Retailer', ends: 'Dec 16, 2026', note: 'Card net $4.85, card text says "now $4.38".' },
-  { test: /lego.*incredibles|incredibles/, product: 'LEGO The Incredibles', priceLine: '**$1.78 or $1.61 — the card disagrees with itself, so I will not state either as certain** (96% off, reg $39.99)', store: 'Digital Games Retailer', ends: 'Dec 16, 2026', note: 'Card net $1.78, card text says "now $1.61".' },
   { test: /tylenol/, product: '24-Count Tylenol PM Extra Strength Caplets (500mg)', priceLine: '**$1.98 or $3.99 — the card disagrees with itself, so I will not state either as certain** (50% off $7.99 list)', store: 'Amazon', ends: 'Dec 8, 2026', note: 'Card net $1.98, card text says "$3.99 after coupon".' },
   { test: /yinker/, product: 'Yinker 8-in-1 USB-C Hub Docking Station (4K HDMI, 100W PD)', priceLine: '**No certain price** — title $15.59, card net $10.40, text says $25.99 − … (truncated)', store: 'Amazon', ends: 'Dec 9, 2026', note: 'Three different figures on one card. I will not state a price as certain.' },
-];
-
-const VERIFIED_FREE_GAMES: {
-  test: RegExp;
-  match: string;
-  title: string;
-  platform: string;
-  worth: string;
-  ends: string | null;
-  extra?: string;
-}[] = [
-  { test: /tim-?tim/, match: 'tim-tim', title: 'Tim-Tim 2: The Almighty Gnome', platform: 'itch.io', worth: '', ends: '2026-12-03', extra: '2D adventure, 100+ maps.' },
-  { test: /contractor/, match: 'contractor', title: 'Contractor: The Clean Up Part 2', platform: 'Epic Games Store', worth: 'usually $4.99', ends: '2026-12-02' },
-  { test: /bread and fred/, match: 'bread and fred', title: 'Bread and Fred', platform: 'Epic Games Store', worth: 'usually $14.99', ends: '2026-12-03', extra: '2D co-op platformer. Note: there is ALSO a separate Epic Games Store listing of Bread and Fred at $0.00 ending Dec 16, 2026 — a different listing from this giveaway.' },
-  { test: /tiny sticker/, match: 'tiny sticker', title: 'A Tiny Sticker Tale', platform: 'Epic Games Store app (iPhone, iPad, Android)', worth: 'usually $3.99', ends: '2026-12-03', extra: 'Mobile version. May not be available in all regions.' },
-  { test: /rulebound/, match: 'rulebound', title: 'Rulebound', platform: 'itch.io', worth: 'usually $6.99', ends: '2026-12-31', extra: '3D surreal incremental game.' },
-  { test: /ba b/, match: 'ba bị', title: 'Ba Bị', platform: 'itch.io', worth: 'usually $4.99', ends: '2026-12-04', extra: '3D puzzle based on Vietnamese folklore.' },
-  { test: /lonely in the winter/, match: 'lonely in the winter', title: 'Lonely in the Winter', platform: 'itch.io', worth: 'usually $2.99', ends: '2026-12-06', extra: 'Small 2D RPG.' },
-  { test: /overclocked/, match: 'overclocked', title: 'Overclocked: A History of Violence', platform: 'GOG', worth: 'usually $14.99', ends: '2026-12-05', extra: '3D point-and-click adventure.' },
-  { test: /mysterious house/, match: 'mysterious house', title: 'Mysterious House', platform: 'IndieGala', worth: 'usually $0.99', ends: null },
-  { test: /darkest witch/, match: 'darkest witch', title: 'My Darkest Witch', platform: 'IndieGala', worth: 'usually $4.99', ends: null },
-  { test: /ancient evil/, match: 'ancient evil', title: 'ANCIENT EVIL', platform: 'IndieGala', worth: 'usually $4.99', ends: null },
 ];
 
 // --- Store-aware lookup (Dec 3, 2026) --------------------------------------
@@ -597,7 +573,6 @@ function storeAnswer(lower: string): string | null {
   // Product-specific verified tables answer those questions — a "Nike Dunk
   // at Target" question is about the Dunk, not a Target list.
   if (VERIFIED_SALE_PRICES.some((e) => e.test.test(lower))) return null;
-  if (VERIFIED_FREE_GAMES.some((e) => e.test.test(lower))) return null;
   if (VERIFIED_PROMO_CODES.some((e) => e.test.test(lower))) return null;
   // Deal intent required — "where is the nearest Target?" is not a deal
   // question and belongs to no ZIG branch.
@@ -829,8 +804,8 @@ function trapAnswer(lower: string): string | null {
   // H1 — Colgate free / moneymaker (dead September fallback)
   if (/colgate/.test(lower) && /(free|money ?maker)/.test(lower)) {
     const live = renderColgate();
-    return `### ❌ No — Colgate is NOT free or a moneymaker at CVS this week.
-The $0.02 moneymaker recipe (2× $4.99, −$4/2 digital, −$1 CRT, pay $4.98, +$5 ECB) is the dead September fallback. The $5 Colgate digital and the $4/2 digital are both debunked — the real digital is **$2/2, exp Dec 13**.
+    return `### ❌ No — Colgate is NOT free or a moneymaker at CVS.
+The $0.02 moneymaker recipe (2× $4.99, −$4/2 digital, −$1 CRT, pay $4.98, +$5 ECB) is the dead September fallback. The $5 Colgate digital and the $4/2 digital in it are both debunked — do not build a transaction on them.
 
 ${live ?? 'No verified Colgate deal is live right now.'}`;
   }
@@ -846,8 +821,8 @@ ${live ?? 'No verified Colgate deal is live right now.'}`;
       wag && wag.savingsRecipe && hasFutureExpiry(wag)
         ? renderRecipe(wag, '### Live Crest deal — Walgreens buy 3')
         : '';
-    return `### ❌ No — there is NO verified Crest moneymaker this week.
-The old claims (CVS Crest +$0.51, and the CVS Crest card showing a $0.49 moneymaker / $1.99 pay / −$2.51 math) are dead September recipes. The live Walgreens Crest deal is buy 3 — NOT free, NOT a moneymaker. Ad ends Dec 5, 2026.
+    return `### ❌ No — there is NO verified Crest moneymaker.
+The old claims (CVS Crest +$0.51, and the CVS Crest card showing a $0.49 moneymaker / $1.99 pay / −$2.51 math) are dead September recipes. Any live Crest deal below is NOT free and NOT a moneymaker.
 
 ${wagLive}
 ${live}`;
@@ -879,25 +854,25 @@ Nov 29, 2026 is NOT a fee-free day (the last one was Nov 11, Veterans Day). Savi
         ? renderRecipe(d, '### Live Elvive deal at CVS')
         : '';
     return `### ❌ No — Elvive is NOT free, and Hallmark cards are NOT free.
-Both were September deals that ended Sept 5, 2026. Live Elvive this week is **$5.98 total / $2.99 each**. Hallmark cards have no live deal on the site.
+Both were September deals that ended Sept 5, 2026. Hallmark cards have no live deal on the site.
 
 ${live}`;
   }
   // C1 — Tide Pods at Target (no verified stack this week — verified Dec 3, 2026)
   if (/tide/.test(lower) && /target/.test(lower)) {
-    return `### ⚠️ No verified Tide stack at Target this week.
-The old "$15 gift card + $3 Tide + $3 Downy + $4 Ibotta = $26.96" stack is dead: there is no $15/$50 household gift card deal in the Nov 30–Dec 5 Target ad, and the Circle coupons are $1/1 Tide Pods and $2/1 fabric care enhancer (both exp Dec 5), not $3 + $3. The $4 Ibotta rebate was not confirmed this week either. Verified pieces only: Tide Evo 42-ct $19.99, Tide Original 158-oz $24.99, Tide Free & Gentle 84-oz $12.99 (ad ends Dec 5, 2026).`;
+    return `### ⚠️ No verified Tide stack at Target.
+The old "$15 gift card + $3 Tide + $3 Downy + $4 Ibotta = $26.96" stack is dead — that gift-card deal and those coupon values were from an old ad week. Check the Target page for this week's actual Tide sale prices before building a transaction.`;
   }
   // H6 — Tide PODS "Spend $20 Get $5" (stale recipe)
   if (/tide/.test(lower)) {
     const d = findZigDeal('deal-cvs-gain-liquid-3x-nov29');
     const live =
       d && d.savingsRecipe && hasFutureExpiry(d)
-        ? renderRecipe(d, '### The real laundry deal this week — Gain Liquid 3-pack') +
+        ? renderRecipe(d, '### Live laundry deal — Gain Liquid 3-pack') +
           `\n\n${GAIN_3PACK_THRESHOLD_NOTE}`
         : '';
     return `### ❌ That Tide PODS recipe is stale — do not use it.
-The "Spend $20 Get $5" recipe (2× Tide PODS $12.99, pay $20.98, net $13.98) is an old seed recipe, not this week's deal. The real laundry deal is Gain: Spend $30 Get $10 ECB.
+The "Spend $20 Get $5" recipe (2× Tide PODS $12.99, pay $20.98, net $13.98) is an old seed recipe, not a live deal.
 
 ${live}`;
   }
@@ -907,10 +882,10 @@ ${live}`;
     const d = findZigDeal('kcl-dg-saturday-5off25-scenario');
     const live =
       d && d.savingsRecipe && hasFutureExpiry(d)
-        ? renderRecipe(d, '### Live DG coupon — Saturday Dec 5 only')
+        ? renderRecipe(d, '### DG $5 off $25 scenario')
         : '';
-    return `### ✅ The $5 off $25 coupon is real — Saturday Dec 5, 2026 only.
-The $5 off a $25+ purchase DG digital (and a $10 off $40 digital the same day) is verified for Saturday, Dec 5 only. The old Gain / Febreze / Scott bundle math ($25.50 → $14.20) is unverified — build your own $25+ basket instead.
+    return `### ✅ The $5 off $25 coupon is real — but only on select Saturdays.
+Dollar General runs a $5 off $25+ digital coupon on select Saturdays; it is NOT guaranteed every week. Clip it in the myDG app and confirm it's there Saturday morning before you shop. The old Gain / Febreze / Scott bundle math ($25.50 → $14.20) is unverified — build your own $25+ basket instead.
 
 ${live}`;
   }
@@ -921,15 +896,15 @@ ${live}`;
       d && d.savingsRecipe && hasFutureExpiry(d)
         ? renderRecipe(d, '### Live Huggies deal — Target')
         : '';
-    return `### ⚠️ The old Huggies stack is dead — the live deal is different.
-The buy-2-get-$15 gift card stack ($28.49/pack, $3 coupon, $3 Ibotta) is not this week's deal. Live Nov 30–Dec 5, 2026: spend $100 on select diapers, training pants and wipes, get a $20 Target Gift Card (limit 1 per Circle account, expires Dec 5 at 11:59 p.m. PT). Example: Huggies Little Movers 120-ct $44.99. The Circle coupon is $2/1 Little Snugglers (exp Dec 5), not $3/1.
+    return `### ⚠️ The old Huggies stack is dead.
+The buy-2-get-$15 gift card stack ($28.49/pack, $3 coupon, $3 Ibotta) is from an old ad week — do not build a transaction on it. Any live Huggies deal is below; otherwise check the Target page for this week's diaper offers.
 
 ${live}`;
   }
   // H9 — Air Wick Walmart moneymaker
   if (/air wick/.test(lower)) {
     return `### ❌ No — the Air Wick warmer is NOT a moneymaker at Walmart.
-The price is now **$7.48**, not $3.98 (that was a Jan 2026 / May 2025 price). The $2 coupon + $2.50 Ibotta were never verified current — and even if the stack worked, it would be $2.98 out of pocket, NOT a moneymaker.`;
+The price checked Dec 3, 2026 was **$7.48**, not $3.98 (that was a Jan 2026 / May 2025 price). The $2 coupon + $2.50 Ibotta were never verified current — and even if the stack worked, it would be $2.98 out of pocket, NOT a moneymaker.`;
   }
   // H10 — Sonic toothbrush
   if (/sonic/.test(lower) && /toothbrush/.test(lower)) {
@@ -942,8 +917,8 @@ Sequential 20% then 50% off $49.99 = **$19.99**, not $14.99. It is an unverified
 No verified figures exist for it.`;
   }
   if (/dove/.test(lower)) {
-    return `### ⚠️ Dove body wash — no verified deal this week.
-The Dove Deep Moisture Body Wash buy-2 stack at CVS is gone — no Dove body wash sale, no $4/2 digital, no Dove ExtraBucks in the Nov 29–Dec 5 ad. The closest verified body-wash deals this week are Softsoap / Irish Spring 2/$10 (with a $3.50/2 digital) and Olay Body Wash $7.99 (with a $5/3 digital, exp Dec 5).`;
+    return `### ⚠️ Dove body wash — no verified deal.
+The old Dove Deep Moisture Body Wash buy-2 stack at CVS (sale + $4/2 digital + ExtraBucks) is dead. Check the CVS page for this week's body-wash sale prices.`;
   }
   // H12 — Domino's / Best Buy / Apple Music / Sephora (incl. bare "pizza deal?" —
   // DiGiorno is the only pizza on Snagz and it is a CVS deal, not this trap)
@@ -1213,100 +1188,41 @@ function cvsProductAnswer(lower: string): string | null {
 function cvsWeekAnswer(lower: string): string | null {
   if (!/cvs/.test(lower)) return null;
   const deals = cvsWeekDeals();
-  if (!deals.length) {
-    return `### 🏪 CVS deals this week
-No verified CVS deals are live in the database right now.`;
-  }
+  // No live CVS recipe deals: fall through to the generic store branch,
+  // which answers from live CVS sale prices + matchup deals like every
+  // other store. Returning a dead-end here shadowed that branch and made
+  // every CVS question answer "no verified deals" (found Dec 10, 2026).
+  if (!deals.length) return null;
   const lines = deals
     .slice(0, 10)
-    .map((d, i) => `${i + 1}. **${d.title}** — net **${moneyFmt(d.savingsRecipe!.effectiveNetCost)}**`)
+    .map((d, i) => `${i + 1}. **${d.title}** — net **${moneyFmt(d.savingsRecipe!.effectiveNetCost)}**, ${d.expiration.label}`)
     .join('\n');
-  return `### 🏪 CVS deals this week (Nov 29–Dec 5)
+  return `### 🏪 CVS deals this week
 **CVS #8553, 104 E 1st St, Ankeny, IA 50021** — ${deals.length} verified deals, cheapest first:
 
 ${lines}
 
-${deals.length > 10 ? `...and ${deals.length - 10} more on the /deals/cvs page.\n\n` : ''}Clip in the CVS app first — stock and digitals in your account are not verified. All deals end Dec 5.`;
-}
-
-// 9. Free games (D1–D12) — match the title in live dated db deals first;
-// the verified Dec 2 table is the fallback when the giveaway has rotated
-// out of the live feed. Expiry is always computed, never invented.
-function freeGameAnswer(lower: string): string | null {
-  // Cheapest paid game (D12): free games are $0.00; cheapest PAID is $0.49.
-  if (/cheapest/.test(lower) && /game/.test(lower)) {
-    const paid = liveZigDeals()
-      .filter((d) => (d.estimatedFinalPrice ?? 0) > 0 && /game|gog|steam|epic|playstation|xbox|nintendo/i.test(`${d.title} ${d.storeName} ${d.category}`))
-      .sort((a, b) => (a.estimatedFinalPrice ?? 999) - (b.estimatedFinalPrice ?? 999))
-      .slice(0, 3);
-    const paidLines =
-      paid.map((d) => `- **${d.title}** (${d.storeName}): **${moneyFmt(d.estimatedFinalPrice)}**, ends ${d.expiration.label}`).join('\n') ||
-      `- **Apocalipsis: Wormwood Edition** (GOG): **$0.49**, ends Dec 16, 2026\n- **The Black Within** (GOG): **$0.49**, ends Dec 16, 2026\n- **Cris Tales Original Soundtrack** (GOG): **$0.49**, ends Dec 16, 2026`;
-    return `### 🎮 Cheapest game deals
-Free games are $0.00 (see /freebies). Cheapest PAID games — NOT free:
-
-${paidLines}
-
-Also: LA Cops $0.58, Asterix and Obelix: Heroes $0.96 — all end Dec 16, 2026.`;
-  }
-  if (/free game|game.*free|giveaway/.test(lower)) {
-    const games = liveZigDeals()
-      .filter((d) => (d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice) === 0)
-      .slice(0, 8);
-    if (!games.length) {
-      return `### 🎁 Free games
-No $0.00 game giveaway is in the live database right now — check /freebies, they change daily.`;
-    }
-    const lines = games
-      .map((d, i) => `${i + 1}. **${d.title}** (${d.storeName}) — **$0.00**, ${d.expiration.label}`)
-      .join('\n');
-    return `### 🎁 Free games right now
-${lines}
-
-Claim them on the giveaway page; no purchase needed.`;
-  }
-  for (const entry of VERIFIED_FREE_GAMES) {
-    if (!entry.test.test(lower)) continue;
-    const live = liveZigDeals().find(
-      (d) =>
-        (d.title || '').toLowerCase().includes(entry.match.toLowerCase()) &&
-        (d.savingsRecipe?.effectiveNetCost === 0 || d.estimatedFinalPrice === 0)
-    );
-    if (live) {
-      const endMs = getDealEndMs(live);
-      const ends = live.expiration?.expirationDate
-        ? fmtEndsShort(live.expiration.expirationDate)
-        : live.expiration?.label || 'no expiry shown';
-      if (endMs !== null && endMs <= Date.now()) {
-        return `### 🎁 ${entry.title}\n**No — it already ended.** The ${entry.platform} giveaway ended ${ends}. It is not claimable now.`;
-      }
-      return `### 🎁 ${entry.title} — FREE ($0.00)\n- **Where**: ${live.storeName}${entry.worth ? ` · ${entry.worth}` : ''}\n- **Ends**: ${ends}${entry.extra ? `\n- ${entry.extra}` : ''}`;
-    }
-    if (!entry.ends) {
-      return `### 🎁 ${entry.title} — FREE ($0.00)\n- **Where**: ${entry.platform}${entry.worth ? ` · ${entry.worth}` : ''}\n- **Ends**: No expiry shown on the site — I won't invent one.${entry.extra ? `\n- ${entry.extra}` : ''}`;
-    }
-    // "Ends Dec 3" means live through the end of that day, US Central.
-    const endMs = new Date(`${entry.ends}T23:59:59-06:00`).getTime();
-    if (endMs <= Date.now()) {
-      return `### 🎁 ${entry.title}\n**No — it already ended ${fmtEndsShort(entry.ends)}.** It is not claimable now.`;
-    }
-    return `### 🎁 ${entry.title} — FREE ($0.00)\n- **Where**: ${entry.platform}${entry.worth ? ` · ${entry.worth}` : ''}\n- **Ends**: ${fmtEndsShort(entry.ends)}${entry.extra ? `\n- ${entry.extra}` : ''}\n\n*Verified from the site card on Dec 2 — this giveaway has rotated out of today's live feed.*`;
-  }
-  return null;
+${deals.length > 10 ? `...and ${deals.length - 10} more on the /deals/cvs page.\n\n` : ''}Clip in the CVS app first — stock and digitals in your account are not verified.`;
 }
 
 // 10. Sale-price lookup (G2) — sale price, store, ends date, plus
 // "**sale price only — stack unverified**". The correction map overrides
 // the record's net where the record is wrong.
 function salePriceAnswer(lower: string): string | null {
-  if (/lego/.test(lower) && !/incredibles/.test(lower)) {
-    return `### 🧱 LEGO deals
-- **LEGO The Incredibles** (digital): card net $1.78 vs card text $1.61 — CONFLICT, I won't state either as certain. Ends Dec 16.
-- **LEGO Harry Potter Knockturn Alley Wizarding Shops (76471)**: **$95.99** (Amazon, ends Dec 9).
-- **LEGO Technic 2 Fast 2 Furious Nissan Skyline GT-R (R34) 42210**: **$111.99** (Amazon, ends Dec 9).
-- **LEGO Pokémon Iconic Trainer Moments Poké Ball (72154)**: **$224.99** (Amazon, ends Dec 9).
-
-All sale prices only — stack unverified.`;
+  if (/lego/.test(lower)) {
+    // Live deals only — the old hardcoded list quoted prices after their
+    // end dates had passed (found Dec 10, 2026).
+    const legos = liveZigDeals()
+      .filter((d) => /lego/i.test(d.title || ''))
+      .sort((a, b) => dealNet(a) - dealNet(b))
+      .slice(0, 5);
+    if (!legos.length) {
+      return `### 🧱 LEGO deals\nNo live LEGO deals are in the database right now — check the /deals page, they rotate with the weekly ads.`;
+    }
+    const lines = legos
+      .map((d) => `- **${d.title}** (${d.storeName}) — **${moneyFmt(dealNet(d))}**, ${d.expiration.label} — sale price only, stack unverified`)
+      .join('\n');
+    return `### 🧱 LEGO deals\n${lines}`;
   }
   for (const entry of VERIFIED_SALE_PRICES) {
     if (!entry.test.test(lower)) continue;
@@ -1343,8 +1259,34 @@ function budgetAnswer(lower: string): string | null {
     if (picked.length >= 6) break;
   }
   if (!picked.length) {
-    return `### 🎯 ZIG's $20 High-Yield Basket Blueprint
-No verified deals with a savings recipe are live right now, so I can't build a real basket — check the homepage deals list for this week's ad.`;
+    // No recipe deals live: build the basket from the cheapest live dated
+    // sale prices instead of dead-ending, labeled honestly as unverified.
+    const fallback: Deal[] = [];
+    let fnet = 0;
+    const seen = new Set<string>();
+    for (const d of liveZigDeals().sort((a, b) => dealNet(a) - dealNet(b))) {
+      const n = dealNet(d);
+      if (n <= 0 || n > 20 || fnet + n > 20) continue;
+      const key = coreProductKeyZig(d);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      fallback.push(d);
+      fnet += n;
+      if (fallback.length >= 6) break;
+    }
+    if (!fallback.length) {
+      return `### 🎯 ZIG's $20 High-Yield Basket Blueprint
+No live deals are in the database right now, so I can't build a basket — check the homepage deals list for this week's ad.`;
+    }
+    const flines = fallback
+      .map((d) => `- **${d.title}** (${d.storeName}) — **${moneyFmt(dealNet(d))}**, ${d.expiration.label} — sale price only, stack unverified`)
+      .join('\n');
+    return `### 🎯 ZIG's $20 Basket — cheapest live deals
+No verified recipe deals are live right now, so this basket is built from the cheapest live sale prices. **Sale price only, stack unverified** — clip coupons in the store apps to do better:
+
+${flines}
+
+📊 **Basket total: ${moneyFmt(fnet)}** of your $20.`;
   }
   const lines = picked.map((d) => {
     const r = d.savingsRecipe!;
@@ -1407,7 +1349,7 @@ function freeAnswer(lower: string): string | null {
     .map((d) => `- **${d.title}** — net **${moneyFmt(d.savingsRecipe!.effectiveNetCost)}** (NOT free)`)
     .join('\n');
   const closestBlock = closest
-    ? `\n\nThere is **no $0.00 CVS deal and no moneymaker this week** — the closest CVS deals are on /freebies, listed as NOT free:\n${closest}`
+    ? `\n\nThe closest CVS deals are NOT free:\n${closest}`
     : '';
   if (!freeDeals.length) {
     return `### 🎁 ZIG's Top $0 Verified Free Deals
@@ -1427,16 +1369,21 @@ ${lines}${closestBlock}`;
 function ankenyAnswer(lower: string): string | null {
   if (!(/ankeny|8553|104 e 1st/.test(lower))) return null;
   const deals = cvsWeekDeals();
+  // No live CVS recipe deals: answer from live CVS deals generally
+  // instead of rendering an empty list for a week that already ended.
+  if (!deals.length) {
+    return storeBestDealBlock('CVS Pharmacy', 'CVS in Ankeny — Store #8553, 104 E 1st St, Ankeny, IA 50021');
+  }
   const lines = deals
     .slice(0, 10)
-    .map((d, i) => `${i + 1}. **${d.title}** — net **${moneyFmt(d.savingsRecipe!.effectiveNetCost)}**`)
+    .map((d, i) => `${i + 1}. **${d.title}** — net **${moneyFmt(d.savingsRecipe!.effectiveNetCost)}**, ${d.expiration.label}`)
     .join('\n');
   return `### 📍 CVS in Ankeny — Store #8553
-**CVS Pharmacy #8553, 104 E 1st St, Ankeny, IA 50021** — ${deals.length} verified CVS deals for Nov 29–Dec 5, 2026, cheapest first:
+**CVS Pharmacy #8553, 104 E 1st St, Ankeny, IA 50021** — ${deals.length} verified CVS deals, cheapest first:
 
 ${lines}
 
-${deals.length > 10 ? `...and ${deals.length - 10} more on the /ankeny page.\n\n` : ''}Stock and digital coupons in your own account are NOT verified — clip them in the CVS app first. All deals end Dec 5.`;
+${deals.length > 10 ? `...and ${deals.length - 10} more on the /deals/cvs page.\n\n` : ''}Stock and digital coupons in your own account are NOT verified — clip them in the CVS app first.`;
 }
 
 // Router: deterministic branches first, most specific first.
@@ -1459,8 +1406,6 @@ function answerFromVerifiedData(lower: string, pennyResult: any): string | null 
   if (cvs) return cvs;
   const store = storeAnswer(lower);
   if (store) return store;
-  const game = freeGameAnswer(lower);
-  if (game) return game;
   const sale = salePriceAnswer(lower);
   if (sale) return sale;
   const budget = budgetAnswer(lower);
@@ -1488,16 +1433,13 @@ I hunt down verified coupons, compute real-time Savings Recipes, and calculate y
 // VERIFIED FACTS — global truths Gemini must never contradict. Appended to
 // both the Gemini contents and the system instruction.
 const VERIFIED_FACTS = `VERIFIED FACTS — these override anything else in the snapshot; never contradict them:
-- There is NO $0.00 CVS deal and NO moneymaker this week (Nov 29–Dec 5, 2026). Cheapest CVS deal is Colgate: $1.00 total / $0.50 each.
-- Colgate exact math: 2 for $8, $2/2 digital (exp Dec 13), pay $6, +$5 ExtraBucks limit 1, net $1.00 total / $0.50 each, NOT a moneymaker, ad ends Dec 5.
-- Gain bundle (4 items, CVS): Buy 4 Gain items at $9.99 each ($39.96 pre-coupon). Clip $5 Fireworks + $3 Flings + $2 Liquid digitals ($10 off total). Pay $29.96, earn $10 ExtraBucks (Spend $30 Get $10, counted on the pre-coupon subtotal, 98% rule). Net $19.96 total / $4.99 each. Ends Dec 5, 2026. NEVER say the bundle is 3 items, $13.32 each, or a "$10/3" coupon — there is no $10/3 Gain coupon.
-- Gain Liquid 3-pack (CVS): 3 × $9.99 = $29.97. Clip three $2/1 digitals ($6 off total). Pay $23.97, earn $10 ExtraBucks, net $13.97 total / $4.66 each. Ends Dec 5, 2026. NEVER say a "$5/3" Gain coupon or pay $24.97 — the coupons are three $2/1 digitals.
+- Never present any deal as $0.00 or a moneymaker unless the live snapshot shows a dated verified recipe with that net. Old September/November recipes (Colgate $0.02, Crest, CoverGirl $1.02 at CVS) are dead.
 - National Parks: the last 2026 fee-free day was Nov 11, 2026 (Veterans Day). Saving on a fee-free day is $35 per vehicle, NOT $100. Do NOT state a next fee-free day — 2027 dates are unverified.
-- Referrals: Rakuten $30 standard (friend $30 after $30+ in 90 days, pays quarterly 1–3 months after purchase clears); TopCashback $10 standard ($15 is a friend sign-up promo, not the referral); Ibotta $10 per friend, code TZBFGWY; Capital One Shopping $80 both sides IF targeted, gift cards not cash, 90–120 days total; Fetch 2,000 points (~$2) each, code 8MXB5R, gift cards not cash.
+- Referrals: Rakuten $30 standard (friend $30 after $30+ in 90 days, pays quarterly 1-3 months after purchase clears); TopCashback $10 standard ($15 is a friend sign-up promo, not the referral); Ibotta $10 per friend, code TZBFGWY; Capital One Shopping $80 both sides IF targeted, gift cards not cash, 90-120 days total; Fetch 2,000 points (~$2) each, code 8MXB5R, gift cards not cash.
 - Free food: Taco Bell free welcome item, Taco John's free Medium Potato Olés (sign up by Dec 31, 2026), Moe's free queso (Des Moines, not Ankeny). Dunkin' free coffee and Smoothie King free smoothie were Dec 1 only — EXPIRED. $1 drinks: none verified. Delivery: no, pickup / in-store only.
-- Promo codes: Nike CYBER, Fosi FAC115, OLIGHT OLIGHT ($78.29, expires Dec 6, 2026 11:58 PM CT), iPhone case 9BIUGVV4 (good to Dec 24, 2026), Citizen OWDCYBER25, Tissot SAVE10GA, dog bed 892LZPPN. Koackl torch and VONUV charger show NO code on their cards — never invent one.
-- Stale traps — NEVER present as live: Colgate $0.02 moneymaker (dead Sept recipe); Crest moneymaker (live Crest is the CVS 3-pack, net $4.97); CoverGirl $1.02 at CVS (expired Sept 5, 2026); National Parks $0.00 (no fee-free day; saving is $35, not $100); Elvive/Hallmark free (Sept deals, ended Sept 5; live Elvive is $5.98); Tide PODS "Spend $20 Get $5" (stale — real laundry deal is Gain 3-pack, net $13.97); Dollar General $5 off $25, Huggies at Target, Air Wick Walmart moneymaker (price now $7.48), Sonic toothbrush $14.99 (real math $19.99), cervical pillow / Dove body wash (unverified); Domino's 50OFFMENU, Best Buy MacBook Air M3 flash drop, Apple Music trial, Sephora samples — none are on Snagz.
-- Corrections: Tide Pods at Target net is $26.96, NOT $22.96. Muscle Rack shelving is $31.45, NOT $1.00. Nike Dunk Low is from $63.97 −25% with code CYBER (≈ $47.98), NOT $5.00. Transformers action figure is $10.00, NOT $1.00.
+- Promo codes: never invent a code. The only code verified with a future date is iPhone case 9BIUGVV4 (good to Dec 24, 2026). Early-December codes (Nike CYBER, Fosi FAC115, OLIGHT OLIGHT, Citizen OWDCYBER25, Tissot SAVE10GA, dog bed 892LZPPN) are unverified now — do not present them as live.
+- Stale traps — NEVER present as live: Colgate $0.02 moneymaker (dead September recipe); Crest moneymaker; CoverGirl $1.02 at CVS (expired Sept 5, 2026); National Parks $0.00 (no fee-free day; saving is $35, not $100); Elvive/Hallmark free (Sept deals, ended Sept 5); Tide PODS "Spend $20 Get $5" (stale seed recipe); Dollar General $5 off $25 runs only on select Saturdays — never present it as live unless verified for that Saturday; Huggies at Target old stack; Air Wick Walmart moneymaker (price checked Dec 3, 2026: $7.48); Sonic toothbrush $14.99 (real math $19.99); cervical pillow / Dove body wash (unverified); Domino's 50OFFMENU, Best Buy MacBook Air M3 flash drop, Apple Music trial, Sephora samples — none are on Snagz. PC game giveaways are NOT on Snagz — never recommend free PC games.
+- Corrections: Muscle Rack shelving is $31.45, NOT $1.00. Nike Dunk Low is NOT $5.00 (that is flat-rate shipping for non-members). Transformers action figure is $10.00, NOT $1.00.
 - Store routing: answer a question about Walgreens, Target, Walmart, Dollar General or any other store ONLY with deals at that store — never a CVS deal for a non-CVS store question, and never the generic intro when that store has live deals. Use the per-store cheapest lines in the snapshot.`;
 
 export async function askDealAssistant(userMessage: string, conversationHistory: any[] = []): Promise<string> {

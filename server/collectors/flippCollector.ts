@@ -33,6 +33,13 @@ interface TargetMerchant {
   name: string;
   domain: string;
   logo: string;
+  // Where a deal click lands: the retailer's own weekly-ad / deals page.
+  // NEVER the backflipp.wishabi.com flyer URL — that is a raw JSON API
+  // endpoint, and clicking it dumped JSON instead of opening the store
+  // site (user-reported Dec 10, 2026, Dollar General). URLs verified
+  // live Dec 10, 2026 (CVS bot-walls curl with 403; cvs.com/weeklyad is
+  // its canonical weekly-ad page for real browsers).
+  weeklyAdUrl: string;
 }
 
 const TARGET_MERCHANTS: TargetMerchant[] = [
@@ -41,37 +48,50 @@ const TARGET_MERCHANTS: TargetMerchant[] = [
     id: 'store-cvs',
     name: 'CVS Pharmacy',
     domain: 'cvs.com',
-    logo: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80'
+    logo: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80',
+    weeklyAdUrl: 'https://www.cvs.com/weeklyad'
   },
   {
     merchant: 'Walgreens',
     id: 'store-walgreens',
     name: 'Walgreens',
     domain: 'walgreens.com',
-    logo: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80'
+    logo: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80',
+    weeklyAdUrl: 'https://www.walgreens.com/offers/offers.jsp'
   },
   {
     merchant: 'Dollar General',
     id: 'store-dollargeneral',
     name: 'Dollar General',
     domain: 'dollargeneral.com',
-    logo: 'https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80'
+    logo: 'https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80',
+    weeklyAdUrl: 'https://www.dollargeneral.com/deals/coupons'
   },
   {
     merchant: 'Walmart',
     id: 'store-walmart',
     name: 'Walmart',
     domain: 'walmart.com',
-    logo: 'https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80'
+    logo: 'https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80',
+    weeklyAdUrl: 'https://www.walmart.com/deals'
   },
   {
     merchant: 'Target',
     id: 'store-target',
     name: 'Target',
     domain: 'target.com',
-    logo: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80'
+    logo: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80',
+    weeklyAdUrl: 'https://www.target.com/weekly-ad'
   }
 ];
+
+/**
+ * The retailers' weekly-ad/deals landing pages every Flipp deal links to.
+ * These URLs are shared by hundreds of deals, so they are NOT deal
+ * identity — ingestion dedupe must not treat URL equality on them as a
+ * duplicate (that collapsed each store's whole ad to one deal).
+ */
+export const FLIPP_LANDING_URLS = new Set(TARGET_MERCHANTS.map((m) => m.weeklyAdUrl));
 
 interface FlippFlyer {
   id: number;
@@ -215,8 +235,6 @@ export async function fetchFlippWeeklyAds(): Promise<CollectorResult> {
         continue;
       }
       const { merchant, flyer, items } = settled.value;
-      const flyerUrl =
-        `${FLIPP_BASE}/flipp/flyers/${flyer.id}?locale=${LOCALE}&postal_code=${POSTAL_CODE}`;
       const validFrom = fmtDate(flyer.valid_from);
       const validTo = fmtDate(flyer.valid_to);
 
@@ -228,7 +246,9 @@ export async function fetchFlippWeeklyAds(): Promise<CollectorResult> {
 
         const name = item.name.trim();
         const expirationDate = item.valid_to || flyer.valid_to;
-        const itemUrl = `${flyerUrl}#item-${item.id}`;
+        // Click lands on the retailer's own weekly-ad/deals page, never
+        // the backflipp JSON API (see TargetMerchant.weeklyAdUrl).
+        const itemUrl = merchant.weeklyAdUrl;
         const discountText = item.discount ? ` ${item.discount}` : '';
 
         const deal: RawDiscoveredDeal = {

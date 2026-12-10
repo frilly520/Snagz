@@ -119,6 +119,30 @@ async function main(): Promise<void> {
       return;
     }
 
+    // Flipp guard: Flipp is the largest source (400+ weekly-ad deals). A
+    // build where Flipp transiently failed still clears the 100-deal floor
+    // on the other feeds and would silently ship a baseline with no
+    // weekly-ad deals (happened Dec 10, 2026). If the new run has zero
+    // Flipp deals but the existing snapshot has them, keep the existing.
+    const flippCount = (list: unknown[]) =>
+      list.filter(
+        (d: any) => d?.verification?.source === 'Flipp Weekly Ads',
+      ).length;
+    if (flippCount(deals) === 0) {
+      try {
+        const existing = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8'));
+        if (Array.isArray(existing?.deals) && flippCount(existing.deals) > 0) {
+          console.warn(
+            '[snapshot] New run has 0 Flipp deals but the existing snapshot has them; ' +
+              'keeping the existing snapshot.',
+          );
+          return;
+        }
+      } catch {
+        // Unreadable existing snapshot — fall through and write the new one.
+      }
+    }
+
     const payload: SnapshotFile = {
       generatedAt: new Date().toISOString(),
       generator: 'scripts/generate-deals-snapshot.ts',

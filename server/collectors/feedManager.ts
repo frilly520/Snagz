@@ -1,11 +1,12 @@
 import { db } from '../db';
 import { fetchSlickdealsRss } from './slickdealsCollector';
-import { fetchFlippWeeklyAds } from './flippCollector';
+import { fetchFlippWeeklyAds, FLIPP_LANDING_URLS } from './flippCollector';
 import { fetchSouthernSaversDeals } from './southernSaversCollector';
 import { fetchHip2SaveDeals } from './hip2SaveCollector';
 import { fetchMoneySavingMomDeals } from './moneySavingMomCollector';
 import { fetchDealNewsDeals } from './dealNewsCollector';
 import { CollectorResult, IngestionRunSummary, RawDiscoveredDeal, RawDiscoveredCoupon } from './types';
+import { stripHtml } from './matchupParser';
 import { Deal, PromoCode } from '../../src/types';
 
 export class FeedManager {
@@ -259,7 +260,9 @@ export class FeedManager {
 
     // Deduplication check
     const existing = db.deals.find(d => {
-      if (raw.targetUrl && d.targetUrl && d.targetUrl === raw.targetUrl) return true;
+      // URL equality = same deal, EXCEPT shared landing pages (every
+      // Flipp deal for a store links to that store's weekly-ad page).
+      if (raw.targetUrl && d.targetUrl && d.targetUrl === raw.targetUrl && !FLIPP_LANDING_URLS.has(raw.targetUrl)) return true;
       if (raw.couponCode && d.code && d.code.toUpperCase() === raw.couponCode.toUpperCase() && d.storeId === raw.storeId) return true;
       const dNorm = d.title.toLowerCase().replace(/[^a-z0-9]/g, '');
       if (dNorm === normTitle && d.storeId === raw.storeId) return true;
@@ -305,8 +308,10 @@ export class FeedManager {
     const dealId = `deal-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
     const newDeal: Deal = {
       id: dealId,
-      title: raw.title,
-      description: raw.description,
+      // Decode HTML entities (&#038; etc. from RSS titles) so cards and
+      // ZIG never show raw entity codes (found Dec 10, 2026).
+      title: stripHtml(raw.title),
+      description: stripHtml(raw.description || ''),
       storeId: raw.storeId || 'store-general',
       storeName: raw.storeName,
       storeLogo: raw.storeLogo || '',
@@ -327,7 +332,7 @@ export class FeedManager {
       dealScore: raw.freeClassification === '$0_FREE' ? 98 : 90,
       dealScoreLabel: raw.freeClassification === '$0_FREE' ? 'Outstanding Deal' : 'Great Deal',
       dataConfidence: raw.verificationStatus === 'SOURCE_VERIFIED' ? 98 : 92,
-      productName: raw.title,
+      productName: stripHtml(raw.title),
       productImage: raw.productImage,
       tags: raw.tags || ['Deals', raw.storeName],
       createdAt: raw.dateCollected,

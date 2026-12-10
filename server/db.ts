@@ -38,6 +38,7 @@ import dealsSnapshot from '../data/deals-snapshot.json';
 // Same envelope as the snapshot; merged as a second baseline below so
 // engine deals actually reach the app instead of sitting unread.
 import engineDeals from '../data/engine-deals.json';
+import { stripHtml } from './collectors/matchupParser';
 
 // Initial Seed Stores
 export const initialStores: Store[] = [
@@ -1445,6 +1446,14 @@ class InMemoryDatabase {
     if (!snap || !Array.isArray(snap.deals) || snap.deals.length === 0) return 0;
     const now = Date.now();
     const existingIds = new Set(this.deals.map((d) => d.id));
+    // Cross-baseline dedupe: the snapshot and the coupon engine both carry
+    // Slickdeals deals, and id-only dedupe let the same deal in twice —
+    // sometimes with conflicting prices (found Dec 10, 2026: 13 pairs).
+    // Same store + same normalized title = same deal; first copy wins
+    // (snapshot loads before the engine baseline).
+    const titleKey = (storeName: any, title: any) =>
+      `${String(storeName || '').toLowerCase()}|${String(title || '').toLowerCase().replace(/[^a-z0-9]/g, '')}`;
+    const existingTitleKeys = new Set(this.deals.map((d) => titleKey(d.storeName, d.title)));
     let added = 0;
     for (const d of snap.deals) {
       if (!d || !d.id || existingIds.has(d.id)) continue;
@@ -1453,8 +1462,15 @@ class InMemoryDatabase {
         ? new Date(d.expiration.expirationDate).getTime()
         : NaN;
       if (Number.isFinite(exp) && exp < now) continue;
+      const key = titleKey(d.storeName, d.title);
+      if (existingTitleKeys.has(key)) continue;
+      // Decode HTML entities carried in baseline titles/descriptions.
+      if (typeof d.title === 'string') d.title = stripHtml(d.title);
+      if (typeof d.description === 'string') d.description = stripHtml(d.description);
+      if (typeof d.productName === 'string') d.productName = stripHtml(d.productName);
       this.deals.push(d as Deal);
       existingIds.add(d.id);
+      existingTitleKeys.add(key);
       added++;
     }
     const couponKey = (c: any) =>
