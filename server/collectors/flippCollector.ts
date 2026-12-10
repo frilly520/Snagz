@@ -11,7 +11,12 @@ const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36
 const FLIPP_BASE = 'https://backflipp.wishabi.com';
 const LOCALE = 'en-us';
 const POSTAL_CODE = '50021'; // Ankeny, IA — the user's store area
-const REQUEST_TIMEOUT_MS = 15000;
+// 30s per attempt: Vercel cold starts + 5 parallel multi-hundred-KB flyer
+// fetches routinely exceed the old 15s budget, and the timeout fired as
+// "This operation was aborted" with zero deals (Dec 6 outage).
+const REQUEST_TIMEOUT_MS = 30000;
+const FETCH_MAX_ATTEMPTS = 3;
+const FETCH_RETRY_DELAYS_MS = [1000, 2000];
 const MAX_ITEMS_PER_MERCHANT = 120;
 
 // Flipp's endpoints are public but undocumented and unsupported — they can change,
@@ -88,24 +93,49 @@ interface FlippItem {
   cutout_image_url?: string | null;
 }
 
-async function fetchJson(url: string): Promise<any> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': USER_AGENT,
-        Accept: 'application/json'
-      },
-      signal: controller.signal
-    });
-    if (!response.ok) {
-      throw new Error(`HTTP ${response.status} from ${url}`);
-    }
-    return await response.json();
-  } finally {
-    clearTimeout(timer);
+function isRetryableFetchError(err: any): boolean {
+  // AbortError (timeout), network failures, 429 throttling and 5xx: worth
+  // another try. Other 4xx (bad URL, bad params) will fail the same way.
+  const msg = String(err?.message || err);
+  if (err?.name === 'AbortError' || /abort|fetch failed|network|ECONN|ETIMEDOUT|ENOTFOUND|socket hang up/i.test(msg)) return true;
+  const m = msg.match(/HTTP (\d{3})/);
+  if (m) {
+    const status = Number(m[1]);
+    return status === 429 || status >= 500;
   }
+  return false;
+}
+
+async function fetchJson(url: string): Promise<any> {
+  let lastErr: any;
+  for (let attempt = 1; attempt <= FETCH_MAX_ATTEMPTS; attempt++) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': USER_AGENT,
+          Accept: 'application/json'
+        },
+        signal: controller.signal
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} from ${url}`);
+      }
+      return await response.json();
+    } catch (err: any) {
+      lastErr = err;
+      if (attempt < FETCH_MAX_ATTEMPTS && isRetryableFetchError(err)) {
+        console.warn(`[FlippCollector] Fetch attempt ${attempt} failed (${err?.message || err}), retrying ${url}`);
+        await new Promise((r) => setTimeout(r, FETCH_RETRY_DELAYS_MS[attempt - 1] ?? 2000));
+        continue;
+      }
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  throw lastErr;
 }
 
 function fmtDate(iso: string | null | undefined): string {
@@ -238,9 +268,13 @@ export async function fetchFlippWeeklyAds(): Promise<CollectorResult> {
     result.error = err?.message || String(err);
   }
 
-  // Cache even a partial/empty result briefly so a Flipp outage doesn't get
-  // re-hammered on every ingestion run; errors clear the cache on next run.
-  cachedResult = result;
-  cachedAt = Date.now();
+  // Only cache a successful haul. An aborted/empty run must NOT be cached:
+  // the old code cached errors for 6h, so one transient abort (Dec 6) kept
+  // Flipp at zero deals for hours — the trigger served the cached error
+  // instantly instead of retrying. Errors retry on the next ingestion run.
+  if (!result.error && result.deals.length > 0) {
+    cachedResult = result;
+    cachedAt = Date.now();
+  }
   return result;
 }

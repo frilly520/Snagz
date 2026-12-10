@@ -1,13 +1,10 @@
 import { db } from '../db';
 import { fetchSlickdealsRss } from './slickdealsCollector';
-import { fetchCheapsharkDeals } from './cheapsharkCollector';
-import { fetchGamerpowerGiveaways } from './gamerpowerCollector';
 import { fetchFlippWeeklyAds } from './flippCollector';
 import { fetchSouthernSaversDeals } from './southernSaversCollector';
 import { fetchHip2SaveDeals } from './hip2SaveCollector';
 import { fetchMoneySavingMomDeals } from './moneySavingMomCollector';
 import { fetchDealNewsDeals } from './dealNewsCollector';
-import { fetchEpicGamesFreebies } from './epicGamesCollector';
 import { CollectorResult, IngestionRunSummary, RawDiscoveredDeal, RawDiscoveredCoupon } from './types';
 import { Deal, PromoCode } from '../../src/types';
 
@@ -147,14 +144,11 @@ export class FeedManager {
       // 2. Fetch live data in parallel from free public sources
       const results: CollectorResult[] = await Promise.all([
         fetchSlickdealsRss(),
-        fetchCheapsharkDeals(),
-        fetchGamerpowerGiveaways(),
         fetchFlippWeeklyAds(),
         fetchSouthernSaversDeals(),
         fetchHip2SaveDeals(),
         fetchMoneySavingMomDeals(),
-        fetchDealNewsDeals(),
-        fetchEpicGamesFreebies()
+        fetchDealNewsDeals()
       ]);
 
       // 3. Ingest and deduplicate items

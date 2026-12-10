@@ -1583,17 +1583,44 @@ CRITICAL INTEGRITY MANDATES:
 
 ${VERIFIED_FACTS}`;
 
-      const response = await ai.models.generateContent({
-        model: 'gemini-3.7-flash',
-        contents: `Live SNAGZ Database Deals Snapshot:\n${dealsContext}\n\n${VERIFIED_FACTS}\n\nLive SNAGZ 1¢ Penny List Database:\n${pennyContext}\n\nUser Question: ${userMessage}`,
-        config: {
-          systemInstruction,
-          temperature: 0.25
+      // Gemini fallback chain with a hard timeout per attempt (Dec 6 fix).
+      // A single generateContent call used to hang for 150s+ with no reply
+      // whenever it missed the deterministic router — the @google/genai SDK
+      // retries quota/rate-limit errors with backoff, and a hung call ran
+      // past Vercel's function limit, so the UI showed the same canned
+      // "ZIG Alert" error for every off-router question. 3.7 Flash is tried
+      // first; 2.5 Flash (free-tier) is the fallback. A timed-out attempt
+      // fails fast (20s) instead of hanging the whole request.
+      const ZIG_GEMINI_MODELS = ['gemini-3.7-flash', 'gemini-2.5-flash'];
+      const ZIG_GEMINI_TIMEOUT_MS = 20000;
+      const withTimeout = <T>(p: Promise<T>, ms: number, label: string): Promise<T> =>
+        new Promise<T>((resolve, reject) => {
+          const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+          p.then(
+            (v) => { clearTimeout(timer); resolve(v); },
+            (e) => { clearTimeout(timer); reject(e); }
+          );
+        });
+      for (const model of ZIG_GEMINI_MODELS) {
+        try {
+          const response = await withTimeout(
+            ai.models.generateContent({
+              model,
+              contents: `Live SNAGZ Database Deals Snapshot:\n${dealsContext}\n\n${VERIFIED_FACTS}\n\nLive SNAGZ 1¢ Penny List Database:\n${pennyContext}\n\nUser Question: ${userMessage}`,
+              config: {
+                systemInstruction,
+                temperature: 0.25
+              }
+            }),
+            ZIG_GEMINI_TIMEOUT_MS,
+            `ZIG Gemini ${model}`
+          );
+          if (response.text) {
+            return response.text.trim();
+          }
+        } catch (err) {
+          console.warn(`ZIG Gemini ${model} failed:`, err instanceof Error ? err.message : err);
         }
-      });
-
-      if (response.text) {
-        return response.text.trim();
       }
     } catch (err) {
       console.warn('ZIG Gemini assistant fallback:', err instanceof Error ? err.message : err);
