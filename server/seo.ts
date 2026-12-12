@@ -385,7 +385,7 @@ details summary{cursor:pointer;font-weight:600}
 <h1>${esc(opts.h1)}</h1>
 ${opts.sub ? `<p class="sub">${opts.sub}</p>` : ''}
 ${opts.body}
-<footer>Snagz — real deals, real math. Free deals are only listed when the net cost is actually $0.00 after coupons and rewards. Sale-price-only deals say so plainly: their coupon stack has not been verified. Prices and availability vary by store — check the store app before you go.</footer>
+<footer>Snagz — real deals, real math. Free deals are only listed when the net cost is actually $0.00 after coupons and rewards. Sale-price-only deals say so plainly: their coupon stack has not been verified. Prices and availability vary by store — check the store app before you go. Snagz may earn a commission from qualifying purchases made through retailer links, at no extra cost to you; commissions do not affect deal rankings.</footer>
 </main>
 <script>
 (function(){
@@ -409,6 +409,15 @@ ${opts.body}
   });
   refreshCount(); refreshButtons();
 })();
+</script>
+<script type="text/javascript">
+  var vglnk = {key: '7e555339ea1e27ddc4e8328be7981472'};
+  (function(d, t) {var s = d.createElement(t);
+    s.type = 'text/javascript';s.async = true;
+    s.src = '//cdn.viglink.com/api/vglnk.js';
+    var r = d.getElementsByTagName(t)[0];
+    r.parentNode.insertBefore(s, r);
+  }(document, 'script'));
 </script>
 </body>
 </html>`;

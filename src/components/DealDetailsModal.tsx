@@ -367,6 +367,10 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
           <ExternalLink className="w-4 h-4" />
         </a>
 
+        <p className="text-[11px] leading-relaxed text-slate-500 -mt-2 mb-4">
+          Snagz may earn a commission from qualifying purchases made through retailer links, at no extra cost to you. Commissions do not affect deal rankings.
+        </p>
+
         {/* Community Verification & Report Footer */}
         <div className="pt-3.5 border-t border-[#1e283e] flex flex-wrap items-center justify-between gap-3 text-sm text-slate-400">
           <div className="flex items-center gap-2">
