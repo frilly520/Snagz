@@ -11,7 +11,10 @@ import {
   outboundLinksForDeal,
   promoPortalForDeal,
   ttlMsForDeal,
+  titleStatedPrice,
+  extractRestrictions,
 } from '../src/utils/dealHonesty';
+import { parseSlickdealsPrices } from './collectors/slickdealsCollector';
 import { calculateDealScore } from './pipeline';
 
 const NOW = Date.parse('2026-12-29T12:00:00Z');
@@ -294,7 +297,7 @@ import { mapAiDeal } from './liveCouponService';
 import { sanitizePennyItem } from './pennyService';
 import { sanitizePriceFinderProduct } from './priceComparison';
 import { getFallbackDeals, getFallbackStores } from '../src/services/fallbackDeals';
-import { db } from './db';
+import { db, dealDedupeKey } from './db';
 import { getEligibleDeals } from './seo';
 
 test('AI-suggested deal: unverified, pay/earn/net, null scores', () => {
@@ -347,4 +350,79 @@ test('canonical counts agree: API db, stores, SEO, fallback live-only', () => {
     assert.equal((d as any).scoreEvidence?.reliability, 'INSUFFICIENT_DATA');
   }
   for (const s of getFallbackStores()) assert.equal(s.verifiedScore, null);
+});
+
+
+// --- Production pricing fixes (Dec 30): exact live-bug cases ---
+
+test('title price parsing: last stated title price, never body mining', () => {
+  assert.equal(titleStatedPrice('$1000 Marriott Bonvoy eGift Card (Email Delivery) $900'), 900);
+  assert.equal(titleStatedPrice('24-Count Glad Heavy Duty Plastic Spoons (Clear) $1.51 w/ S&S'), 1.51);
+  assert.equal(titleStatedPrice('330-Lb Costway Capacity Folding Platform Cart Dolly $39.28 + Free Shipping'), 39.28);
+  assert.equal(titleStatedPrice("Nike Men's Calm Mules (Grey/Grey) $30.73 + Free Shipping"), 30.73);
+  assert.equal(titleStatedPrice('Widget $20 (reg $35)'), 20);
+  assert.equal(titleStatedPrice('Save $5 on Widget'), null);
+  assert.equal(titleStatedPrice('Widget $5 off'), null);
+});
+
+test('slickdeals prices: exact production cases, original only explicit', () => {
+  assert.deepEqual(
+    parseSlickdealsPrices('$1000 Marriott Bonvoy eGift Card (Email Delivery) $900', 'Get $1 in rewards'),
+    { currentPrice: 900, originalPrice: undefined });
+  assert.equal(parseSlickdealsPrices('Glad Spoons $1.51 w/ S&S', 'only $0.08 each, was $35').currentPrice, 1.51);
+  assert.equal(parseSlickdealsPrices('Costway Dolly $39.28 + Free Shipping', '$1 handling').currentPrice, 39.28);
+  assert.equal(parseSlickdealsPrices("Nike Mules $30.73 + Free Shipping", '10% back = $3.07').currentPrice, 30.73);
+  assert.deepEqual(
+    parseSlickdealsPrices('Widget $20', 'Reg. $35 at retail'),
+    { currentPrice: 20, originalPrice: 35 });
+  assert.equal(parseSlickdealsPrices('No price in title', 'body says $4.99').currentPrice, 0);
+});
+
+test('sanitize guardrail: checkout contradicting title price is corrected', () => {
+  const cases: [string, number, number][] = [
+    ['$1000 Marriott Bonvoy eGift Card (Email Delivery) $900', 1, 900],
+    ['24-Count Glad Heavy Duty Plastic Spoons (Clear) $1.51 w/ S&S', 0.08, 1.51],
+    ['330-Lb Costway Dolly $39.28 + Free Shipping', 1, 39.28],
+    ["Nike Men's Calm Mules $30.73 + Free Shipping", 3.07, 30.73],
+  ];
+  for (const [title, bad, good] of cases) {
+    const d: any = sanitizeDeal(baseDeal({ title, currentPrice: bad, estimatedFinalPrice: bad, originalPrice: good * 2 }), NOW);
+    assert.equal(d.currentPrice, good, title);
+    assert.equal(d.checkoutToday, good, title);
+    assert.ok(d.dealScore === null || d.dealScore <= 50, `${title} score ${d.dealScore}`);
+    assert.doesNotMatch(d.priceLabel, /Pay \$1\.00|Pay \$0\.08|Pay \$3\.07/);
+  }
+  // A recipe stack may legitimately price below half the title price.
+  const stacked: any = sanitizeDeal(baseDeal({
+    title: 'Shampoo $12.99 at CVS', currentPrice: 12.99, estimatedFinalPrice: 2,
+    savingsRecipe: { outOfPocketToday: 2, delayedValue: 0, effectiveNetCost: 2, coupons: [] },
+  }), NOW);
+  assert.equal(stacked.checkoutToday, 2);
+});
+
+test('restrictions extracted from deal text into payload', () => {
+  const d: any = sanitizeDeal(baseDeal({
+    title: 'Pringles $4.49 (excludes Mingles)',
+    description: 'Limit 4 per household. Digital coupon required. In-store only.',
+  }), NOW);
+  const joined = (d.restrictions || []).join(' | ').toLowerCase();
+  assert.match(joined, /excludes mingles/);
+  assert.match(joined, /limit 4/);
+  assert.match(joined, /in-store only/);
+  assert.deepEqual(extractRestrictions({ title: 'Plain deal $5', description: 'Nice product.' }), []);
+});
+
+
+test('dedupe key: near-duplicate variants collapse, sizes stay distinct', () => {
+  const a: any = { storeId: 'store-cvs', storeName: 'CVS Pharmacy', currentPrice: 2.99,
+    title: 'Well Market popcorn 5 oz. — CVS Pharmacy Weekly Ad' };
+  const b: any = { storeId: 'store-cvs', storeName: 'CVS Pharmacy', currentPrice: 2.99,
+    title: 'Well Market Popcorn 5 oz (Weekly Ad) - CVS' };
+  assert.equal(dealDedupeKey(a), dealDedupeKey(b));
+  const big: any = { ...a, title: 'Well Market popcorn 10 oz. — CVS Pharmacy Weekly Ad' };
+  assert.notEqual(dealDedupeKey(a), dealDedupeKey(big));
+  const priced: any = { ...a, currentPrice: 3.49 };
+  assert.notEqual(dealDedupeKey(a), dealDedupeKey(priced));
+  const otherStore: any = { ...a, storeId: 'store-walgreens', storeName: 'Walgreens' };
+  assert.notEqual(dealDedupeKey(a), dealDedupeKey(otherStore));
 });

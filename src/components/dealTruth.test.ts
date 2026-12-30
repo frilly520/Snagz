@@ -9,6 +9,8 @@ import {
   optimizeBasket,
   countDealsForStore,
   localZigAnswer,
+  isVerifiedFreeCheckout,
+  dealRestrictions,
 } from './dealTruth';
 import type { Deal } from '../types';
 
@@ -172,4 +174,33 @@ test('ZIG local answer never fabricates when nothing matches', () => {
   const answer = localZigAnswer('best deal on unobtainium', [deal({ currentPrice: 3 })]);
   assert.match(answer, /no live deal|insufficient|don't have any live deals/i);
   assert.doesNotMatch(answer, /\$3\.00/);
+});
+
+
+test('shared free predicate: $0 checkout dated counts regardless of tag', () => {
+  const exp = { expirationDate: future, expirationSource: 'retailer_terms', expirationConfidence: 90, label: '', isExpiringSoon: false, isExpired: false } as any;
+  // Recipe moneymaker classified NOT_FREE, $0 checkout: homepage and
+  // Freebies hub must agree — both use this predicate.
+  const moneymaker = deal({ freeClassification: 'NOT_FREE', expiration: exp,
+    savingsRecipe: { outOfPocketToday: 0, checkoutToday: 0, delayedValue: 5, effectiveNetCost: -5, coupons: [] } as any });
+  assert.equal(isVerifiedFreeCheckout(moneymaker), true);
+  const claimed = deal({ freeClassification: '$0_FREE', expiration: exp, currentPrice: 3, estimatedFinalPrice: 3 });
+  assert.equal(isVerifiedFreeCheckout(claimed), false);
+  const dateless = deal({ freeClassification: '$0_FREE', currentPrice: 0, estimatedFinalPrice: 0 });
+  assert.equal(isVerifiedFreeCheckout(dateless), false);
+});
+
+test('earn-back wiring: payload earnBack renders pay/earn/net', () => {
+  const d = deal({ currentPrice: 6.98, estimatedFinalPrice: 6.98,
+    expiration: { expirationDate: future, expirationSource: 'retailer_terms', expirationConfidence: 90, label: '', isExpiringSoon: false, isExpired: false } as any });
+  (d as any).checkoutToday = 6.98; (d as any).earnBack = 8;
+  assert.match(formatPayEarn(priceDeal(d)), /Pay \$6\.98 today, earn \$8\.00 back \(net -?\$1\.02\)|Pay \$6\.98 today, earn \$8\.00 back/);
+});
+
+test('restrictions surface from title/description', () => {
+  const d = deal({ title: 'Pringles $4.49 (excludes Mingles)', description: 'Limit 4. Membership required.' });
+  const r = dealRestrictions(d).join(' | ').toLowerCase();
+  assert.match(r, /excludes mingles/);
+  assert.match(r, /limit 4/);
+  assert.match(r, /membership required/);
 });

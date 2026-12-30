@@ -487,6 +487,7 @@ export interface Deal {
   netCost?: number | null;
   observedAt?: string;
   ttlHours?: number;
+  restrictions?: string[]; // extracted restriction/exclusion lines
   outboundLinks?: { url: string; kind: string; label: string; isAffiliateLink: boolean; affiliateNetwork?: string }[];
   clipLink?: { url: string; kind: string; label: string; isAffiliateLink: boolean; affiliateNetwork?: string };
   promoPortal?: {
