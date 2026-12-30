@@ -252,8 +252,32 @@ export function scrubUnverifiedClaimText(text: string): string {
 const UNVERIFIED_FINAL_COST_CLAIM =
   /final cost:.*\b(completely free|100%\s*free|money ?maker)\b/i;
 
+// Display-only cleanup: some source titles repeat the size token
+// ("Well Market popcorn 5 oz. 5 oz."). Collapse an immediately repeated
+// identical size to one. Source data / deal identity is untouched, and
+// genuinely different sizes ("5 oz. 10 oz.") are left alone.
+const REPEATED_SIZE_TOKEN =
+  /(\b\d+(?:\.\d+)?\s*(?:fl\.?\s*oz|oz|lb|lbs|ct|pk|ml|kg|g|l|in|ft)\.?)(?:\s+\1)+(?=\s|$|[—–\-:,)])/gi;
+
+export function dedupeRepeatedSizeTokens(title: string): string {
+  return (title || '').replace(REPEATED_SIZE_TOKEN, '$1').replace(/\s{2,}/g, ' ').trim();
+}
+
+// Word-boundary truncation with ellipsis — never cut mid-word
+// ("...weekly ad befo"). Returns text unchanged when it fits.
+export function truncateAtWord(text: string, maxLength: number): string {
+  const raw = (text || '').trim();
+  if (raw.length <= maxLength) return raw;
+  const cut = raw.slice(0, maxLength);
+  const lastSpace = cut.lastIndexOf(' ');
+  const body = (lastSpace > maxLength * 0.6 ? cut.slice(0, lastSpace) : cut)
+    .replace(/[\s,;:.\-–—]+$/, '')
+    .trim();
+  return `${body}…`;
+}
+
 export function getDisplayTitle(deal: Deal): string {
-  const raw = deal.title || '';
+  const raw = dedupeRepeatedSizeTokens(deal.title || '');
   if (hasLiveExpiry(deal)) return raw;
   const stripped = raw
     .replace(UNVERIFIED_TITLE_CLAIM, '')

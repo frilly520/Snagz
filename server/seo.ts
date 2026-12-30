@@ -12,6 +12,7 @@
 import { db } from './db';
 import { isDeadDeal } from './deadDeal';
 import { dealMoney, outboundLinksForDeal, VIGLINK_DISCLOSURE, AFFILIATE_DISCLOSURE } from '../src/utils/dealHonesty';
+import { dedupeRepeatedSizeTokens, truncateAtWord, isVerifiedFree } from '../src/utils/seo';
 import type { Deal } from '../src/types';
 
 export const SITE_URL = 'https://snagz.vercel.app';
@@ -436,11 +437,11 @@ export function dealCardHtml(d: Deal): string {
   const store = storeDefOf(d);
   const net = netCost(d);
   return `<article class="card" data-deal-card data-net="${net === null ? '' : net}" data-store="${esc(storeSlugOf(d))}" data-verified="${isVerifiedStack(d) ? '1' : '0'}" data-title="${esc(d.title.toLowerCase())}">
-  <h3><a href="${dealUrl(d)}">${esc(d.title)}</a></h3>
+  <h3><a href="${dealUrl(d)}">${esc(dedupeRepeatedSizeTokens(d.title))}</a></h3>
   <p class="meta">${esc(store?.name || d.storeName)} · ${esc(d.category || '')}</p>
   ${badgesHtml(d)}
   ${netLine(d)}
-  <p class="meta">${esc(d.description ? d.description.slice(0, 160) : '')}</p>
+  <p class="meta">${esc(d.description ? truncateAtWord(d.description, 160) : '')}</p>
   <div>${expiryHtml(d)}</div>
   <div class="btnrow">
     <a class="btn" href="${dealUrl(d)}">See the math →</a>
@@ -657,8 +658,9 @@ export function renderStorePage(slug: string, f: DealFilters): { status: number;
       : '',
     `<p class="meta">${all.length} live ${esc(store.name)} deal(s) — same count as the app/API (canonical live set). Expired and stale dateless deals are pulled.</p>`,
   ].filter(Boolean).join('\n  ');
+  // Store blurb renders once, as the pageShell sub above the logo —
+  // do not repeat it in the body below the logo.
   const body = `${store.logo ? `<img class="store-logo" src="${esc(store.logo)}" alt="${esc(store.name)} logo" />` : ''}
-  <p class="sub">${esc(store.blurb)}</p>
   ${countNotes}
   ${filterToolbarHtml(f, `/deals/${slug}`)}
   ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join('')}</div>` : '<div class="empty">No live deals at this store right now. Check the other stores — new weekly ads land every Sunday.</div>'}
@@ -804,11 +806,11 @@ export function renderDealDetail(storeSlug: string, id: string): { status: numbe
   return {
     status: 200,
     html: pageShell({
-      title: `${deal.title} | Snagz`,
-      description: `${deal.title} — net ${net === null ? 'see deal' : money(net)} at ${deal.storeName}. ${deal.description ? deal.description.slice(0, 140) : ''}`,
+      title: `${dedupeRepeatedSizeTokens(deal.title)} | Snagz`,
+      description: `${dedupeRepeatedSizeTokens(deal.title)} — net ${net === null ? 'see deal' : money(net)} at ${deal.storeName}. ${deal.description ? truncateAtWord(deal.description, 140) : ''}`,
       canonical: `${SITE_URL}${dealUrl(deal)}`,
       jsonLd: productLd,
-      h1: deal.title,
+      h1: dedupeRepeatedSizeTokens(deal.title),
       sub: `${esc(store?.name || deal.storeName)} · ${esc(deal.category || '')}`,
       body,
     }),
@@ -944,9 +946,13 @@ async function fetchFreeGames(): Promise<FreeGame[]> {
 
 export async function renderFreebies(): Promise<{ status: number; html: string }> {
   const eligible = getEligibleDeals();
-  // "Free" means a net of exactly $0.00 — a moneymaker (negative net) is
-  // not a $0.00 deal, and neither is a $0.01 deal.
-  const freeDeals = eligible.filter((d) => dealMoney(d).isTrulyFree);
+  // "Free" means checkout today is exactly $0.00 on a live dated offer —
+  // the same isVerifiedFree predicate behind the homepage Freebies
+  // count, so the store-freebie count here always matches the homepage.
+  // A moneymaker (negative net) is not a $0.00 deal, and neither is a
+  // $0.01 deal. Free-to-play games are counted separately below, never
+  // merged into the store-freebie count.
+  const freeDeals = eligible.filter((d) => isVerifiedFree(d));
   const nearFree = eligible
     .filter((d) => {
       const n = netCost(d);
@@ -955,8 +961,8 @@ export async function renderFreebies(): Promise<{ status: number; html: string }
     .sort((a, b) => (netCost(a) ?? 999) - (netCost(b) ?? 999))
     .slice(0, 10);
   const games = await fetchFreeGames();
-  const body = `<p class="sub">A deal is only called FREE when checkout today is actually $0.00. Net-zero after delayed rewards is shown as pay/earn/net — never FREE.</p>
-  <h2>Free right now (${freeDeals.length + games.length})</h2>
+  const body = `<p class="sub">A deal is only called FREE when checkout today is actually $0.00. Net-zero after delayed rewards is shown as pay/earn/net — never FREE. Store freebies and free-to-play games are counted separately: ${freeDeals.length} store freebie(s), ${games.length} free game giveaway(s).</p>
+  <h2>Store freebies — $0 at checkout (${freeDeals.length})</h2>
   ${
     freeDeals.length
       ? `<div class="grid">${freeDeals.map(dealCardHtml).join('')}</div>`
