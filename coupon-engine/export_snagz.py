@@ -8,10 +8,10 @@ Snagz's data/deals-snapshot.json (see frilly520/Snagz server/db.ts and
 src/types.ts), so the file can be loaded the same way.
 
 Nothing is invented: prices/codes come straight from the scraped deals.
-dealScore is a transparent heuristic (discount depth vs shelf price);
-dataConfidence reflects the source class (direct public list > aggregator
-post). Promo codes are exported as UNVERIFIED — they were collected from
-public pages/posts, never checkout-tested.
+Observed time is each item's own scraped_at (never bulk export time);
+dealScore is discount depth from real prices or null; confidence is
+null (insufficient data). FREE only when checkout today is $0. Promo
+codes are UNVERIFIED — collected, never checkout-tested.
 
 Usage:
   python export_snagz.py [--deals output/deals.json]
@@ -68,10 +68,6 @@ SOURCE_LABEL = {
     "flipp_circular": "Flipp weekly ads",
 }
 
-# Direct public lists are stronger evidence than second-hand blog posts.
-SOURCE_CONFIDENCE = {"checkout51": 85, "flipp_circular": 85,
-                     "cvs_direct": 90, "walgreens_direct": 90,
-                     "target_circle": 90, "walmart_cash": 90}
 
 
 def _store_fields(deal: dict) -> tuple[str, str, str, str]:
@@ -110,42 +106,61 @@ def _discount_display(deal: dict) -> str:
     return "Sale"
 
 
-def _score(deal: dict) -> int:
+def _score(deal: dict):
+    """Discount depth from real prices only, else None (insufficient)."""
     shelf = deal.get("est_shelf_price") or 0
     net = deal.get("net_cost_est")
-    if deal.get("is_moneymaker"):
-        return 95
     if shelf and net is not None and shelf > 0:
-        pct = max(0.0, min(1.0, (shelf - net) / shelf))
-        return int(round(50 + pct * 45))
+        return int(round(max(0.0, min(1.0, (shelf - net) / shelf)) * 100))
     if deal.get("off_percent"):
-        return int(round(50 + min(deal["off_percent"], 90) / 2))
-    if deal.get("reward_earned"):
-        return 75
-    if deal.get("off_amount"):
-        return 70
-    return 55
+        return int(round(min(deal["off_percent"], 100)))
+    return None
 
 
-def _score_label(score: int) -> str:
-    if score >= 90:
+def _score_label(score) -> str:
+    if score is None:
+        return "Insufficient data"
+    if score >= 75:
         return "Outstanding Deal"
-    if score >= 80:
+    if score >= 50:
         return "Excellent Deal"
-    if score >= 70:
+    if score >= 35:
         return "Great Deal"
-    if score >= 55:
+    if score >= 20:
         return "Good Value"
-    if score >= 40:
+    if score >= 10:
         return "Average"
     return "Low Value"
+
+
+_AFFILIATE_MARKERS = ("viglink", "sovrn", "skimlinks", "shareasale",
+                      "anrdoezrs", "dpbolvw", "jdoqocy", "kqzyfj",
+                      "tkqlhce", "awin1", "impact.com", "pxf.io", "sjv.io")
+
+
+def _is_affiliate(url: str) -> bool:
+    u = (url or "").lower()
+    if any(m in u for m in _AFFILIATE_MARKERS):
+        return True
+    # merchant-specific unambiguous params; URL preserved exactly
+    if "amazon." in u and "tag=" in u:
+        return True
+    if "ebay." in u and ("campid=" in u or "customid=" in u):
+        return True
+    return any(k in u for k in ("aff_id=", "affiliate_id=", "irclickid=",
+                                "awc=", "sscid=", "ranmid=", "cjevent="))
+
+
+def _observed(deal: dict) -> str:
+    """Per-item scraped_at; '' when unknown (TTL-expires, never bulk)."""
+    return deal.get("scraped_at") or deal.get("collected_at") or ""
 
 
 def deal_to_snagz(deal: dict, now_iso: str) -> dict:
     sid, sname, sdomain, logo = _store_fields(deal)
     source = deal.get("source") or ""
     label = f"Coupon Engine · {SOURCE_LABEL.get(source, source)}"
-    conf = SOURCE_CONFIDENCE.get(source, 70)
+    observed = _observed(deal)
     score = _score(deal)
     title = deal.get("title") or ""
     desc_bits = [title]
@@ -161,13 +176,13 @@ def deal_to_snagz(deal: dict, now_iso: str) -> dict:
     mm_amt = None
     if is_mm and deal.get("reward_earned") is not None and oop is not None:
         mm_amt = round(deal["reward_earned"] - oop, 2)
-    exp = {"expirationSource": "source_listing",
-           "expirationConfidence": 40,
+    exp = {"expirationSource": "unknown",
+           "expirationConfidence": None,
            "label": "See source for end date",
            "isExpiringSoon": False, "isExpired": False}
     if deal.get("expires_at"):
         exp = {"expirationSource": "source_listing",
-               "expirationConfidence": 70,
+               "expirationConfidence": None,
                "label": f"Expires {deal['expires_at'][:10]}",
                "expirationDate": deal["expires_at"],
                "isExpiringSoon": False, "isExpired": False}
@@ -185,31 +200,34 @@ def deal_to_snagz(deal: dict, now_iso: str) -> dict:
                                      "General"),
         "targetUrl": deal.get("source_url") or "",
         "directMerchantUrl": deal.get("source_url") or "",
-        "isAffiliateLink": False,
+        "isAffiliateLink": _is_affiliate(deal.get("source_url") or ""),
         "channel": "ONLINE" if (deal.get("zip_code") == "NATIONWIDE"
                                 or sid == "store-online")
                    else "ONLINE_AND_IN_STORE",
         "geoAvailabilityText": "Nationwide & Online"
                                if deal.get("zip_code") == "NATIONWIDE"
                                else f"ZIP {deal.get('zip_code')}",
-        "freeClassification": "$0_FREE" if (net == 0 and not is_mm)
+        # FREE only when checkout today is truly $0; net-zero after
+        # delayed rewards is NOT_FREE (pay/earn/net at serve time).
+        "freeClassification": "$0_FREE" if deal.get("out_of_pocket") == 0
                               else "NOT_FREE",
         "dealScore": score,
         "dealScoreLabel": _score_label(score),
-        "dataConfidence": conf,
+        "dataConfidence": None,
         "productName": deal.get("canonical_product") or title,
         "brand": deal.get("brand") or "",
         "sourceName": label,
         "sourceUrl": deal.get("source_url") or "",
         "sourcePriority": 5,
-        "createdAt": now_iso,
+        "createdAt": observed,
+        "observedAt": observed or None,
         "verification": {
             "status": "ACTIVE",
-            "lastChecked": now_iso,
-            "lastSuccessful": now_iso,
+            "lastChecked": observed,
+            "lastSuccessful": observed,
             "method": "public_web_feed",
             "source": label,
-            "confidenceScore": conf,
+            "confidenceScore": None,
             "userConfirmations": 0,
             "userFailureReports": 0,
         },
@@ -300,6 +318,16 @@ def stack_to_snagz(stack: dict, now_iso: str) -> dict | None:
     return out
 
 
+def _observed_ms(deal: dict) -> int:
+    obs = _observed(deal)
+    if not obs:
+        return 0
+    try:
+        return int(datetime.fromisoformat(obs.replace("Z", "+00:00")).timestamp() * 1000)
+    except ValueError:
+        return 0
+
+
 def promo_to_snagz(deal: dict, now_ms: int) -> dict | None:
     code = deal.get("promo_code")
     if not code:
@@ -322,8 +350,11 @@ def promo_to_snagz(deal: dict, now_ms: int) -> dict | None:
         "discountType": dtype,
         "discountValue": dval,
         "description": (deal.get("title") or "")[:300],
-        "lastVerified": "Collected by coupon engine (not checkout-tested)",
-        "lastVerifiedTimestamp": now_ms,
+        "lastVerified": (f"Observed {_observed(deal)[:10]} (not checkout-tested)"
+                         if _observed(deal) else
+                         "Not verified — no observation date on file"),
+        "observedAt": _observed(deal) or None,
+        "lastVerifiedTimestamp": _observed_ms(deal),
         "verificationStatus": "UNVERIFIED",
         "verificationSource": "COMMUNITY_SUBMISSION",
         "isStaffPick": False,

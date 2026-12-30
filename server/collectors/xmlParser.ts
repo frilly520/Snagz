@@ -79,3 +79,12 @@ function cleanText(text: string): string {
     .replace(/\s+/g, ' ')
     .trim();
 }
+
+/** Real observed time for an RSS item: its pubDate, ISO. '' when the feed
+ * gives none — never the fetch time, which would manufacture freshness
+ * for old posts on every ingestion. */
+export function observedAtFromRssItem(item: ParsedRssItem): string {
+  if (!item.pubDate) return '';
+  const t = new Date(item.pubDate).getTime();
+  return Number.isFinite(t) ? new Date(t).toISOString() : '';
+}

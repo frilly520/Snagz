@@ -109,7 +109,18 @@ export const PennyListView: React.FC<PennyListViewProps> = ({
       ]);
 
       if (itemsRes && Array.isArray(itemsRes.items)) {
-        setItems(itemsRes.items);
+        // Client-side honesty filter, belt-and-braces over the server's:
+        // dead items (NO_LONGER_ACTIVE) and unaudited submissions
+        // (PENDING_VERIFICATION) never render in the active list, even
+        // if a stale payload includes them. They only appear when the
+        // user explicitly picks "Include Inactive".
+        const visible =
+          selectedStatus === 'ALL'
+            ? itemsRes.items
+            : itemsRes.items.filter(
+                (i: PennyItem) => i.status !== 'NO_LONGER_ACTIVE' && i.status !== 'PENDING_VERIFICATION'
+              );
+        setItems(visible);
       }
       if (healthRes) {
         setHealth(healthRes);
@@ -243,7 +254,7 @@ export const PennyListView: React.FC<PennyListViewProps> = ({
               <span className="text-amber-400 font-mono text-xl sm:text-2xl">$0.01</span>
             </h1>
             <p className="text-sm text-neutral-300 mt-1 max-w-2xl font-medium">
-              Current $0.01 Finds — Active clearance items confirmed ringing up for exactly one cent at store checkout.
+              Reported $0.01 clearance finds. Penny pricing is store-dependent (YMMV): an item can ring up full price, be pulled, or be refused at your store — always verify with the store app scanner before checkout.
             </p>
 
             {/* Health indicators */}
@@ -255,7 +266,7 @@ export const PennyListView: React.FC<PennyListViewProps> = ({
                 </div>
                 <div className="flex items-center gap-1.5 bg-neutral-950/80 px-2.5 py-1 rounded-lg border border-neutral-800">
                   <Clock className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Last updated moments ago</span>
+                  <span>{health.reportedCount} reported · {health.staleCount} need re-verification</span>
                 </div>
                 <div className="flex items-center gap-1.5 bg-neutral-950/80 px-2.5 py-1 rounded-lg border border-neutral-800">
                   <Store className="w-3.5 h-3.5 text-sky-400" />
@@ -472,7 +483,17 @@ export const PennyListView: React.FC<PennyListViewProps> = ({
 
                 {/* Status Badge & Confidence */}
                 <div className="flex items-center justify-between gap-2 mb-2.5 flex-wrap">
-                  {getStatusBadge(item.status)}
+                  <span className="flex items-center gap-1.5 flex-wrap">
+                    {getStatusBadge(item.status)}
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-neutral-800 text-neutral-300 border border-neutral-700">
+                      Store-dependent · YMMV
+                    </span>
+                    {(item.isGlitch || item.isPossibleGlitch) && (
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-500/15 text-rose-200 border border-rose-500/40">
+                        {item.isGlitch ? 'Glitch price' : 'Possible glitch'} — may be corrected or refused
+                      </span>
+                    )}
+                  </span>
                   <span className="text-[11px] font-mono text-neutral-400">
                     {item.confidence}% confidence
                   </span>

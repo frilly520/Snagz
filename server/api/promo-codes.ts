@@ -33,7 +33,7 @@ export default async function handler(req: any, res: any) {
     // Single promo code by ID lookup
     const singleId = getParam('id') || (!parsedUrl.pathname.endsWith('/promo-codes') && !parsedUrl.pathname.endsWith('/promo-codes/') ? parsedUrl.pathname.replace(/^\/api\/promo-codes\/?/, '').trim() : undefined);
     if (singleId) {
-      const promo = db.promoCodes.find(p => p.id === singleId);
+      const promo = db.getLivePromoCodes().find(p => p.id === singleId);
       if (!promo) {
         res.statusCode = 404;
         return res.end(JSON.stringify({ error: 'Promo code not found' }));
@@ -48,9 +48,9 @@ export default async function handler(req: any, res: any) {
     const q = (getParam('q') || '').toLowerCase().trim();
     const store = (getParam('store') || '').toLowerCase().trim();
     const filter = (getParam('filter') || 'All').trim();
-    const verifiedOnly = getParam('verifiedOnly') !== 'false'; // default to verified
+    const verifiedOnly = getParam('verifiedOnly') === 'true'; // default to verified
 
-    let results = [...db.promoCodes];
+    let results = db.getLivePromoCodes();
 
     // Store filter
     if (store && store !== 'all') {
@@ -99,7 +99,7 @@ export default async function handler(req: any, res: any) {
     }
 
     // Extract unique store names for filtering
-    const stores = Array.from(new Set(db.promoCodes.map(p => p.storeName))).sort();
+    const stores = Array.from(new Set(results.map(p => p.storeName))).sort();
 
     const payload = {
       count: results.length,

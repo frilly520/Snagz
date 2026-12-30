@@ -89,11 +89,11 @@ export const TRANSMISSION_FLUID_PRODUCTS: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 2.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 24.97,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -111,10 +111,10 @@ export const TRANSMISSION_FLUID_PRODUCTS: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 26.49,
         stockStatus: 'IN_STOCK',
-        lastChecked: '4 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 240000
       },
       {
@@ -133,10 +133,10 @@ export const TRANSMISSION_FLUID_PRODUCTS: PriceFinderProduct[] = [
         couponCode: 'SAVE15',
         couponDiscount: 4.95,
         rebateDiscount: 0,
-        cashbackPercentage: 3.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 28.04,
         stockStatus: 'IN_STOCK',
-        lastChecked: '12 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 720000
       },
       {
@@ -154,10 +154,10 @@ export const TRANSMISSION_FLUID_PRODUCTS: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.5,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 33.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '18 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1080000
       },
       {
@@ -177,7 +177,7 @@ export const TRANSMISSION_FLUID_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 34.49,
         stockStatus: 'IN_STOCK',
-        lastChecked: '25 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1500000
       }
     ],
@@ -286,8 +286,8 @@ export const TRANSMISSION_FLUID_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 29.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -307,7 +307,7 @@ export const TRANSMISSION_FLUID_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 31.48,
         stockStatus: 'IN_STOCK',
-        lastChecked: '10 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 600000
       },
       {
@@ -327,7 +327,7 @@ export const TRANSMISSION_FLUID_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 36.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '15 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 900000
       }
     ],
@@ -409,11 +409,11 @@ export const MOTOR_OIL_PRODUCTS: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 2.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 29.97,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -433,7 +433,7 @@ export const MOTOR_OIL_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 30.98,
         stockStatus: 'IN_STOCK',
-        lastChecked: '5 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 300000
       },
       {
@@ -453,7 +453,7 @@ export const MOTOR_OIL_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 39.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '15 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 900000
       },
       {
@@ -474,7 +474,7 @@ export const MOTOR_OIL_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 33.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '20 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1200000
       }
     ],
@@ -593,8 +593,8 @@ export const DODGE_RAM_WATER_PUMP_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 54.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -614,7 +614,7 @@ export const DODGE_RAM_WATER_PUMP_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 57.78,
         stockStatus: 'IN_STOCK',
-        lastChecked: '10 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 600000
       },
       {
@@ -634,7 +634,7 @@ export const DODGE_RAM_WATER_PUMP_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 69.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '15 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 900000
       },
       {
@@ -654,7 +654,7 @@ export const DODGE_RAM_WATER_PUMP_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 64.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '25 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1500000
       }
     ],
@@ -755,8 +755,8 @@ export const MOOG_K7401_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 38.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -776,7 +776,7 @@ export const MOOG_K7401_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 42.78,
         stockStatus: 'IN_STOCK',
-        lastChecked: '10 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 600000
       },
       {
@@ -796,7 +796,7 @@ export const MOOG_K7401_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 49.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '15 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 900000
       },
       {
@@ -817,7 +817,7 @@ export const MOOG_K7401_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 44.19,
         stockStatus: 'IN_STOCK',
-        lastChecked: '25 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1500000
       }
     ],
@@ -899,11 +899,11 @@ export const PAPER_TOWEL_PRODUCTS: PriceFinderProduct[] = [
         couponCode: 'CIRCLE-TOWEL3',
         couponDiscount: 2.00,
         rebateDiscount: 0,
-        cashbackPercentage: 5.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 22.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -921,10 +921,10 @@ export const PAPER_TOWEL_PRODUCTS: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 2.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 24.48,
         stockStatus: 'IN_STOCK',
-        lastChecked: '8 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 480000
       },
       {
@@ -944,7 +944,7 @@ export const PAPER_TOWEL_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 24.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '12 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 720000
       },
       {
@@ -964,7 +964,7 @@ export const PAPER_TOWEL_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 27.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '30 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1800000
       }
     ],
@@ -1069,11 +1069,11 @@ export const DOG_FOOD_PRODUCTS: PriceFinderProduct[] = [
         couponCode: 'AUTOSHIP5',
         couponDiscount: 3.75,
         rebateDiscount: 0,
-        cashbackPercentage: 2.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 71.23,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1093,7 +1093,7 @@ export const DOG_FOOD_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 74.98,
         stockStatus: 'IN_STOCK',
-        lastChecked: '10 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 600000
       },
       {
@@ -1113,7 +1113,7 @@ export const DOG_FOOD_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 74.98,
         stockStatus: 'IN_STOCK',
-        lastChecked: '15 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 900000
       },
       {
@@ -1133,7 +1133,7 @@ export const DOG_FOOD_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 76.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '25 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1500000
       }
     ],
@@ -1240,8 +1240,8 @@ export const IPHONE_CASE_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 16.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1261,7 +1261,7 @@ export const IPHONE_CASE_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 21.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '10 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 600000
       },
       {
@@ -1281,7 +1281,7 @@ export const IPHONE_CASE_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 24.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '20 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1200000
       }
     ],
@@ -1360,8 +1360,8 @@ export const EARBUDS_UNDER_50_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 39.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1381,7 +1381,7 @@ export const EARBUDS_UNDER_50_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 44.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '12 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 720000
       },
       {
@@ -1401,7 +1401,7 @@ export const EARBUDS_UNDER_50_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 49.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '22 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1320000
       }
     ],
@@ -1513,11 +1513,11 @@ export const NIKE_AIR_MAX_PRODUCTS: PriceFinderProduct[] = [
         couponCode: 'SPRING25',
         couponDiscount: 40.02,
         rebateDiscount: 0,
-        cashbackPercentage: 3.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 119.97,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1537,7 +1537,7 @@ export const NIKE_AIR_MAX_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 139.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '15 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 900000
       },
       {
@@ -1557,7 +1557,7 @@ export const NIKE_AIR_MAX_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 149.95,
         stockStatus: 'IN_STOCK',
-        lastChecked: '25 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 1500000
       }
     ],
@@ -1647,8 +1647,8 @@ export const PS5_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 449.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: 'Just now',
-        lastCheckedTimestamp: Date.now(),
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1668,8 +1668,8 @@ export const PS5_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 449.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '5 mins ago',
-        lastCheckedTimestamp: Date.now() - 300000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1689,8 +1689,8 @@ export const PS5_PRODUCTS: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 449.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '8 mins ago',
-        lastCheckedTimestamp: Date.now() - 480000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       }
     ],

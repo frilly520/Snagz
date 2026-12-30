@@ -69,11 +69,11 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.0,
+        cashbackPercentage: 0,
         estimatedTotal: 348.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '12 mins ago',
-        lastCheckedTimestamp: Date.now() - 12 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true,
         dataSourceType: 'LOCAL_CATALOG'
       },
@@ -92,11 +92,11 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.5,
+        cashbackPercentage: 0,
         estimatedTotal: 349.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '18 mins ago',
-        lastCheckedTimestamp: Date.now() - 18 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: false,
         dataSourceType: 'LOCAL_CATALOG'
       },
@@ -117,8 +117,8 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
         rebateDiscount: 0,
         estimatedTotal: 348.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '25 mins ago',
-        lastCheckedTimestamp: Date.now() - 25 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: false,
         dataSourceType: 'LOCAL_CATALOG'
       },
@@ -139,8 +139,8 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
         rebateDiscount: 0,
         estimatedTotal: 348.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '40 mins ago',
-        lastCheckedTimestamp: Date.now() - 40 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: false,
         dataSourceType: 'LOCAL_CATALOG'
       }
@@ -200,8 +200,8 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
         rebateDiscount: 0,
         estimatedTotal: 34.48,
         stockStatus: 'IN_STOCK',
-        lastChecked: '15 mins ago',
-        lastCheckedTimestamp: Date.now() - 15 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true,
         dataSourceType: 'LOCAL_CATALOG'
       },
@@ -223,8 +223,8 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
         rebateDiscount: 0,
         estimatedTotal: 34.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '20 mins ago',
-        lastCheckedTimestamp: Date.now() - 20 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: false,
         dataSourceType: 'LOCAL_CATALOG'
       },
@@ -245,8 +245,8 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
         rebateDiscount: 0,
         estimatedTotal: 35.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '30 mins ago',
-        lastCheckedTimestamp: Date.now() - 30 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: false,
         dataSourceType: 'LOCAL_CATALOG'
       }
@@ -306,8 +306,8 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
         rebateDiscount: 0,
         estimatedTotal: 12.98,
         stockStatus: 'IN_STOCK',
-        lastChecked: '8 mins ago',
-        lastCheckedTimestamp: Date.now() - 8 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true,
         dataSourceType: 'LOCAL_CATALOG'
       },
@@ -328,8 +328,8 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
         rebateDiscount: 0,
         estimatedTotal: 14.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '22 mins ago',
-        lastCheckedTimestamp: Date.now() - 22 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: false,
         dataSourceType: 'LOCAL_CATALOG'
       }

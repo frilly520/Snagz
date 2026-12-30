@@ -1,9 +1,9 @@
 import { GoogleGenAI, Type } from '@google/genai';
 import { db } from './db';
 import { pennyService } from './pennyService';
-import { REFERRAL_LINKS } from './referralLinks';
-import { FREE_FOOD_OFFERS } from './seo';
-import { getCVSEcosystemDeals } from './cvsEcosystem';
+import { REFERRAL_LINKS, REFERRAL_DISCLOSURE, REFERRAL_CHECKED_AT } from './referralLinks';
+import { FREE_FOOD_OFFERS, FREE_FOOD_CHECKED_AT, liveFreeFoodOffers } from './seo';
+import { dealMoney } from '../src/utils/dealHonesty';
 import { 
   Deal,
   NaturalSearchIntent, 
@@ -268,26 +268,19 @@ function fmtEndsShort(iso?: string): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
 }
 
-// All deals ZIG may quote: db.deals plus the CVS ecosystem merged
-// synchronously by id, so the 26 CVS-week deals are present even on a cold
-// start before the async adapter harvest finishes.
+// All deals ZIG may quote: the canonical live set (db.getLiveDeals) —
+// same deals/counts as API/homepage/SEO. Expired and dateless-past-TTL
+// deals are not in it and are never quoted as live.
 function allZigDeals(): Deal[] {
-  const byId = new Map<string, Deal>();
-  for (const d of db.deals || []) if (d && d.id) byId.set(d.id, d);
-  try {
-    for (const d of getCVSEcosystemDeals()) if (d && d.id) byId.set(d.id, d);
-  } catch {
-    // Ecosystem unavailable — fall back to db only.
-  }
-  return [...byId.values()];
+  return db.getLiveDeals();
 }
 
 function liveZigDeals(): Deal[] {
-  return allZigDeals().filter(hasFutureExpiry);
+  return db.getLiveDeals();
 }
 
 function findZigDeal(id: string): Deal | undefined {
-  return allZigDeals().find((d) => d.id === id);
+  return db.getLiveDeals().find((d) => d.id === id);
 }
 
 function coreProductKeyZig(d: Deal): string {
@@ -335,7 +328,11 @@ function renderRecipe(d: Deal, heading: string): string {
       ? ` (${moneyFmt(r.effectiveNetPerUnit)} each)`
       : '';
   lines.push(`- 🎯 **Effective net cost**: **${moneyFmt(r.effectiveNetCost)} total${per}**`);
+  lines.push(`- 🎯 **${dealMoney(d).label}**`);
   lines.push(`- ⏰ **${d.expiration.label}**`);
+  const clip = (d as any).clipLink;
+  if (clip) lines.push(`- ✂️ Clip: ${clip.label} — ${clip.url}`);
+  for (const w of (d as any).stackWarnings || []) lines.push(`- ⚠️ ${w}`);
   return lines.join('\n');
 }
 
@@ -366,17 +363,18 @@ const VERIFIED_PROMO_CODES: {
   code: string | null;
   priceLine: string;
   ends: string;
+  endsDate: string;
   note: string;
 }[] = [
-  { test: /nike/, product: 'Nike (Dunk Low / Air Force 1)', code: 'CYBER', priceLine: 'Extra 25% off — Dunk Low from $63.97, Air Force 1 \'07 LV8 $62.23', ends: 'Dec 9, 2026', note: 'Free shipping $50+ for Nike members, otherwise $5 flat rate.' },
-  { test: /fosi/, product: 'Fosi Audio StepSense C1 Gaming Audio DAC', code: 'FAC115', priceLine: '$42.50', ends: 'Dec 9, 2026', note: 'Free shipping.' },
-  { test: /olight/, product: 'OLIGHT PL X Compact 1200-Lumen Tactical Flashlight', code: 'OLIGHT', priceLine: 'Extra 10% off $86.99 = $78.29', ends: 'Dec 6, 2026 at 11:58 PM CT', note: 'Free shipping w/ Prime. Card net $78.29; title says $78.30 — rounding.' },
-  { test: /iphone case|iphone.*gift box|gift box/, product: 'iPhone Case & Apple Watch Band Gift Box', code: '9BIUGVV4', priceLine: '$29.99', ends: 'Dec 24, 2026', note: 'The card says ends Dec 4, but the code itself is good until 12/24/2026 per the description — Dec 24 is the code expiry. Clip any visible on-page coupon first.' },
-  { test: /citizen/, product: "Refurbished 43mm Citizen Men's Carson Chronograph Eco-Drive", code: 'OWDCYBER25', priceLine: 'From $165', ends: 'Dec 9, 2026', note: 'eBay, free shipping.' },
-  { test: /tissot/, product: 'Tissot Chemin Des Tourelles 39mm Automatic', code: 'SAVE10GA', priceLine: '$340.50', ends: 'Dec 9, 2026', note: 'Jomashop, free shipping. Previous front-page price $475.' },
-  { test: /dog bed/, product: 'Comfort Expression Waterproof Orthopedic Bolster Dog Bed', code: '892LZPPN', priceLine: '$39.99 −50% = $19.99', ends: 'Dec 9, 2026', note: 'Free shipping w/ Prime or $35+.' },
-  { test: /koackl/, product: 'Koackl 25.8" Propane Torch Gun', code: null, priceLine: '$28.99', ends: 'Dec 9, 2026', note: 'The card says "$49.99 −42% w/ promo code" but names NO code — I will not invent one.' },
-  { test: /vonuv/, product: 'VONUV 3-in-1 20W Charger', code: null, priceLine: '$8.99', ends: 'Dec 9, 2026', note: 'The card says "$17.99 −50% off when you apply" but names NO code — I will not invent one.' },
+  { test: /nike/, product: 'Nike (Dunk Low / Air Force 1)', code: 'CYBER', priceLine: 'Extra 25% off — Dunk Low from $63.97, Air Force 1 \'07 LV8 $62.23', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'Free shipping $50+ for Nike members, otherwise $5 flat rate.' },
+  { test: /fosi/, product: 'Fosi Audio StepSense C1 Gaming Audio DAC', code: 'FAC115', priceLine: '$42.50', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'Free shipping.' },
+  { test: /olight/, product: 'OLIGHT PL X Compact 1200-Lumen Tactical Flashlight', code: 'OLIGHT', priceLine: 'Extra 10% off $86.99 = $78.29', ends: 'Dec 6, 2026 at 11:58 PM CT', endsDate: '2026-12-06', note: 'Free shipping w/ Prime. Card net $78.29; title says $78.30 — rounding.' },
+  { test: /iphone case|iphone.*gift box|gift box/, product: 'iPhone Case & Apple Watch Band Gift Box', code: '9BIUGVV4', priceLine: '$29.99', ends: 'Dec 24, 2026', endsDate: '2026-12-24', note: 'The card says ends Dec 4, but the code itself is good until 12/24/2026 per the description — Dec 24 is the code expiry. Clip any visible on-page coupon first.' },
+  { test: /citizen/, product: "Refurbished 43mm Citizen Men's Carson Chronograph Eco-Drive", code: 'OWDCYBER25', priceLine: 'From $165', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'eBay, free shipping.' },
+  { test: /tissot/, product: 'Tissot Chemin Des Tourelles 39mm Automatic', code: 'SAVE10GA', priceLine: '$340.50', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'Jomashop, free shipping. Previous front-page price $475.' },
+  { test: /dog bed/, product: 'Comfort Expression Waterproof Orthopedic Bolster Dog Bed', code: '892LZPPN', priceLine: '$39.99 −50% = $19.99', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'Free shipping w/ Prime or $35+.' },
+  { test: /koackl/, product: 'Koackl 25.8" Propane Torch Gun', code: null, priceLine: '$28.99', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'The card says "$49.99 −42% w/ promo code" but names NO code — I will not invent one.' },
+  { test: /vonuv/, product: 'VONUV 3-in-1 20W Charger', code: null, priceLine: '$8.99', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'The card says "$17.99 −50% off when you apply" but names NO code — I will not invent one.' },
 ];
 
 const VERIFIED_SALE_PRICES: {
@@ -385,16 +383,24 @@ const VERIFIED_SALE_PRICES: {
   priceLine: string;
   store: string;
   ends: string;
+  endsDate: string;
   note: string;
 }[] = [
-  { test: /dewalt.*chainsaw|chainsaw/, product: 'DeWALT FLEXVOLT 60V MAX 14" Brushless Top Handle Chainsaw Kit', priceLine: '**$449.00**', store: 'Home Depot', ends: 'Dec 9, 2026', note: 'Free shipping.' },
-  { test: /bose.*quietcomfort|quietcomfort ultra/, product: 'Bose QuietComfort Ultra 2nd Gen Over-Ear NC Headphones (Driftwood Sand)', priceLine: '**$349.00**', store: 'Amazon', ends: 'Dec 9, 2026', note: 'Free shipping.' },
-  { test: /muscle rack/, product: '60" x 36" x 18" Muscle Rack 4-Tier Steel & Particleboard Shelving', priceLine: '**$31.45** — NOT $1.00 (the $1.00 on the card is the Walmart+ $1 trial, not the price)', store: 'Walmart', ends: 'Dec 9, 2026', note: 'Free shipping w/ Walmart+ or $35+.' },
-  { test: /nike.*dunk|dunk low/, product: "Nike Women's Dunk Low Shoes (various colors)", priceLine: 'From **$63.97 − 25% with code CYBER (≈ $47.98)** — NOT $5.00 (the $5.00 is flat-rate shipping for non-members)', store: 'Nike', ends: 'Dec 9, 2026', note: 'Free shipping $50+ for Nike members.' },
-  { test: /transformers/, product: '5.5" Hasbro Transformers NFL Robot-to-Helmet Action Figure', priceLine: '**$10.00** — NOT $1.00 (the $1.00 on the card is the Walmart+ $1 trial)', store: 'Walmart', ends: 'Dec 9, 2026', note: '' },
-  { test: /tylenol/, product: '24-Count Tylenol PM Extra Strength Caplets (500mg)', priceLine: '**$1.98 or $3.99 — the card disagrees with itself, so I will not state either as certain** (50% off $7.99 list)', store: 'Amazon', ends: 'Dec 8, 2026', note: 'Card net $1.98, card text says "$3.99 after coupon".' },
-  { test: /yinker/, product: 'Yinker 8-in-1 USB-C Hub Docking Station (4K HDMI, 100W PD)', priceLine: '**No certain price** — title $15.59, card net $10.40, text says $25.99 − … (truncated)', store: 'Amazon', ends: 'Dec 9, 2026', note: 'Three different figures on one card. I will not state a price as certain.' },
+  { test: /dewalt.*chainsaw|chainsaw/, product: 'DeWALT FLEXVOLT 60V MAX 14" Brushless Top Handle Chainsaw Kit', priceLine: '**$449.00**', store: 'Home Depot', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'Free shipping.' },
+  { test: /bose.*quietcomfort|quietcomfort ultra/, product: 'Bose QuietComfort Ultra 2nd Gen Over-Ear NC Headphones (Driftwood Sand)', priceLine: '**$349.00**', store: 'Amazon', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'Free shipping.' },
+  { test: /muscle rack/, product: '60" x 36" x 18" Muscle Rack 4-Tier Steel & Particleboard Shelving', priceLine: '**$31.45** — NOT $1.00 (the $1.00 on the card is the Walmart+ $1 trial, not the price)', store: 'Walmart', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'Free shipping w/ Walmart+ or $35+.' },
+  { test: /nike.*dunk|dunk low/, product: "Nike Women's Dunk Low Shoes (various colors)", priceLine: 'From **$63.97 − 25% with code CYBER (≈ $47.98)** — NOT $5.00 (the $5.00 is flat-rate shipping for non-members)', store: 'Nike', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'Free shipping $50+ for Nike members.' },
+  { test: /transformers/, product: '5.5" Hasbro Transformers NFL Robot-to-Helmet Action Figure', priceLine: '**$10.00** — NOT $1.00 (the $1.00 on the card is the Walmart+ $1 trial)', store: 'Walmart', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: '' },
+  { test: /tylenol/, product: '24-Count Tylenol PM Extra Strength Caplets (500mg)', priceLine: '**$1.98 or $3.99 — the card disagrees with itself, so I will not state either as certain** (50% off $7.99 list)', store: 'Amazon', ends: 'Dec 8, 2026', endsDate: '2026-12-08', note: 'Card net $1.98, card text says "$3.99 after coupon".' },
+  { test: /yinker/, product: 'Yinker 8-in-1 USB-C Hub Docking Station (4K HDMI, 100W PD)', priceLine: '**No certain price** — title $15.59, card net $10.40, text says $25.99 − … (truncated)', store: 'Amazon', ends: 'Dec 9, 2026', endsDate: '2026-12-09', note: 'Three different figures on one card. I will not state a price as certain.' },
 ];
+
+/** Historical Dec 2 card tables: an entry is quotable as live ONLY until
+ * its real end date. After that ZIG says it expired — codes/prices from
+ * these tables are never presented as current. */
+function tableEntryLive(e: { endsDate: string }, now = Date.now()): boolean {
+  return e.endsDate >= new Date(now).toISOString().slice(0, 10);
+}
 
 // --- Store-aware lookup (Dec 3, 2026) --------------------------------------
 // Root cause of the store-routing bug: the router had a CVS-only lookup
@@ -506,9 +512,9 @@ function storeDeals(store: string): Deal[] {
 function storeDatelessDeals(store: string): Deal[] {
   const EXCLUDE = /domino|macbook|apple music|sephora sample/;
   const byProduct = new Map<string, Deal>();
-  for (const d of allZigDeals()) {
+  for (const d of liveZigDeals()) {
     if (canonicalStore(d.storeName) !== store) continue;
-    if (getDealEndMs(d) !== null) continue; // dated (or expired) — not dateless
+    if (getDealEndMs(d) !== null) continue; // dateless but within source TTL (canonical set) // dated (or expired) — not dateless
     if (d.expiration?.isExpired) continue;
     if (d.savingsRecipe) continue; // fallback is shelf prices only, never stacks
     if (EXCLUDE.test(`${d.id} ${d.title}`.toLowerCase())) continue;
@@ -523,9 +529,8 @@ function storeDatelessDeals(store: string): Deal[] {
 // One-line rendering for a runner-up deal: price, ends, and the honesty
 // label (sale-price-only deals are never presented as verified stacks).
 function storeDealLine(d: Deal, forceSaleOnly = false): string {
-  const net = dealNet(d);
   const saleOnly = !d.savingsRecipe || forceSaleOnly ? ' — sale price only, stack unverified' : '';
-  return `**${d.title}** — net **${moneyFmt(net)}**, ${d.expiration.label}${saleOnly}`;
+  return `**${d.title}** — ${dealMoney(d).label}, ${d.expiration.label}${saleOnly}`;
 }
 
 // Cheapest verified deal at a store (+ 2 runner-ups). The top deal renders
@@ -590,17 +595,17 @@ function storeAnswer(lower: string): string | null {
     return `### ⏰ Deals expiring soon at ${store}\n${lines}`;
   }
   if (/free/.test(lower)) {
-    const freebies = storeDeals(store).filter((d) => dealNet(d) === 0);
+    const freebies = storeDeals(store).filter((d) => dealMoney(d).isTrulyFree);
     if (freebies.length) {
       const lines = freebies.slice(0, 5).map((d, i) => `${i + 1}. ${storeDealLine(d)}`).join('\n');
       return `### 🎁 Free deals at ${store}\n${lines}`;
     }
     const cheapest = storeDeals(store).slice(0, 3);
     if (!cheapest.length) {
-      return `### 🎁 Free deals at ${store}\nNo $0.00 deals and no verified ${store} deals are live right now.`;
+      return `### 🎁 Free deals at ${store}\nNo $0-at-checkout deals and no live ${store} deals are in the database right now.`;
     }
     const lines = cheapest.map((d, i) => `${i + 1}. ${storeDealLine(d)}`).join('\n');
-    return `### 🎁 Free deals at ${store}\nNo $0.00 ${store} deals are verified live right now — the cheapest ${store} deals are:\n${lines}`;
+    return `### 🎁 Free deals at ${store}\nNo $0-at-checkout ${store} deals are live right now (net-zero after rewards is not free) — the cheapest ${store} deals are:\n${lines}`;
   }
   return storeBestDealBlock(store, `Best deals at ${store} this week`);
 }
@@ -614,13 +619,13 @@ function pennyAnswer(lower: string, pennyResult: any): string | null {
   }
   const activePennies = (pennyResult.items || []).filter((i: any) => i.status === 'CONFIRMED_PENNY').slice(0, 4);
   const pennyLines = activePennies.map((p: any) =>
-    `• **${p.productName}** (${p.brand})\n  - **UPC**: \`${p.upc}\` | **Was**: ~~$${p.previousPrice.toFixed(2)}~~ -> **Now**: **$0.01** (99.9% off!)\n  - **Markdown Type**: ${p.seasonalInfo || 'Clearance cycle'}\n  - **Status**: Confirmed Penny (${p.confidence}% confidence, verified ${p.lastVerifiedRelative})`
+    `• **${p.productName}** (${p.brand})\n  - **UPC**: \`${p.upc}\` | **Was**: ~~$${p.previousPrice.toFixed(2)}~~ -> **Now**: **$0.01** (99.9% off!)\n  - **Markdown Type**: ${p.seasonalInfo || 'Clearance cycle'}\n  - **Status**: Reported penny — no verified confidence score on file; scan in the DG app to confirm`
   ).join('\n\n');
 
   return `### 🎯 ZIG's Dollar General Penny List Radar (Current $0.01 Finds)
 Yes! Dollar General drops clearance items to **$0.01** every Tuesday morning after items complete their clearance markdown cycle (25% -> 50% -> 70% -> 90% -> 1¢).
 
-Here are the highest-confidence items currently confirmed at **$0.01**:
+Here are the reported penny items (verify by scanning — penny pricing varies by store):
 
 ${pennyLines}
 
@@ -634,7 +639,7 @@ ${pennyLines}
 function referralAnswer(lower: string): string | null {
   const pick = (id: string) => REFERRAL_LINKS.find((r) => r.id === id);
   const renderOne = (r: (typeof REFERRAL_LINKS)[number]): string =>
-    `### 💸 ${r.name}\n- **You get: ${r.payout}**\n- Friend gets: ${r.friendGets}\n- The catch: ${r.catch}\n- Link: ${r.url}${r.code ? `\n- Code: **${r.code}**` : ''}`;
+    `### 💸 ${r.name}\n- **You get: ${r.payout}**\n- Friend gets: ${r.friendGets}\n- The catch: ${r.catch}\n- Link: ${r.url}${r.code ? `\n- Code: **${r.code}**` : ''}\n\n*${REFERRAL_DISCLOSURE}*`;
   if (/rakuten/.test(lower)) {
     const r = pick('rakuten');
     return r ? renderOne(r) : null;
@@ -664,17 +669,17 @@ There is no legit $0 / zero-work $20-a-day method. Ads need roughly 1,000–2,00
     return `### 💸 Free money — referral bonuses that actually pay
 ${lines}
 
-The honest math on $20 a day: no legit $0 / zero-work $20 a day exists. Referrals are the fast track (1 Rakuten referral = $30) while SEO compounds over 3–6 months. Full details, links and codes are on the /free-money page.`;
+The honest math on $20 a day: no legit $0 / zero-work $20 a day exists. Referrals are the fast track (1 Rakuten referral = $30) while SEO compounds over 3–6 months. Full details, links and codes are on the /free-money page.\n\n*${REFERRAL_DISCLOSURE}*`;
   }
   return null;
 }
 
 // 3. Free food (F1–F7) — BEFORE the generic free branch.
 function freeFoodAnswer(lower: string): string | null {
-  const items = (kind: string) => FREE_FOOD_OFFERS.filter((o) => o.kind === kind);
+  const items = (kind: string) => liveFreeFoodOffers().filter((o) => o.kind === kind);
   const line = (o: (typeof FREE_FOOD_OFFERS)[number]) => `- **${o.name}** — ${o.detail} (${o.where})`;
   const isPantry = (o: (typeof FREE_FOOD_OFFERS)[number]) => /pantry|cupboard|service center|holy trinity/i.test(o.name);
-  const byName = (re: RegExp) => FREE_FOOD_OFFERS.find((o) => re.test(o.name.toLowerCase()));
+  const byName = (re: RegExp) => liveFreeFoodOffers().find((o) => re.test(o.name.toLowerCase()));
 
   if (/dunkin|smoothie king/.test(lower)) {
     return `### 🥤 No — the Dunkin' and Smoothie King free drinks are EXPIRED.
@@ -757,6 +762,9 @@ function promoCodeAnswer(lower: string): string | null {
   for (const entry of VERIFIED_PROMO_CODES) {
     if (!entry.test.test(lower)) continue;
     const live = liveZigDeals().find((d) => entry.test.test((d.title || '').toLowerCase()));
+    if (!live && !tableEntryLive(entry)) {
+      return `### 🏷️ ${entry.product}\nThat offer **ended ${entry.ends}** — it is not live now, and I won't present its old code/price as current. Ask me for current promo codes and I'll list only live ones.`;
+    }
     if (live && live.code) {
       const ends = live.expiration?.expirationDate
         ? fmtEndsShort(live.expiration.expirationDate)
@@ -764,7 +772,7 @@ function promoCodeAnswer(lower: string): string | null {
       return `### 🏷️ ${live.title}\n- **Code: ${live.code}**\n- Price: **${moneyFmt(live.estimatedFinalPrice ?? live.currentPrice)}**\n- Ends: ${ends}\n- Store: ${live.storeName}`;
     }
     if (live && !live.code) {
-      return `### 🏷️ ${entry.product}\n**No code is shown on the card** — ${entry.note}\n- Price: **${entry.priceLine}**\n- Ends: ${entry.ends}`;
+      return `### 🏷️ ${live.title}\nNo promo code is on the live record. ${dealMoney(live).label} at ${live.storeName}, ${live.expiration.label}. The old ${entry.ends} offer has ended.`;
     }
     if (entry.code) {
       return `### 🏷️ ${entry.product}\n- **Code: ${entry.code}** — ${entry.priceLine}\n- Ends: ${entry.ends}\n- ${entry.note}\n\n*Verified from the site card on Dec 2 — this deal has rotated out of today's live feed, so confirm the code on the store page before you go.*`;
@@ -777,11 +785,18 @@ function promoCodeAnswer(lower: string): string | null {
     if (/cvs|colgate|crest|gain|tide|pampers|poise|elvive|neutrogena|gillette|bounty|charmin|quaker|cottonelle|revlon|digiorno|conair|honey bunches|nature valley|therabreath|special k|nivea|softsoap|burt/.test(lower)) {
       return null;
     }
-    // Generic "what promo codes are there" — list the verified codes.
-    const lines = VERIFIED_PROMO_CODES.map((e) =>
-      e.code ? `- **${e.product}**: code **${e.code}** — ${e.priceLine} (ends ${e.ends})` : `- **${e.product}**: NO code is shown on the card — ${e.priceLine} (ends ${e.ends})`
-    ).join('\n');
-    return `### 🏷️ Promo codes on Snagz right now\n${lines}\n\nKoackl and VONUV show NO code on their cards — I will not invent one for them.`;
+    // Generic list: live codes only (canonical promo set + any table
+    // entry still within its real end date). Expired Dec 2 codes pulled.
+    const liveCodes = db.getLivePromoCodes().slice(0, 12);
+    const tableLive = VERIFIED_PROMO_CODES.filter((e) => tableEntryLive(e) && e.code);
+    if (!liveCodes.length && !tableLive.length) {
+      return `### 🏷️ Promo codes\nNo live promo codes are in the database right now. The early-December codes have expired — I won't list them as current.`;
+    }
+    const lines = [
+      ...tableLive.map((e) => `- **${e.product}**: code **${e.code}** — ${e.priceLine} (ends ${e.ends})`),
+      ...liveCodes.map((c) => `- **${c.storeName}**: code **${c.code}** — ${c.discount} (${c.verificationStatus.toLowerCase()}, ${c.expirationLabel || c.lastVerified})`),
+    ].join('\n');
+    return `### 🏷️ Promo codes live on Snagz right now\n${lines}\n\nCodes are unverified unless marked checkout-tested. Using a promo code can void cashback-portal earnings.`;
   }
   if (/code/.test(lower)) {
     const words = lower
@@ -837,7 +852,7 @@ ${live}`;
         ? renderRecipe(d, '### Live CoverGirl deal — Target')
         : '';
     return `### ❌ No — CoverGirl is NOT a live moneymaker.
-The CoverGirl $1.02 moneymaker at CVS was a September deal — it expired Sept 5, 2026. The old Target deal (pay $1.49, $1.50 Ibotta = +$0.01) is dead too — the palette is $9.89 at Target.com now, not $4.49. The live CoverGirl deal this week is the Perfect Blend Eyeliner Pencil: $4.59 minus a $3/1 SmartSource insert coupon (Dec 4 insert, exp Dec 17) = $1.59. It needs the physical newspaper insert — no Target Circle digital, no eye-product Ibotta.
+The CoverGirl $1.02 moneymaker at CVS was a September deal — it expired Sept 5, 2026. The old Target deal (pay $1.49, $1.50 Ibotta = +$0.01) is dead too. A Perfect Blend Eyeliner deal was checked Dec 3, 2026 ($4.59 − $3/1 insert exp Dec 17 = $1.59) — that insert has expired; only a live record below counts as current.
 
 ${live}`;
   }
@@ -942,19 +957,18 @@ function moneyMakerAnswer(lower: string): string | null {
   // Store-aware: "Walgreens money maker" is answered from Walgreens deals
   // only — never the site-wide list, and never another store's deal.
   const store = detectStore(lower);
-  const mmDeals = liveZigDeals().filter(
-    (d) =>
-      (d.isMoneyMaker || (d.moneyMakerAmount && d.moneyMakerAmount > 0)) &&
-      netProfit(d) > 0 &&
-      (!store || canonicalStore(d.storeName) === store)
-  );
+  const mmDeals = liveZigDeals().filter((d) => {
+    const m = dealMoney(d);
+    return m.net !== null && m.net < 0 && m.checkoutToday !== null &&
+      (!store || canonicalStore(d.storeName) === store);
+  });
   if (!mmDeals.length) {
     if (store) {
       return `### 💰 Money makers at ${store}
-No verified money maker is live at ${store} this week — on every current ${store} deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
+No money maker is live at ${store} right now — on every current ${store} deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
     }
-    return `### 💰 ZIG's Verified Money Makers
-No verified money maker is live this week — on every current deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
+    return `### 💰 ZIG's Money Makers
+No money maker is live right now — on every current deal the rewards don't beat what you pay at the register. Check back when the next weekly ad drops.`;
   }
   const lines = mmDeals.slice(0, 5).map((d, i) => {
     const pay = d.savingsRecipe?.outOfPocketToday ?? d.outOfPocketPrice ?? 0;
@@ -986,24 +1000,16 @@ function bestDealAnswer(lower: string): string | null {
   // Colgate" is the Colgate recipe, "cheapest game" is the games branch.
   if (/game/.test(lower)) return null;
   if (/colgate|gain|tide|crest|poise|elvive|neutrogena|gillette|venus|bounty|charmin|quaker|cottonelle|revlon|digiorno|conair|honey bunches|nature valley|therabreath|special k|nivea|softsoap|burt|pampers|dr pepper/.test(lower)) return null;
-  const d = colgateDeal();
-  const colgateLine =
-    d && d.savingsRecipe && hasFutureExpiry(d)
-      ? `**Cheapest CVS deal: Colgate — ${moneyFmt(d.savingsRecipe.effectiveNetCost)} total (${moneyFmt(d.savingsRecipe.effectiveNetPerUnit)} each)** — 2 for $8, −$2/2 digital (exp Dec 13), pay $6, +$5 ECB limit 1, ad ends Dec 5. NOT a moneymaker.`
-      : '**Cheapest CVS deal: Colgate — $1.00 total / $0.50 each** (2 for $8, −$2/2 digital exp Dec 13, pay $6, +$5 ECB limit 1, ad ends Dec 5). NOT a moneymaker.';
-  const games = liveZigDeals()
-    .filter((g) => (g.savingsRecipe?.effectiveNetCost ?? g.estimatedFinalPrice) === 0)
-    .slice(0, 3);
-  const gameLines =
-    games.map((g) => `- **${g.title}** (${g.storeName}) — $0.00, ${g.expiration.label}`).join('\n') ||
-    '- Free games on the /freebies page (they change daily).';
-  return `### 🏆 Best deal on the site this week
-${colgateLine}
-
-**Cheapest overall: the $0.00 free games:**
-${gameLines}
-
-There is **no moneymaker and no $0.00 CVS deal this week**.`;
+  const ranked = liveZigDeals()
+    .filter((d) => dealMoney(d).net !== null)
+    .sort((a, b) => (dealMoney(a).net ?? 9999) - (dealMoney(b).net ?? 9999));
+  if (!ranked.length) {
+    return `### 🏆 Best deal right now\nNo live deals are in the database right now — check the /deals page when the next weekly ads land.`;
+  }
+  const lines = ranked.slice(0, 5).map((d, i) => `${i + 1}. ${storeDealLine(d)} (${d.storeName})`).join('\n');
+  const mm = ranked.filter((d) => (dealMoney(d).net ?? 0) < 0).length;
+  const free = ranked.filter((d) => dealMoney(d).isTrulyFree).length;
+  return `### 🏆 Best deals right now (lowest net first)\n${lines}\n\n${mm ? `${mm} moneymaker(s) live. ` : 'No moneymaker is live right now. '}${free ? `${free} deal(s) are $0 at checkout.` : 'No deal is $0 at checkout right now — net-zero after rewards is shown as pay/earn/net, never FREE.'}`;
 }
 
 // Shared 98%-rule caveat for the Gain Liquid 3-pack ($29.97 pre-coupon).
@@ -1227,6 +1233,9 @@ function salePriceAnswer(lower: string): string | null {
   for (const entry of VERIFIED_SALE_PRICES) {
     if (!entry.test.test(lower)) continue;
     const live = liveZigDeals().find((d) => entry.test.test((d.title || '').toLowerCase()));
+    if (!live && !tableEntryLive(entry)) {
+      return `### 🛒 ${entry.product}\nThat sale **ended ${entry.ends}** at ${entry.store} — the old price is not live now. Check the /deals page for current ${entry.store} prices.`;
+    }
     const ends = live
       ? live.expiration?.label || entry.ends
       : entry.ends;
@@ -1341,8 +1350,7 @@ function freeAnswer(lower: string): string | null {
   const EXCLUDE = /sephora|apple music|national park|domino|macbook|colgate/;
   const freeDeals = liveZigDeals().filter((d) => {
     if (EXCLUDE.test(`${d.id} ${d.title}`.toLowerCase())) return false;
-    const net = d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice;
-    return net === 0;
+    return dealMoney(d).isTrulyFree; // FREE = checkout $0, not net-zero
   });
   const closest = cvsWeekDeals()
     .slice(0, 3)
@@ -1419,28 +1427,66 @@ function answerFromVerifiedData(lower: string, pennyResult: any): string | null 
   return null;
 }
 
-const GENERIC_INTRO = `### ⚡ Hey, I’m ZIG — Your Deal Hunter!
-I hunt down verified coupons, compute real-time Savings Recipes, and calculate your exact out-of-pocket costs across 100+ retailers.
+// Live facts for Gemini — generated from the canonical live set at call
+// time. No hardcoded deal/price/code is presented as current; historical
+// traps are labeled historical.
+export function liveFacts(): string {
+  const deals = db.getLiveDeals();
+  const counts = db.getLiveCounts();
+  const free = deals.filter((d) => dealMoney(d).isTrulyFree);
+  const mm = deals.filter((d) => (dealMoney(d).net ?? 0) < 0 && dealMoney(d).checkoutToday !== null);
+  const promos = db.getLivePromoCodes();
+  const food = liveFreeFoodOffers();
+  const storeCounts = Object.entries(counts.byStoreId).map(([k, v]) => `${k.replace(/^store-/, '')}: ${v}`).join(', ');
+  return `LIVE FACTS (generated now from the canonical live set — never contradict them, never quote a deal/price/code not in the snapshot):
+- Live deals: ${counts.total} total, CVS: ${counts.cvs}. By store: ${storeCounts || 'none'}.
+- FREE means checkout today is $0. Net-zero after delayed rewards is "Pay $X, earn $Y back (net $0)" — never FREE. Truly-free live deals: ${free.length}. Moneymakers (net < 0): ${mm.length}.
+- Live promo codes: ${promos.length} (${promos.filter((c) => c.verificationStatus === 'VERIFIED').length} checkout-tested; the rest unverified). Never invent a code. A promo code can void cashback-portal earnings; never invent a portal rate.
+- Referral links are monetized referral links; amounts checked ${REFERRAL_CHECKED_AT}, can change. ${REFERRAL_DISCLOSURE}
+- Free food offers still within their stated dates (checked ${FREE_FOOD_CHECKED_AT}): ${food.map((o) => o.name).join('; ') || 'none'}. Dated offers past their end are expired — never present them as claimable. Pickup/in-store only, no delivery.
+- Historical traps — NEVER present as live: Colgate/Crest/CoverGirl/Elvive/Hallmark September moneymaker/free recipes; Tide PODS Spend-$20-Get-$5 stale recipe; National Parks $0 (saving on a fee-free day is $35/vehicle, not $100; do not state a next fee-free day); Domino's 50OFFMENU, MacBook flash drop, Apple Music trial, Sephora samples (not on Snagz). Do not recommend free PC games unless a live $0 game is in the snapshot.
+- Trust/reliability/history scores: insufficient data unless the snapshot carries explicit evidence. Never state a confidence percentage from nothing.
+- Answer a store question ONLY with that store's deals. If the snapshot has no match, say so plainly instead of substituting another store or inventing a deal.`;
+}
 
-**Try asking me:**
-- *"What's the best deal at CVS right now?"*
-- *"Find me a money maker."*
-- *"Find me something FREE."*
-- *"I have $20. What should I buy?"*
-- *"Build me the best CVS transaction."*
-- *"What deals are expiring today?"*`;
-
-// VERIFIED FACTS — global truths Gemini must never contradict. Appended to
-// both the Gemini contents and the system instruction.
-const VERIFIED_FACTS = `VERIFIED FACTS — these override anything else in the snapshot; never contradict them:
-- Never present any deal as $0.00 or a moneymaker unless the live snapshot shows a dated verified recipe with that net. Old September/November recipes (Colgate $0.02, Crest, CoverGirl $1.02 at CVS) are dead.
-- National Parks: the last 2026 fee-free day was Nov 11, 2026 (Veterans Day). Saving on a fee-free day is $35 per vehicle, NOT $100. Do NOT state a next fee-free day — 2027 dates are unverified.
-- Referrals: Rakuten $30 standard (friend $30 after $30+ in 90 days, pays quarterly 1-3 months after purchase clears); TopCashback $10 standard ($15 is a friend sign-up promo, not the referral); Ibotta $10 per friend, code TZBFGWY; Capital One Shopping $80 both sides IF targeted, gift cards not cash, 90-120 days total; Fetch 2,000 points (~$2) each, code 8MXB5R, gift cards not cash.
-- Free food: Taco Bell free welcome item, Taco John's free Medium Potato Olés (sign up by Dec 31, 2026), Moe's free queso (Des Moines, not Ankeny). Dunkin' free coffee and Smoothie King free smoothie were Dec 1 only — EXPIRED. $1 drinks: none verified. Delivery: no, pickup / in-store only.
-- Promo codes: never invent a code. The only code verified with a future date is iPhone case 9BIUGVV4 (good to Dec 24, 2026). Early-December codes (Nike CYBER, Fosi FAC115, OLIGHT OLIGHT, Citizen OWDCYBER25, Tissot SAVE10GA, dog bed 892LZPPN) are unverified now — do not present them as live.
-- Stale traps — NEVER present as live: Colgate $0.02 moneymaker (dead September recipe); Crest moneymaker; CoverGirl $1.02 at CVS (expired Sept 5, 2026); National Parks $0.00 (no fee-free day; saving is $35, not $100); Elvive/Hallmark free (Sept deals, ended Sept 5); Tide PODS "Spend $20 Get $5" (stale seed recipe); Dollar General $5 off $25 runs only on select Saturdays — never present it as live unless verified for that Saturday; Huggies at Target old stack; Air Wick Walmart moneymaker (price checked Dec 3, 2026: $7.48); Sonic toothbrush $14.99 (real math $19.99); cervical pillow / Dove body wash (unverified); Domino's 50OFFMENU, Best Buy MacBook Air M3 flash drop, Apple Music trial, Sephora samples — none are on Snagz. PC game giveaways are NOT on Snagz — never recommend free PC games.
-- Corrections: Muscle Rack shelving is $31.45, NOT $1.00. Nike Dunk Low is NOT $5.00 (that is flat-rate shipping for non-members). Transformers action figure is $10.00, NOT $1.00.
-- Store routing: answer a question about Walgreens, Target, Walmart, Dollar General or any other store ONLY with deals at that store — never a CVS deal for a non-CVS store question, and never the generic intro when that store has live deals. Use the per-store cheapest lines in the snapshot.`;
+/**
+ * Graceful AI-offline fallback: answer from local live data where
+ * possible, otherwise a specific honest no-match. Never the generic
+ * intro, never fabricated deals/prices/codes.
+ */
+export function localFallbackAnswer(userMessage: string): string {
+  const lower = (userMessage || '').toLowerCase();
+  const deals = db.getLiveDeals();
+  const counts = db.getLiveCounts();
+  const store = detectStore(lower);
+  const budgetMatch = lower.match(/\$\s?(\d+(?:\.\d+)?)|under\s+(\d+(?:\.\d+)?)/);
+  const budget = budgetMatch ? parseFloat(budgetMatch[1] || budgetMatch[2]) : null;
+  const stop = new Set(['what','where','when','which','deal','deals','best','cheap','cheapest','find','show','list','any','the','for','with','that','this','have','want','need','price','prices','sale','offer','offers','coupon','coupons','free','money','maker','right','now','today','please','zig','snagz','store','stores','under','over','less','than']);
+  const tokens = [...new Set(lower.replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !stop.has(w)))];
+  let pool = deals;
+  if (store) pool = pool.filter((d) => canonicalStore(d.storeName) === store);
+  if (/free/.test(lower)) pool = pool.filter((d) => dealMoney(d).isTrulyFree);
+  if (/money ?maker|profit/.test(lower)) pool = pool.filter((d) => (dealMoney(d).net ?? 0) < 0);
+  if (budget !== null) pool = pool.filter((d) => { const n = dealMoney(d).net; return n !== null && n <= budget; });
+  const scored = pool
+    .map((d) => {
+      const hay = `${d.title} ${d.category || ''} ${d.storeName} ${(d.tags || []).join(' ')}`.toLowerCase();
+      const hits = tokens.filter((t) => hay.includes(t)).length;
+      return { d, hits };
+    })
+    .filter((x) => tokens.length === 0 || x.hits > 0)
+    .sort((a, b) => b.hits - a.hits || (dealMoney(a.d).net ?? 9999) - (dealMoney(b.d).net ?? 9999));
+  const offline = `*AI is offline right now, so I answered from Snagz's live local data (${counts.total} live deals, ${counts.cvs} at CVS) — nothing here is invented.*`;
+  if (scored.length) {
+    const lines = scored.slice(0, 5).map(({ d }, i) => {
+      const link = (d as any).clipLink?.url || d.targetUrl || '';
+      return `${i + 1}. ${storeDealLine(d)} (${d.storeName})${link ? ` — ${link}` : ''}`;
+    }).join('\n');
+    return `### ⚡ Closest live matches${store ? ` at ${store}` : ''}\n${lines}\n\n${offline}`;
+  }
+  const stores = [...new Set(deals.map((d) => d.storeName))].slice(0, 8).join(', ');
+  return `### ⚡ No live match for that\nI searched the live database (${counts.total} deals${store ? `, ${pool.length} at ${store}` : ''}) and found no match for "${userMessage.trim()}" — I won't invent a deal, price, or code.\n\nStores with live deals right now: ${stores || 'none'}. Try a store or product name, "best deal", "free deals", "money maker", or "promo codes".\n\n${offline}`;
+}
 
 export async function askDealAssistant(userMessage: string, conversationHistory: any[] = []): Promise<string> {
   const lower = (userMessage || '').toLowerCase();
@@ -1468,9 +1514,9 @@ export async function askDealAssistant(userMessage: string, conversationHistory:
     return `- CVS: ${d.title} | Pay $${r.outOfPocketToday.toFixed(2)} | Earn $${(r.totalRewardsEarned || 0).toFixed(2)} | Net $${r.effectiveNetCost.toFixed(2)}${r.effectiveNetPerUnit !== undefined ? ` ($${r.effectiveNetPerUnit.toFixed(2)} each)` : ''}${clip} | Ends ${d.expiration.label}`;
   }).join('\n');
   const gameLines = liveZigDeals()
-    .filter((d) => (d.savingsRecipe?.effectiveNetCost ?? d.estimatedFinalPrice) === 0)
+    .filter((d) => dealMoney(d).isTrulyFree)
     .slice(0, 10)
-    .map((d) => `- FREE GAME: ${d.title} (${d.storeName}) — $0.00, ${d.expiration.label}`)
+    .map((d) => `- FREE AT CHECKOUT: ${d.title} (${d.storeName}) — $0.00, ${d.expiration.label}`)
     .join('\n');
   const saleLines = liveZigDeals()
     .filter((d) => d.storeName !== 'CVS Pharmacy' && !d.savingsRecipe && (d.estimatedFinalPrice ?? 0) > 0)
@@ -1485,11 +1531,21 @@ export async function askDealAssistant(userMessage: string, conversationHistory:
     if (!deals.length) return `- ${store}: no verified deals live right now.`;
     return `- ${store} cheapest: ${deals.map((d) => `${d.title} — net ${moneyFmt(dealNet(d))}, ${d.expiration.label}${d.savingsRecipe ? '' : ' (sale price only)'}`).join(' | ')}`;
   }).join('\n');
-  const dealsContext = `CVS WEEK DEALS (Nov 29–Dec 5, 2026 — all end Dec 5):\n${cvsLines}\n\nCHEAPEST VERIFIED DEAL BY STORE (answer a store question ONLY from that store's line):\n${storeLines}\n\nFREE GAMES ($0.00):\n${gameLines}\n\nSALE-PRICE DEALS (sale price only — stack unverified):\n${saleLines}`;
+  const dealsContext = `LIVE CVS RECIPE DEALS:
+${cvsLines || '- none live right now'}
+
+CHEAPEST LIVE DEAL BY STORE (answer a store question ONLY from that store's line):
+${storeLines}
+
+FREE AT CHECKOUT ($0 today):
+${gameLines || '- none'}
+
+SALE-PRICE DEALS (sale price only — stack unverified):
+${saleLines}`;
 
   // Format live Penny List items snapshot
   const pennyContext = pennyResult.items.slice(0, 8).map((p: any) =>
-    `- 1¢ PENNY: ${p.productName} | Brand: ${p.brand} | Retailer: ${p.retailerName} | Status: ${p.status} | UPC: ${p.upc} | Regular: $${p.previousPrice.toFixed(2)} -> Price: $0.01 | Seasonal/Markdown: ${p.seasonalInfo || 'Discontinued'} | Confidence: ${p.confidence}% | Last Verified: ${p.lastVerifiedRelative} | Evidence: ${p.sourceEvidence}`
+    `- 1¢ PENNY: ${p.productName} | Brand: ${p.brand} | Retailer: ${p.retailerName} | Status: ${p.status} | UPC: ${p.upc} | Regular: $${p.previousPrice.toFixed(2)} -> Price: $0.01 | Seasonal/Markdown: ${p.seasonalInfo || 'Discontinued'} | Confidence: insufficient data | Evidence: ${p.sourceEvidence}`
   ).join('\n');
 
   const ai = getAi();
@@ -1523,7 +1579,7 @@ CRITICAL INTEGRITY MANDATES:
    - Rewards/cashback earned back
    - Effective net final cost
 
-${VERIFIED_FACTS}`;
+${liveFacts()}`;
 
       // Gemini fallback chain with a hard timeout per attempt (Dec 6 fix).
       // A single generateContent call used to hang for 150s+ with no reply
@@ -1548,7 +1604,7 @@ ${VERIFIED_FACTS}`;
           const response = await withTimeout(
             ai.models.generateContent({
               model,
-              contents: `Live SNAGZ Database Deals Snapshot:\n${dealsContext}\n\n${VERIFIED_FACTS}\n\nLive SNAGZ 1¢ Penny List Database:\n${pennyContext}\n\nUser Question: ${userMessage}`,
+              contents: `Live SNAGZ Database Deals Snapshot:\n${dealsContext}\n\n${liveFacts()}\n\nLive SNAGZ 1¢ Penny List Database:\n${pennyContext}\n\nUser Question: ${userMessage}`,
               config: {
                 systemInstruction,
                 temperature: 0.25
@@ -1569,8 +1625,8 @@ ${VERIFIED_FACTS}`;
     }
   }
 
-  // 3. Last resort: generic intro (no stale recipes, no invented prices).
-  return GENERIC_INTRO;
+  // 3. AI offline / both models failed: specific local-data fallback.
+  return localFallbackAnswer(userMessage);
 }
 
 /**
@@ -1662,78 +1718,15 @@ export async function analyzeReceipt(receiptTextOrBase64: string, mimeType = 'te
     }
   }
 
-  // Deterministic realistic simulated receipt result
+  // AI offline: honest empty result. Never a simulated receipt.
   return {
-    receiptDate: '2026-08-30',
-    storeName: 'Target Supercenter #1842',
-    totalPaid: 68.42,
-    lineItems: [
-      {
-        name: 'Tide Pods Spring Meadow 81ct',
-        price: 21.49,
-        quantity: 1,
-        category: 'Household',
-        missedDeal: {
-          title: 'Target Circle $3 Mfr Digital Coupon',
-          savings: 3.00,
-          type: 'Manufacturer Digital Coupon'
-        }
-      },
-      {
-        name: 'Bounty Select-A-Size Paper Towels 6pk',
-        price: 18.99,
-        quantity: 1,
-        category: 'Household',
-        missedDeal: {
-          title: '$20 Gift Card with $100 Household Stack',
-          savings: 4.00,
-          type: 'Threshold Promotion'
-        }
-      },
-      {
-        name: 'Crest Pro-Health Toothpaste 3-Pack',
-        price: 10.49,
-        quantity: 1,
-        category: 'Personal Care',
-        missedDeal: {
-          title: 'Ibotta Post-Purchase Rebate Available',
-          savings: 6.00,
-          cashbackAvailable: 6.00,
-          type: 'Receipt Cash Rebate'
-        }
-      },
-      {
-        name: 'Good & Gather Organic Spring Mix 16oz',
-        price: 5.49,
-        quantity: 1,
-        category: 'Grocery'
-      },
-      {
-        name: 'Chobani Greek Yogurt 4-Pack',
-        price: 4.99,
-        quantity: 1,
-        category: 'Grocery',
-        missedDeal: {
-          title: '$1.00 Off 2 Dairy Offer',
-          savings: 1.00,
-          type: 'Store Digital Offer'
-        }
-      }
-    ],
-    totalPotentialSavings: 14.00,
-    rebateOpportunities: [
-      {
-        title: 'Ibotta Crest Toothpaste Cash Rebate',
-        amount: 6.00,
-        instructions: 'Upload this receipt photo to Ibotta within 7 days to claim $6.00 direct cashback.'
-      },
-      {
-        title: 'Fetch Rewards Household Bonus',
-        amount: 1.50,
-        instructions: 'Scan receipt into Fetch for 1,500 bonus points on P&G items.'
-      }
-    ],
-    summary: 'You spent $68.42. By applying the active Target Circle manufacturer coupon and claiming the post-purchase Ibotta rebate, you could have saved approximately $14.00 (20.5% back).'
+    receiptDate: '',
+    storeName: '',
+    totalPaid: 0,
+    lineItems: [],
+    totalPotentialSavings: 0,
+    rebateOpportunities: [],
+    summary: 'AI receipt analysis is offline right now, so this receipt was not analyzed. No savings estimate is available — check Ibotta/Fetch/manufacturer offers for the items you bought.',
   };
 }
 
@@ -2037,7 +2030,7 @@ Output valid JSON adhering strictly to the schema.`;
       // Normalize listings and sort
       const products: PriceFinderProduct[] = parsed.products.map((p: any, idx: number) => {
         const listings: PriceFinderListing[] = (p.listings || []).map((l: any, lIdx: number) => {
-          const itemPrice = Number(l.itemPrice) || 19.99;
+          const itemPrice = Number(l.itemPrice) || 0; // unknown stays unknown, never $19.99
           const shippingPrice = Number(l.shippingPrice) || 0;
           const couponDiscount = Number(l.couponDiscount) || 0;
           const rebateDiscount = Number(l.rebateDiscount) || 0;
@@ -2055,15 +2048,15 @@ Output valid JSON adhering strictly to the schema.`;
             condition: (l.condition as PriceFinderCondition) || 'NEW',
             itemPrice,
             shippingPrice,
-            shippingNote: l.shippingNote || (shippingPrice === 0 ? 'Free Shipping or In-Store Pickup' : `$${shippingPrice.toFixed(2)} Standard Shipping`),
+            shippingNote: l.shippingNote || 'Shipping not verified — check retailer',
             requiredFees,
             couponCode: l.couponCode,
             couponDiscount,
             rebateDiscount,
-            cashbackPercentage: Number(l.cashbackPercentage) || 1.0,
+            cashbackPercentage: Number(l.cashbackPercentage) || 0, // no invented portal rate
             estimatedTotal: calculatedTotal > 0 ? calculatedTotal : itemPrice,
             stockStatus: (l.stockStatus as PriceFinderStockStatus) || 'IN_STOCK',
-            lastChecked: 'Just now',
+            lastChecked: new Date().toISOString().slice(0, 10),
             lastCheckedTimestamp: Date.now()
           };
         }).sort((a: PriceFinderListing, b: PriceFinderListing) => a.estimatedTotal - b.estimatedTotal);
@@ -2077,7 +2070,7 @@ Output valid JSON adhering strictly to the schema.`;
           title: p.title || cleanQuery,
           brand: p.brand || 'Brand',
           modelNumber: p.modelNumber,
-          upc: p.upc || `0${Math.floor(10000000000 + Math.random() * 90000000000)}`,
+          upc: p.upc || '', // never invent a UPC
           category: p.category || 'General',
           image: p.image || 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=600&h=600&q=80',
           isExactMatch: p.isExactMatch,
@@ -2085,24 +2078,27 @@ Output valid JSON adhering strictly to the schema.`;
           specs: p.specs || {},
           vehicleCompatibility: p.vehicleCompatibility,
           unitPriceMetric: p.unitPriceMetric,
-          priceHistory: p.priceHistory || {
-            currentPrice: listings[0]?.estimatedTotal || 29.99,
-            thirtyDayLow: Number(((listings[0]?.estimatedTotal || 29.99) * 0.95).toFixed(2)),
-            thirtyDayAverage: Number(((listings[0]?.estimatedTotal || 29.99) * 1.08).toFixed(2)),
-            ninetyDayLow: Number(((listings[0]?.estimatedTotal || 29.99) * 0.92).toFixed(2))
+          // No price-history evidence from an AI answer: insufficient
+          // data, current price only. Never derived 30/90-day figures.
+          priceHistory: {
+            currentPrice: listings[0]?.estimatedTotal || 0,
+            thirtyDayLow: 0,
+            thirtyDayAverage: 0,
+            ninetyDayLow: 0,
           },
-          dealScore: p.dealScore || {
-            rating: 'GOOD_DEAL',
-            label: '🟢 Good Deal',
-            explanation: 'Priced competitively within current market ranges.',
-            historyConfidence: 'SUFFICIENT'
+          dealScore: {
+            rating: 'FAIR_PRICE',
+            label: 'Insufficient data',
+            explanation: 'No verified price history on file, so no deal rating is claimed.',
+            historyConfidence: 'INSUFFICIENT',
+            historyNote: 'AI-suggested listings are unverified; confirm price/shipping at the retailer.',
           },
           aiAdvisor: p.aiAdvisor,
           zigVerdict: p.zigVerdict || {
             status: 'GOOD_DEAL',
             headline: `Snagz Best Price: $${(listings[0]?.estimatedTotal || 0).toFixed(2)} at ${listings[0]?.retailerName || 'Retailer'}`,
-            explanation: `Compared across verified sellers. ${listings[0]?.retailerName || 'Retailer'} offers the lowest legitimate out-of-pocket price.`,
-            percentageDiff: -8
+            explanation: `Lowest AI-suggested listing — unverified. Confirm price, shipping and stock at ${listings[0]?.retailerName || 'the retailer'} before buying.`,
+            percentageDiff: 0
           },
           listings,
           cheapestListing: listings[0],

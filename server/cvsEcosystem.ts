@@ -99,9 +99,9 @@ export function getCVSEcosystemDeals(): Deal[] {
       moneyMakerAmount: recipe.moneyMakerAmount,
       savingsRecipe: recipe,
       stacking,
-      dealScore: recipe.isMoneyMaker ? 99 : 96,
-      dealScoreLabel: 'Outstanding Deal',
-      dataConfidence: 99,
+      dealScore: null, // sanitizer computes discount depth from real prices
+      dealScoreLabel: 'Insufficient data',
+      dataConfidence: null,
       loyaltyRequired: true,
       loyaltyProgramName: 'CVS ExtraCare',
       loyaltyActionText: 'Scan free CVS ExtraCare card or enter registered phone number at checkout.',
@@ -109,41 +109,23 @@ export function getCVSEcosystemDeals(): Deal[] {
       isWeeklyAdDeal: !!params.weeklyAd,
       weeklyAdInfo: params.weeklyAd,
       verification: {
-        status: 'VERIFIED_ACTIVE',
-        lastChecked: new Date().toISOString(),
-        lastSuccessful: new Date().toISOString(),
-        method: 'official_api_feed',
-        source: 'Official CVS ExtraCare & Circular Feed',
-        confidenceScore: 99,
-        userConfirmations: 430,
-        userFailureReports: 1,
-        lastUserConfirmedAgo: '3 minutes ago',
-        verificationAgeHours: 0.1,
-        isOutdatedVerification: false
+        status: 'UNVERIFIED',
+        lastChecked: '',
+        lastSuccessful: '',
+        method: 'community_consensus',
+        source: 'CVS ecosystem seed data (no observation date on file)',
+        confidenceScore: null,
+        userConfirmations: 0,
+        userFailureReports: 0
       },
       expiration: {
         expirationDate: '2026-09-05T23:59:59Z',
         expirationSource: 'retailer_terms',
-        expirationConfidence: 99,
+        expirationConfidence: null,
         label: 'Weekly Ad (Ends Saturday)',
         isExpiringSoon: false,
         isExpired: false,
         daysRemaining: 6
-      },
-      priceAnalysis: {
-        currentPrice: recipe.saleTotalPrice,
-        originalPrice: recipe.regularTotalPrice,
-        lowestObserved: recipe.outOfPocketToday,
-        highestObserved: recipe.regularTotalPrice,
-        typicalHistoricalPrice: Number((recipe.regularTotalPrice * 0.9).toFixed(2)),
-        isRealDiscount: true,
-        historicalSaleFrequency: 'Frequent',
-        verdict: 'ALL_TIME_LOW',
-        verdictReason: `Legitimate stacked deal: regular retail $${recipe.regularTotalPrice.toFixed(2)} dropped to $${recipe.outOfPocketToday.toFixed(2)} at register, then receiving $${recipe.totalRewardsEarned.toFixed(2)} in ExtraBucks.`,
-        history: [
-          { date: '2026-07-01', price: recipe.regularTotalPrice, retailer: 'CVS Pharmacy' },
-          { date: '2026-08-30', price: recipe.outOfPocketToday, retailer: 'CVS Pharmacy', event: 'Weekly Ad + Digital Coupon Stack' }
-        ]
       },
       howToGetSteps: params.howToGetSteps || [
         'Open the CVS app and sign in with your free ExtraCare account.',
@@ -153,8 +135,8 @@ export function getCVSEcosystemDeals(): Deal[] {
         recipe.totalRewardsEarned > 0 ? `Your receipt will print $${recipe.totalRewardsEarned.toFixed(2)} in ExtraBucks immediately.` : '',
         recipe.totalCashbackRebates > 0 ? `Submit your receipt in the rebate app to claim $${recipe.totalCashbackRebates.toFixed(2)} cashback.` : ''
       ].filter(Boolean),
-      createdAt: new Date().toISOString(),
-      popularityCount: 880,
+      createdAt: '',
+      popularityCount: 0,
       tags: params.tags,
       isFeatured: params.isFeatured
     };

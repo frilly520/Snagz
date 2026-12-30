@@ -259,3 +259,44 @@ export function computeDealScoreAndAdvisor(product: PriceFinderProduct): PriceFi
     aiAdvisor: product.aiAdvisor || advisor
   };
 }
+
+/** Serving sanitizer for price-finder products: static/AI catalog data
+ * carries no verified price history, deal rating, portal rate, or
+ * observation date unless the record itself proves it. */
+export function sanitizePriceFinderProduct(product: PriceFinderProduct): PriceFinderProduct {
+  const listings = (product.listings || []).map((l) => {
+    const n = normalizeListingPricing(l);
+    const ts = typeof n.lastCheckedTimestamp === 'number' && n.lastCheckedTimestamp > 0 ? n.lastCheckedTimestamp : 0;
+    return {
+      ...n,
+      cashbackPercentage: 0,
+      lastChecked: ts ? new Date(ts).toISOString().slice(0, 10) : 'No observation date on file',
+      lastCheckedTimestamp: ts,
+    };
+  });
+  const cheapest = listings.filter((l) => typeof l.estimatedTotal === 'number')
+    .sort((a, b) => (a.estimatedTotal ?? 0) - (b.estimatedTotal ?? 0))[0];
+  return {
+    ...product,
+    listings,
+    cheapestListing: cheapest || listings[0],
+    retailersCheckedCount: listings.length,
+    priceHistory: {
+      currentPrice: cheapest?.estimatedTotal ?? product.priceHistory?.currentPrice ?? 0,
+      thirtyDayLow: 0, thirtyDayAverage: 0, ninetyDayLow: 0,
+    },
+    dealScore: {
+      rating: 'FAIR_PRICE',
+      label: 'Insufficient data',
+      explanation: 'No verified price history on file, so no deal rating is claimed. Confirm price/shipping at the retailer.',
+      historyConfidence: 'INSUFFICIENT',
+    } as any,
+    zigVerdict: {
+      status: 'FAIR_PRICE',
+      headline: cheapest ? `Lowest listed: $${(cheapest.estimatedTotal ?? 0).toFixed(2)} at ${cheapest.retailerName} (unverified)` : 'No verified listing',
+      explanation: 'Catalog/AI listing without a verified observation date — confirm price, shipping and stock at the retailer.',
+      percentageDiff: 0,
+    } as any,
+    similarProducts: (product.similarProducts || []).map((sp: any) => ({ ...sp, dealScore: 'FAIR_PRICE' })),
+  };
+}

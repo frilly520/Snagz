@@ -1,4 +1,5 @@
 import { Deal, PromoCode } from '../types';
+import { isDeadDealHonest, isDeadPromoCodeHonest, dealMoney, outboundLinksForDeal } from './dealHonesty';
 
 export interface PageMetaInput {
   title: string;
@@ -65,19 +66,11 @@ export function updatePageMeta({ title, description, url, image, type = 'website
  * Resolves a safe external retailer URL for a deal, falling back to store domain.
  */
 export function getDealMerchantUrl(deal: Deal): string {
-  const candidates = [
-    deal.directMerchantUrl,
-    deal.targetUrl,
-    (deal as any).directUrl,
-    (deal as any).affiliateUrl,
-    deal.storeDomain ? `https://${deal.storeDomain}` : ''
-  ];
-  for (const raw of candidates) {
-    if (typeof raw === 'string' && /^https?:\/\//i.test(raw.trim())) {
-      return raw.trim();
-    }
-  }
-  return 'https://snagz.vercel.app/';
+  // Affiliate-first ordering; tags/sub-IDs preserved untouched.
+  const links = outboundLinksForDeal(deal);
+  const merchant = links.find((l) => l.kind === 'affiliate' || l.kind === 'merchant');
+  if (merchant) return merchant.url;
+  return deal.storeDomain ? `https://${deal.storeDomain}` : 'https://snagz.vercel.app/';
 }
 
 /**
@@ -97,14 +90,10 @@ export function formatDealShareText(deal: Deal, currencySymbol = '$'): string {
     deal.estimatedFinalPrice ??
     deal.currentPrice;
   const liveExpiry = hasLiveExpiry(deal);
-  const priceLine =
-    typeof netPrice === 'number' && Number.isFinite(netPrice)
-      ? netPrice < 0 && liveExpiry
-        ? `FREE + ${currencySymbol}${Math.abs(netPrice).toFixed(2)} Moneymaker`
-        : netPrice === 0 && liveExpiry
-          ? `${currencySymbol}0.00 FREE`
-          : `${currencySymbol}${netPrice.toFixed(2)}`
-      : deal.discountDisplay || 'Verified Deal';
+  const money = dealMoney(deal);
+  const priceLine = liveExpiry
+    ? money.label
+    : 'Price not verified — deal may have ended';
 
   const parts = [
     `${deal.storeName}: ${getDisplayTitle(deal)}`,
@@ -167,16 +156,7 @@ export async function copyToClipboard(text: string): Promise<boolean> {
  * or explicit status flags.
  */
 export function isDealExpiredNow(deal: Deal): boolean {
-  if (deal.expiration?.isExpired || deal.verification?.status === 'EXPIRED') {
-    return true;
-  }
-  if (deal.expiration?.expirationDate) {
-    const expMs = new Date(deal.expiration.expirationDate).getTime();
-    if (!Number.isNaN(expMs) && expMs < Date.now()) {
-      return true;
-    }
-  }
-  return false;
+  return isDeadDealHonest(deal);
 }
 
 /**
@@ -188,26 +168,13 @@ export function isDealExpiredNow(deal: Deal): boolean {
  * a lie. Display-only rule: the deal data itself is untouched.
  */
 export function hasLiveExpiry(deal: Deal): boolean {
-  if (isExpiryExempt(deal)) return true;
-  const raw = deal.expiration?.expirationDate;
-  if (!raw) return false;
-  const ms = new Date(raw).getTime();
-  return Number.isFinite(ms) && ms > Date.now();
+  return !isDeadDealHonest(deal);
 }
 
-/**
- * Deals that honestly have no expiry date by design — they must not render
- * "Not verified". Free-game giveaways (GamerPower / Epic publish no end
- * date; they end when keys run out) and rollback / everyday-price items
- * with no published end date (explicitly tagged RollbackNoExpiry in the
- * data, e.g. the Airwick Walmart $7.48 rollback). The exemption is explicit
- * in the data — a $0 free_offer, or the RollbackNoExpiry tag — never
- * inferred from a missing date alone, so dateless coupon stacks (e.g. the
- * undetermined Amazon promo-code seeds) still show "Not verified".
- */
+/** No expiry exemptions: dateless deals live only within source TTL. */
 export function isExpiryExempt(deal: Deal): boolean {
-  if (deal.dealType === 'free_offer' && deal.freeClassification === '$0_FREE') return true;
-  return (deal.tags || []).includes('RollbackNoExpiry');
+  void deal;
+  return false;
 }
 
 export function getDealNetPrice(deal: Deal): number | undefined {
@@ -237,20 +204,15 @@ export function isNetVerified(deal: Deal): boolean {
 }
 
 export function isVerifiedMoneyMaker(deal: Deal): boolean {
-  if (!deal.isMoneyMaker || !hasLiveExpiry(deal)) return false;
-  const net = getDealNetPrice(deal);
-  return Boolean(deal.moneyMakerAmount) || (net !== undefined && net < 0);
+  if (!hasLiveExpiry(deal)) return false;
+  const money = dealMoney(deal);
+  return money.net !== null && money.net < 0 && money.checkoutToday !== null;
 }
 
 export function isVerifiedFree(deal: Deal): boolean {
-  if (!hasLiveExpiry(deal)) return false;
-  // "Free" means a net of exactly $0.00 — nothing else. A $0.01 deal is
-  // NOT free (e.g. a Slickdeals "Free S&H" sale mis-tagged $0_FREE), and a
-  // negative net is a moneymaker, not a freebie. The old `net <= 0` rule
-  // let $0.01 deals into the Freebies section and onto the "100% FREE"
-  // badge. freeClassification alone never proves free either.
-  const net = getDealNetPrice(deal);
-  return net !== undefined && net === 0;
+  // FREE only when checkout today is truly $0 — net-zero after delayed
+  // rewards is "Pay $X, earn $Y back", never free.
+  return hasLiveExpiry(deal) && dealMoney(deal).isTrulyFree;
 }
 
 /**
@@ -338,19 +300,7 @@ export function getDisplayDiscount(deal: Deal): string | undefined {
 }
 
 export function isPromoExpiredNow(promo: PromoCode): boolean {
-  if (promo.verificationStatus === 'EXPIRED') return true;
-  if (promo.expirationDate) {
-    // Treat YYYY-MM-DD as end of that calendar day UTC
-    const iso =
-      promo.expirationDate.length <= 10
-        ? `${promo.expirationDate}T23:59:59Z`
-        : promo.expirationDate;
-    const expMs = new Date(iso).getTime();
-    if (!Number.isNaN(expMs) && expMs < Date.now()) {
-      return true;
-    }
-  }
-  return false;
+  return isDeadPromoCodeHonest(promo);
 }
 
 export function formatExpirationShort(expirationDate?: string, fallbackLabel?: string): string | null {

@@ -38,7 +38,6 @@ import { PromoCodesView } from './components/PromoCodesView';
 import { DealHiddenToast } from './components/DealHiddenToast';
 import { BestDealBanner } from './components/BestDealBanner';
 import { PriceDropAlertsDrawer } from './components/PriceDropAlertsDrawer';
-import { PostDealConfirmationModal } from './components/PostDealConfirmationModal';
 import { WhyNotFreeModal } from './components/WhyNotFreeModal';
 import { PrivacyAndSettingsModal } from './components/PrivacyAndSettingsModal';
 import { SavingsTrackerView } from './components/SavingsTrackerView';
@@ -61,8 +60,10 @@ import { AdminDashboard } from './components/AdminDashboard';
 import { SnagzSplashScreen } from './components/SnagzSplashScreen';
 import { DealCardSkeleton } from './components/DealCardSkeleton';
 import { PennyListView } from './components/PennyListView';
+import { MoneyBatchMount } from './components/money/MoneyBatchMount';
 import { PriceFinderView } from './components/PriceFinderView';
 import { hiddenDealsManager } from './services/hiddenDealsManager';
+import { installOutboundClickBeacon } from './services/outboundClick';
 import { testFirestoreConnection, isFirebaseConfigured } from './services/firebase';
 import { buildDealShareUrl, getDisplayDescription, getDisplayDiscount, getDisplayNetPrice, getDisplayTitle, hasLiveExpiry, updatePageMeta } from './utils/seo';
 
@@ -146,7 +147,6 @@ export function App() {
   const [selectedDealForDetails, setSelectedDealForDetails] = useState<Deal | null>(null);
   const [selectedDealForAddToList, setSelectedDealForAddToList] = useState<Deal | null>(null);
   const [selectedDealForWhyNotFree, setSelectedDealForWhyNotFree] = useState<Deal | null>(null);
-  const [dealToConfirm, setDealToConfirm] = useState<Deal | null>(null);
   const [comparisonDeals, setComparisonDeals] = useState<(Deal & { isBestChoice?: boolean })[] | null>(null);
 
   const [isAlertsDrawerOpen, setIsAlertsDrawerOpen] = useState(false);
@@ -161,6 +161,8 @@ export function App() {
 
   // Live countdown to Christmas Day for the homepage promo banner
   const christmasCountdown = useCountdown(CHRISTMAS_2026);
+
+  useEffect(() => { installOutboundClickBeacon(); }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => setIsInitialSplash(false), 400);
@@ -185,6 +187,24 @@ export function App() {
   }, [allDeals, hiddenVersion]);
 
   const visiblePriceDropAlerts = priceDropAlerts.filter(a => !dismissedAlertIds.has(a.id));
+
+  // One count source: category counts are derived from the same full deal
+  // set the homepage/store directory count from, so no surface can show a
+  // divergent number. (API category names still seed the list when the
+  // deal set is empty/loading, with count 0 rather than a stale claim.)
+  const derivedCategories = useMemo(() => {
+    if (visibleAllDeals.length === 0) {
+      return categories.map((c) => ({ name: c.name, count: 0 }));
+    }
+    const counts = new Map<string, number>();
+    for (const d of visibleAllDeals) {
+      const cat = (d.category || 'Other').trim() || 'Other';
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    }
+    return [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+  }, [visibleAllDeals, categories]);
 
   const handleDismissPriceDropAlert = (alertId: string) => {
     setDismissedAlertIds(prev => {
@@ -511,28 +531,6 @@ export function App() {
     }
   };
 
-  // Post Deal Confirmation
-  const handleConfirmSuccess = async (dealId: string, amountSaved: number, code?: string) => {
-    try {
-      await api.confirmSavings(dealId, amountSaved, code);
-      setDeals(prev => prev.map(d => {
-        if (d.id === dealId) {
-          return {
-            ...d,
-            verification: {
-              ...d.verification,
-              userConfirmations: d.verification.userConfirmations + 1,
-              lastUserConfirmedAgo: 'Just now'
-            }
-          };
-        }
-        return d;
-      }));
-    } catch (err) {
-      console.error('Failed to confirm savings:', err);
-    }
-  };
-
   // Store Follow
   const handleToggleFollowStore = async (storeId: string) => {
     try {
@@ -634,8 +632,8 @@ export function App() {
   };
 
   const savedDeals = useMemo(() => {
-    return visibleDeals.filter(d => savedDealIds.has(d.id));
-  }, [visibleDeals, savedDealIds]);
+    return visibleAllDeals.filter(d => savedDealIds.has(d.id));
+  }, [visibleAllDeals, savedDealIds]);
 
   return (
     <div className="min-h-screen bg-[#0a0d14] text-neutral-100 flex flex-col font-sans pb-24 md:pb-8 selection:bg-blue-500 selection:text-white">
@@ -661,7 +659,7 @@ export function App() {
           setSelectedCategory(cat);
           if (activeTab !== 'deals') setActiveTab('deals');
         }}
-        categories={categories}
+        categories={derivedCategories}
         sortOption={sortOption}
         onSortChange={setSortOption}
         freeOnly={freeOnly}
@@ -704,6 +702,13 @@ export function App() {
                 Open Calendar
               </span>
             </button>
+            <MoneyBatchMount
+              deals={visibleAllDeals}
+              isLoading={isLoadingAllDeals}
+              currency={currency}
+              onOpenDetails={(d) => setSelectedDealForDetails(d)}
+              onNotify={showActionToast}
+            />
             <CleanHomeView
             deals={visibleAllDeals}
             stores={stores}
@@ -716,7 +721,6 @@ export function App() {
             onVote={handleVote}
             onHideDeal={handleHideDeal}
             onReportDeal={(d) => setSelectedDealForDetails(d)}
-            onTriggerConfirmation={(d) => setDealToConfirm(d)}
             onNavigateTab={(tab, query) => {
               if (query) setPriceFinderQuery(query);
               setActiveTab(tab);
@@ -727,6 +731,11 @@ export function App() {
             }}
             onQuickDealSearch={(q) => {
               setSearchQuery(q);
+              setActiveTab('deals');
+            }}
+            onSelectCategory={(cat) => {
+              setSelectedCategory(cat);
+              setSearchQuery('');
               setActiveTab('deals');
             }}
             onDealsUpdated={(freshDeals) => {
@@ -773,7 +782,7 @@ export function App() {
                   All Deals
                 </button>
 
-                {categories.map((c) => (
+                {derivedCategories.map((c) => (
                   <button
                     key={c.name}
                     type="button"
@@ -855,7 +864,6 @@ export function App() {
                 onToggleSave={handleToggleSaveDeal}
                 onOpenDetails={(d) => setSelectedDealForDetails(d)}
                 onOpenAddToList={(d) => setSelectedDealForAddToList(d)}
-                onTriggerConfirmation={(d) => setDealToConfirm(d)}
                 onOpenCompareModal={handleOpenBestDealComparison}
               />
             )}
@@ -927,7 +935,6 @@ export function App() {
                     onOpenAddToList={(d) => setSelectedDealForAddToList(d)}
                     onVote={handleVote}
                     onOpenWhyNotFree={(d) => setSelectedDealForWhyNotFree(d)}
-                    onTriggerConfirmation={(d) => setDealToConfirm(d)}
                     onHideDeal={handleHideDeal}
                     onReportDeal={(d) => setSelectedDealForDetails(d)}
                     onNotify={showActionToast}
@@ -962,7 +969,6 @@ export function App() {
             onVote={handleVote}
             onHideDeal={handleHideDeal}
             onReportDeal={(d) => setSelectedDealForDetails(d)}
-            onTriggerConfirmation={(d) => setDealToConfirm(d)}
             onNotify={showActionToast}
           />
         )}
@@ -979,7 +985,6 @@ export function App() {
             onVote={handleVote}
             onHideDeal={handleHideDeal}
             onReportDeal={(d) => setSelectedDealForDetails(d)}
-            onTriggerConfirmation={(d) => setDealToConfirm(d)}
             onNotify={showActionToast}
           />
         )}
@@ -1129,14 +1134,16 @@ export function App() {
       <ReceiptScannerModal
         isOpen={isReceiptScannerOpen}
         onClose={() => setIsReceiptScannerOpen(false)}
+        savedDeals={savedDeals}
       />
 
       {/* 5. In-Store Barcode Scanner */}
       <BarcodeScannerModal
         isOpen={isBarcodeScannerOpen}
         onClose={() => setIsBarcodeScannerOpen(false)}
+        deals={visibleAllDeals}
         onSelectDeal={(dealId) => {
-          const found = visibleDeals.find(d => d.id === dealId);
+          const found = visibleAllDeals.find(d => d.id === dealId);
           if (found) setSelectedDealForDetails(found);
         }}
       />
@@ -1151,8 +1158,9 @@ export function App() {
       <AiShoppingAssistant
         isOpen={isAiAssistantOpen}
         onClose={() => setIsAiAssistantOpen(false)}
+        deals={visibleAllDeals}
         onSelectDealId={(dealId) => {
-          const found = visibleDeals.find(d => d.id === dealId);
+          const found = visibleAllDeals.find(d => d.id === dealId);
           if (found) {
             setIsAiAssistantOpen(false);
             setSelectedDealForDetails(found);
@@ -1173,6 +1181,7 @@ export function App() {
         isOpen={isAlertsDrawerOpen}
         onClose={() => setIsAlertsDrawerOpen(false)}
         alerts={visiblePriceDropAlerts}
+        deals={visibleAllDeals}
         currency={currency}
         onDismissAlert={handleDismissPriceDropAlert}
         onSelectDeal={(dealId) => {
@@ -1180,16 +1189,6 @@ export function App() {
           const found = visibleDeals.find(d => d.id === dealId);
           if (found) setSelectedDealForDetails(found);
         }}
-      />
-
-      {/* 10. Post-Deal Savings Confirmation & Feedback Modal */}
-      <PostDealConfirmationModal
-        deal={dealToConfirm}
-        isOpen={dealToConfirm !== null}
-        currency={currency}
-        onClose={() => setDealToConfirm(null)}
-        onConfirmSuccess={handleConfirmSuccess}
-        onReportIssue={handleReport}
       />
 
       {/* 11. Why Not Free Trust Modal */}

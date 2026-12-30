@@ -1,6 +1,7 @@
 import { query } from '../dbClient';
 import { db } from '../db';
 import { Deal } from '../../src/types';
+import { sanitizeDeals, sanitizeDeal, affiliateNetworkForUrl } from '../../src/utils/dealHonesty';
 
 export interface DealFilterOptions {
   category?: string;
@@ -77,7 +78,6 @@ export class DealRepository {
           const mappedDeals: Deal[] = res.rows.map((row: any): Deal => {
             const curPrice = Number(row.current_price) || 0;
             const regPrice = Number(row.regular_price) || curPrice;
-            const score = Number(row.clearance_signal_score) || 90;
             return {
               id: row.id,
               title: row.title,
@@ -91,42 +91,43 @@ export class DealRepository {
               category: row.category || 'General',
               targetUrl: row.source_url || '#',
               directMerchantUrl: row.source_url || '#',
-              isAffiliateLink: false,
+              isAffiliateLink: !!affiliateNetworkForUrl(row.source_url),
               channel: 'ONLINE_AND_IN_STORE',
               geoAvailabilityText: 'Available nationwide',
               freeClassification: curPrice === 0 ? '$0_FREE' : 'NOT_FREE',
               originalPrice: regPrice,
               currentPrice: curPrice,
               estimatedFinalPrice: curPrice,
-              dealScore: score,
-              dealScoreLabel: score >= 90 ? 'Outstanding Deal' : score >= 80 ? 'Excellent Deal' : 'Great Deal',
-              dataConfidence: 95,
+              dealScore: null,
+              dealScoreLabel: 'Insufficient data',
+              dataConfidence: null,
               productName: row.title,
               productImage: row.image_url || 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=500&q=80',
               upc: row.upc,
-              tags: [row.category || 'General', row.brand || 'Clearance', 'Verified Deal'],
+              tags: [row.category || 'General', row.brand || 'Clearance', 'Database feed'],
               createdAt: new Date(row.source_timestamp || row.created_at).toISOString(),
-              popularityCount: 120,
+              popularityCount: 0,
               verification: {
-                status: 'VERIFIED_ACTIVE',
-                lastChecked: new Date().toISOString(),
-                lastSuccessful: new Date().toISOString(),
+                status: 'UNVERIFIED',
+                lastChecked: row.source_timestamp ? new Date(row.source_timestamp).toISOString() : '',
+                lastSuccessful: row.source_timestamp ? new Date(row.source_timestamp).toISOString() : '',
                 method: 'official_api_feed',
-                source: row.source || 'Verified Direct Feed',
-                confidenceScore: 95,
-                userConfirmations: 24,
+                source: row.source || 'Database feed',
+                confidenceScore: null,
+                userConfirmations: 0,
                 userFailureReports: 0
               },
               expiration: {
-                label: 'Active while inventory lasts',
+                label: 'No expiry on file — pulled after source TTL',
                 isExpiringSoon: false,
                 isExpired: false,
                 expirationSource: 'retailer_terms',
-                expirationConfidence: 90
+                expirationConfidence: null
               }
             };
           });
-          return { deals: mappedDeals, total: parseInt(countRes.rows[0].count, 10) };
+          const live = sanitizeDeals(mappedDeals as any[]) as Deal[];
+          return { deals: live, total: live.length };
         }
       }
     } catch (e) {
@@ -134,7 +135,7 @@ export class DealRepository {
     }
 
     // In-memory fallback matching the full Deal structure
-    let deals = [...db.deals];
+    let deals = db.getLiveDeals(); // canonical live set
     if (options.category && options.category !== 'all' && options.category !== 'ALL') {
       deals = deals.filter(d => d.category.toLowerCase().includes(options.category!.toLowerCase()));
     }
@@ -146,7 +147,7 @@ export class DealRepository {
       deals = deals.filter(d => d.freeClassification === options.freeType);
     }
     if (options.minScore) {
-      deals = deals.filter(d => (d.dealScore || 0) >= options.minScore!);
+      deals = deals.filter(d => d.dealScore !== null && d.dealScore !== undefined && d.dealScore >= options.minScore!);
     }
 
     const total = deals.length;
@@ -177,8 +178,7 @@ export class DealRepository {
         const row = res.rows[0];
         const curPrice = Number(row.current_price) || 0;
         const regPrice = Number(row.regular_price) || curPrice;
-        const score = Number(row.clearance_signal_score) || 90;
-        return {
+        return sanitizeDeal({
           id: row.id,
           title: row.title,
           description: row.description || '',
@@ -191,46 +191,46 @@ export class DealRepository {
           category: row.category || 'General',
           targetUrl: row.source_url || '#',
           directMerchantUrl: row.source_url || '#',
-          isAffiliateLink: false,
+          isAffiliateLink: !!affiliateNetworkForUrl(row.source_url),
           channel: 'ONLINE_AND_IN_STORE',
           geoAvailabilityText: 'Available nationwide',
           freeClassification: curPrice === 0 ? '$0_FREE' : 'NOT_FREE',
           originalPrice: regPrice,
           currentPrice: curPrice,
           estimatedFinalPrice: curPrice,
-          dealScore: score,
-          dealScoreLabel: score >= 90 ? 'Outstanding Deal' : score >= 80 ? 'Excellent Deal' : 'Great Deal',
-          dataConfidence: 95,
+          dealScore: null,
+          dealScoreLabel: 'Insufficient data',
+          dataConfidence: null,
           productName: row.title,
           productImage: row.image_url || 'https://images.unsplash.com/photo-1546868871-7041f2a55e12?w=500&q=80',
           upc: row.upc,
-          tags: [row.category || 'General', row.brand || 'Clearance', 'Verified Deal'],
+          tags: [row.category || 'General', row.brand || 'Clearance', 'Database feed'],
           createdAt: new Date(row.source_timestamp || row.created_at).toISOString(),
-          popularityCount: 120,
+          popularityCount: 0,
           verification: {
-            status: 'VERIFIED_ACTIVE',
-            lastChecked: new Date().toISOString(),
-            lastSuccessful: new Date().toISOString(),
+            status: 'UNVERIFIED',
+            lastChecked: row.source_timestamp ? new Date(row.source_timestamp).toISOString() : '',
+            lastSuccessful: row.source_timestamp ? new Date(row.source_timestamp).toISOString() : '',
             method: 'official_api_feed',
-            source: row.source || 'Verified Direct Feed',
-            confidenceScore: 95,
-            userConfirmations: 24,
+            source: row.source || 'Database feed',
+            confidenceScore: null,
+            userConfirmations: 0,
             userFailureReports: 0
           },
           expiration: {
-            label: 'Active while inventory lasts',
+            label: 'No expiry on file — pulled after source TTL',
             isExpiringSoon: false,
             isExpired: false,
             expirationSource: 'retailer_terms',
-            expirationConfidence: 90
+            expirationConfidence: null
           }
-        };
+        } as any) as Deal;
       }
     } catch {
       // Fallback
     }
 
-    const inMem = db.deals.find(d => d.id === id);
+    const inMem = db.getLiveDeals().find(d => d.id === id);
     return inMem || null;
   }
 }

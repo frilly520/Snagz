@@ -270,7 +270,8 @@ export async function fetchFlippWeeklyAds(): Promise<CollectorResult> {
           freeClassification: 'NOT_FREE',
           source: 'Flipp Weekly Ads',
           sourceUrl: itemUrl,
-          dateCollected: new Date().toISOString(),
+          dateCollected: new Date().toISOString(), // API fetch = real observation
+        observedAt: new Date().toISOString(),
           expirationDate,
           isExpired: expirationDate ? new Date(expirationDate).getTime() < now : false,
           // The SALE PRICE is the retailer's own published ad price, syndicated by

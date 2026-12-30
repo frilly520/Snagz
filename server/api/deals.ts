@@ -1,23 +1,10 @@
 import { db } from '../db';
 import { pennyService } from '../pennyService';
 import { feedManager } from '../collectors/feedManager';
+import { dealMoney } from '../../src/utils/dealHonesty';
 
-// Expired deals are never served. A deal is expired when it is flagged
-// isExpired, or when its expirationDate is in the past. Deals with no
-// expirationDate at all are NOT hidden by this check — they are dateless,
-// which is a separate data problem (live deals must be given real dates;
-// see the Colgate fix, expirationDate 2026-12-05).
-function isExpiredDeal(d: any): boolean {
-  const exp = d?.expiration;
-  if (!exp) return false;
-  if (exp.isExpired === true) return true;
-  if (typeof exp.expirationDate === 'string' && exp.expirationDate) {
-    const end = new Date(exp.expirationDate).getTime();
-    if (!Number.isNaN(end) && end < Date.now()) return true;
-  }
-  return false;
-}
-
+// Dead/TTL-expired deals are never served: base set is the canonical
+// db.getLiveDeals() (same set/counts as app.ts, stores, categories, SEO).
 // Vercel Serverless Function: GET /api/deals
 // Direct file-based route on Vercel handling all deal queries, search, and sorting.
 export default async function handler(req: any, res: any) {
@@ -52,8 +39,8 @@ export default async function handler(req: any, res: any) {
     // Single Deal by ID lookup
     const singleId = getParam('id') || (!parsedUrl.pathname.endsWith('/deals') && !parsedUrl.pathname.endsWith('/deals/') ? parsedUrl.pathname.replace(/^\/api\/deals\/?/, '').trim() : undefined);
     if (singleId) {
-      const deal = db.deals.find(d => d.id === singleId);
-      if (!deal || isExpiredDeal(deal)) {
+      const deal = db.getLiveDeals().find(d => d.id === singleId);
+      if (!deal) {
         if (typeof res.status === 'function' && typeof res.json === 'function') {
           return res.status(404).json({ error: 'Deal not found' });
         }
@@ -82,8 +69,20 @@ export default async function handler(req: any, res: any) {
     const channel = getParam('channel');
     const localOnly = getParam('localOnly') === 'true';
 
-    // Never serve expired deals (past expirationDate or flagged isExpired).
-    let results = [...db.deals].filter(d => !isExpiredDeal(d));
+    const counts = db.getLiveCounts();
+    let results = db.getLiveDeals();
+    if (getParam('view') === 'homepage') {
+      const payload = {
+        view: 'homepage', count: counts.total, totalLiveDeals: counts.total, cvsDealCount: counts.cvs,
+        categoryCounts: counts.byCategory, storeCounts: counts.byStoreId,
+        categories: Object.entries(counts.byCategory).map(([name, count]) => ({ name, count })),
+        stores: db.getLiveStores().filter(st => st.dealCount > 0).map(st => ({ id: st.id, name: st.name, slug: st.slug, dealCount: st.dealCount })),
+        deals: [] as unknown[],
+      };
+      if (typeof res.status === 'function' && typeof res.json === 'function') return res.status(200).json(payload);
+      res.statusCode = 200;
+      return res.end(JSON.stringify(payload));
+    }
 
     // Store filter
     if (storeId) {
@@ -102,14 +101,7 @@ export default async function handler(req: any, res: any) {
 
     // Free only filter
     if (freeOnly) {
-      results = results.filter(d => 
-        d.freeClassification === '$0_FREE' || 
-        d.freeClassification === 'FREE_WITH_PURCHASE' || 
-        d.freeClassification === 'FREE_SAMPLE' || 
-        d.freeClassification === 'GIVEAWAY' || 
-        d.currentPrice === 0 || 
-        d.estimatedFinalPrice === 0
-      );
+      results = results.filter(d => dealMoney(d).isTrulyFree); // FREE = checkout $0
     }
 
     // Money maker filter
@@ -125,18 +117,18 @@ export default async function handler(req: any, res: any) {
     // Score filter
     if (minScore) {
       const min = parseFloat(minScore);
-      if (!isNaN(min)) results = results.filter(d => d.dealScore >= min);
+      if (!isNaN(min)) results = results.filter(d => d.dealScore !== null && d.dealScore >= min);
     }
 
     // Confidence filter
     if (minConfidence) {
       const minC = parseFloat(minConfidence);
-      if (!isNaN(minC)) results = results.filter(d => d.dataConfidence >= minC);
+      if (!isNaN(minC)) results = results.filter(d => d.dataConfidence !== null && d.dataConfidence >= minC);
     }
 
     // Expiring soon filter
     if (expiringOnly) {
-      results = results.filter(d => d.expiration.isExpiringSoon || d.verification.status === 'EXPIRING_SOON');
+      results = results.filter(d => d.expiration.isExpiringSoon);
     }
 
     // Featured filter
@@ -215,28 +207,25 @@ export default async function handler(req: any, res: any) {
         break;
       case 'best_deal':
       default:
-        if (matchedRetailer) {
-          results.sort((a, b) => {
+        results.sort((a, b) => {
+          if (matchedRetailer) {
             const aIsStore = a.storeId === matchedRetailer.id || a.storeName.toLowerCase().includes(matchedRetailer.name.toLowerCase());
             const bIsStore = b.storeId === matchedRetailer.id || b.storeName.toLowerCase().includes(matchedRetailer.name.toLowerCase());
             if (aIsStore && !bIsStore) return -1;
             if (!aIsStore && bIsStore) return 1;
-            const aScore = (a.dealScore * 0.7) + (a.dataConfidence * 0.3);
-            const bScore = (b.dealScore * 0.7) + (b.dataConfidence * 0.3);
-            return bScore - aScore;
-          });
-        } else {
-          results.sort((a, b) => {
-            const aScore = (a.dealScore * 0.7) + (a.dataConfidence * 0.3);
-            const bScore = (b.dealScore * 0.7) + (b.dataConfidence * 0.3);
-            return bScore - aScore;
-          });
-        }
+          }
+          const ma = dealMoney(a); const mb = dealMoney(b);
+          return (ma.net ?? 9999) - (mb.net ?? 9999) || (ma.checkoutToday ?? 9999) - (mb.checkoutToday ?? 9999);
+        });
         break;
     }
 
     const payload = {
       count: results.length,
+      totalLiveDeals: counts.total,
+      cvsDealCount: counts.cvs,
+      storeCounts: counts.byStoreId,
+      categoryCounts: counts.byCategory,
       matchedRetailer: matchedRetailer ? {
         id: matchedRetailer.id,
         name: matchedRetailer.name,

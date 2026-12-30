@@ -21,6 +21,7 @@ import {
 import { Store, Deal, RetailerCategory, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
 import { getStoreLogoPath } from '../utils/storeLogos';
+import { countDealsForStore, dealBelongsToStore } from './dealTruth';
 
 interface StoreDirectoryProps {
   stores: Store[];
@@ -102,15 +103,14 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
   });
 
   const selectedStore = stores.find(s => s.id === selectedStoreId);
-  const allStoreDeals = deals.filter(d => d.storeId === selectedStoreId || (selectedStore && d.storeDomain === selectedStore.domain));
+  const allStoreDeals = selectedStore ? deals.filter(d => dealBelongsToStore(d, selectedStore)) : [];
 
   // Live count for the directory cards: count the deals actually loaded for
   // this store, with the exact same predicate the detail view above uses.
   // The old code showed store.dealCount — a static number baked into the
   // store record (falling back to 8) — so a card could claim "54 Active Deals"
   // while the detail view was empty.
-  const liveDealCount = (store: Store) =>
-    deals.filter(d => d.storeId === store.id || d.storeDomain === store.domain).length;
+  const liveDealCount = (store: Store) => countDealsForStore(deals, store);
   
   // One predicate for the deal-type sub-tabs, shared by the tab counts and
   // the filtered grid below, so the counts and the list can never disagree.
@@ -214,7 +214,7 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
             <div className="p-3 rounded-lg bg-[#141926] border border-[#222b3e]">
               <span className="text-slate-400 block">Verified Cashback</span>
               <span className="font-bold text-blue-400 text-base mt-0.5 block">
-                {selectedStore.cashbackRate ? `+${selectedStore.cashbackRate}%` : 'Standard Rewards'}
+                {selectedStore.cashbackRate ? `+${selectedStore.cashbackRate}% (as listed)` : 'Not stated in data'}
               </span>
             </div>
             <div className="p-3 rounded-lg bg-[#141926] border border-[#222b3e]">
@@ -224,8 +224,8 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
               </span>
             </div>
             <div className="p-3 rounded-lg bg-[#141926] border border-[#222b3e]">
-              <span className="text-slate-400 block">Source Verification</span>
-              <span className="font-bold text-blue-400 text-base mt-0.5 block">{selectedStore.verifiedScore || 98}% Verified</span>
+              <span className="text-slate-400 block">Live Deals in Feed</span>
+              <span className="font-bold text-blue-400 text-base mt-0.5 block">{allStoreDeals.length} (same count as directory &amp; homepage)</span>
             </div>
           </div>
         </div>

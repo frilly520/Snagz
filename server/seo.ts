@@ -2,15 +2,16 @@
 // The SPA is invisible to search engines (single index.html + <div id="root">),
 // so these handlers render full HTML for /deals, /deals/:store, /deals/week/:week
 // and /deals/:store/:id, plus the /free-money, /freebies, /best-deals, /ankeny,
-// /free-food and /my-list hubs. Only deals with a REAL future expirationDate
-// are eligible — dateless seed deals and expired deals never get a page.
+// /free-food and /my-list hubs. Eligible = the canonical live set
+// (db.getLiveDeals): expired and dateless-past-TTL deals never get a page,
+// and counts match the API/homepage exactly (incl. CVS).
 // Flipp weekly-ad deals are labelled "stack unverified" everywhere: their
 // SALE PRICE is source-verified, no coupon/ExtraBucks stack is invented.
 // No deal prices, dates or stacks are invented anywhere in this file.
 
 import { db } from './db';
 import { isDeadDeal } from './deadDeal';
-import { getCVSEcosystemDeals } from './cvsEcosystem';
+import { dealMoney, outboundLinksForDeal, VIGLINK_DISCLOSURE, AFFILIATE_DISCLOSURE } from '../src/utils/dealHonesty';
 import type { Deal } from '../src/types';
 
 export const SITE_URL = 'https://snagz.vercel.app';
@@ -115,14 +116,9 @@ export function expiryDate(d: Deal): Date | null {
   return isNaN(t) ? null : new Date(t);
 }
 
-/** Eligible for an SEO page: a real future expiry, not flagged expired. */
+/** Eligible for an SEO page: in the canonical live set (not dead/TTL-expired). */
 export function isEligible(d: Deal, now = Date.now()): boolean {
-  if (!d || !d.id) return false;
-  const exp = expiryDate(d);
-  if (!exp || exp.getTime() <= now) return false;
-  if ((d as any).expiration?.isExpired) return false;
-  if ((d as any).verification?.status === 'EXPIRED') return false;
-  return true;
+  return !!d && !!d.id && !isDeadDeal(d, now);
 }
 
 /** Expired deals are dropped from the raw totals the count notes use, so the
@@ -175,42 +171,13 @@ function coreProductKey(d: Deal): string {
   return `${storeSlugOf(d)}|${t}`;
 }
 
-/** All deal records before product dedupe: in-memory db + the CVS ecosystem
- * merged by id only. This is what the live API serves, so the count notes
- * use it for the raw totals — same-product duplicates that the product
- * dedupe collapses (e.g. the two Colgate records at CVS) still count here. */
+/** Canonical live set — identical to the API/homepage (db.getLiveDeals). */
 export function getAllDealRecords(): Deal[] {
-  const byId = new Map<string, Deal>();
-  for (const d of db.deals || []) if (d && d.id) byId.set(d.id, d);
-  try {
-    for (const d of getCVSEcosystemDeals()) if (d && d.id) byId.set(d.id, d);
-  } catch {
-    // CVS ecosystem unavailable — serve whatever the db has.
-  }
-  return [...byId.values()];
+  return db.getLiveDeals();
 }
 
-/** All deals: in-memory db + the CVS ecosystem synchronously (the db's async
- * adapter init may not have finished in a serverless cold start, so the
- * ecosystem deals are merged in here to guarantee Colgate et al. are present).
- * Same-product duplicates at the same store are deduped — the ecosystem
- * (deal-cvs-*) record wins over a seed (kcl-*) record. */
 export function getAllDeals(): Deal[] {
-  const byProduct = new Map<string, Deal>();
-  for (const d of getAllDealRecords()) {
-    const key = coreProductKey(d);
-    const existing = byProduct.get(key);
-    if (!existing) {
-      byProduct.set(key, d);
-      continue;
-    }
-    const preferNew =
-      (d.id.startsWith('deal-cvs-') && !existing.id.startsWith('deal-cvs-')) ||
-      (d.id.startsWith('deal-cvs-') === existing.id.startsWith('deal-cvs-') &&
-        (d.dealScore || 0) > (existing.dealScore || 0));
-    if (preferNew) byProduct.set(key, d);
-  }
-  return [...byProduct.values()];
+  return db.getLiveDeals();
 }
 
 export function getEligibleDeals(now = Date.now()): Deal[] {
@@ -236,7 +203,7 @@ export interface DealFilters {
 export function applyFilters(deals: Deal[], f: DealFilters): Deal[] {
   let out = [...deals];
   if (f.verified) out = out.filter((d) => isVerifiedStack(d));
-  if (f.free) out = out.filter((d) => (netCost(d) ?? Infinity) <= 0);
+  if (f.free) out = out.filter((d) => dealMoney(d).isTrulyFree); // FREE = checkout $0
   if (f.q) {
     const q = f.q.toLowerCase();
     out = out.filter(
@@ -252,7 +219,7 @@ export function applyFilters(deals: Deal[], f: DealFilters): Deal[] {
   } else if (f.sort === 'ends') {
     out.sort((a, b) => (expiryDate(a)?.getTime() ?? Infinity) - (expiryDate(b)?.getTime() ?? Infinity));
   } else {
-    out.sort((a, b) => (b.dealScore || 0) - (a.dealScore || 0));
+    out.sort((a, b) => (dealMoney(a).net ?? 9999) - (dealMoney(b).net ?? 9999));
   }
   return out;
 }
@@ -385,7 +352,7 @@ details summary{cursor:pointer;font-weight:600}
 <h1>${esc(opts.h1)}</h1>
 ${opts.sub ? `<p class="sub">${opts.sub}</p>` : ''}
 ${opts.body}
-<footer>Snagz — real deals, real math. Free deals are only listed when the net cost is actually $0.00 after coupons and rewards. Sale-price-only deals say so plainly: their coupon stack has not been verified. Prices and availability vary by store — check the store app before you go. Snagz may earn a commission from qualifying purchases made through retailer links, at no extra cost to you; commissions do not affect deal rankings.</footer>
+<footer>Snagz — real deals, real math. FREE is only used when checkout today is actually $0.00; net-zero after delayed rewards is shown as pay/earn/net. Sale-price-only deals say so plainly: their coupon stack has not been verified. Prices and availability vary by store — check the store app before you go. Outbound retailer links on these pages are rewritten by Sovrn/VigLink and some links are affiliate/referral links: Snagz may earn a commission from qualifying purchases at no extra cost to you. Commissions do not affect deal rankings. FREE means checkout today is $0; net-zero after rewards is shown as pay/earn/net.</footer>
 </main>
 <script>
 (function(){
@@ -436,33 +403,32 @@ export function expiryHtml(d: Deal): string {
 }
 
 export function netLine(d: Deal): string {
-  const net = netCost(d);
-  const pay = payToday(d);
-  if (net === null) {
-    return `<div class="net">${d.currentPrice !== undefined ? money(d.currentPrice) : 'See deal'}</div>`;
+  const m = dealMoney(d);
+  if (m.checkoutToday === null && m.net === null) return `<div class="net">See deal</div>`;
+  if (m.net !== null && m.net < 0) {
+    return `<div class="net">−${money(Math.abs(m.net))} <small>moneymaker · ${esc(m.label)}</small></div>`;
   }
-  if (net < 0) {
-    return `<div class="net">−${money(Math.abs(net))} <small>moneymaker · pay ${money(pay)}</small></div>`;
+  if (m.isTrulyFree) {
+    return `<div class="net">$0.00 <small>FREE at checkout${(m.earnBack ?? 0) > 0 ? ` · earn ${money(m.earnBack)} back` : ''}</small></div>`;
   }
-  if (net === 0) {
-    return `<div class="net">$0.00 <small>FREE · pay ${money(pay)}</small></div>`;
-  }
-  return `<div class="net">${money(net)} <small>net · pay ${money(pay)}</small></div>`;
+  return `<div class="net">${money(m.net)} <small>${esc(m.label)}</small></div>`;
 }
 
 export function badgesHtml(d: Deal): string {
   const out: string[] = [];
-  const net = netCost(d);
+  const m = dealMoney(d);
   if (isFlipp(d)) {
     out.push('<span class="badge b-sale">SALE PRICE ONLY</span>');
     out.push('<span class="badge b-unver">STACK UNVERIFIED</span>');
+  } else if (d.savingsRecipe) {
+    out.push('<span class="badge b-ver">STACK MATH SHOWN</span>');
   } else {
-    out.push('<span class="badge b-ver">✓ STACK VERIFIED</span>');
-    if (net !== null && net < 0) out.push('<span class="badge b-mm">MONEYMAKER</span>');
-    else if (net === 0) out.push('<span class="badge b-free">FREE</span>');
-    else if (net !== null && (d as any).savingsRecipe?.totalRewardsEarned > 0)
-      out.push(`<span class="badge b-save">SAVE ${money((d as any).savingsRecipe.totalRewardsEarned)}</span>`);
+    out.push('<span class="badge b-unver">STACK UNVERIFIED</span>');
   }
+  if (m.net !== null && m.net < 0) out.push('<span class="badge b-mm">MONEYMAKER</span>');
+  else if (m.isTrulyFree) out.push('<span class="badge b-free">FREE</span>');
+  else if ((m.earnBack ?? 0) > 0) out.push(`<span class="badge b-save">EARN ${money(m.earnBack)} BACK</span>`);
+  if ((d as any).isAffiliateLink) out.push('<span class="badge b-unver">AFFILIATE LINK</span>');
   return out.join('');
 }
 
@@ -493,14 +459,15 @@ export function mathText(d: Deal): string {
     lines.push(`Pay at register: ${money(r.outOfPocketToday)}`);
     for (const rw of r.rewardsEarned || []) lines.push(`Earn: ${rw.name} ${money(rw.amount)}`);
     for (const cb of r.cashbackRebates || []) lines.push(`Rebate: ${cb.name} ${money(cb.amount)}`);
-    lines.push(`Net cost: ${money(r.effectiveNetCost)}${r.effectiveNetCost < 0 ? ' (moneymaker)' : r.effectiveNetCost === 0 ? ' (FREE)' : ''}`);
+    lines.push(`Net cost: ${money(r.effectiveNetCost)}${r.effectiveNetCost < 0 ? ' (moneymaker)' : ''} — ${dealMoney(d).label}`);
   } else {
     lines.push(`Sale price: ${money(d.currentPrice)}`);
     if (isFlipp(d)) lines.push('Coupon / rewards stack NOT verified — check the store app.');
   }
   const exp = expiryDate(d);
   if (exp) lines.push(`Ends: ${fmtDate(d)}`);
-  lines.push(`Source: ${esc((d as any).verification?.source || d.storeName)} · Last checked: ${esc(((d as any).verification?.lastChecked || '').slice(0, 10))}`);
+  lines.push(`Source: ${esc((d as any).verification?.source || d.storeName)} · Last observed: ${esc(((d as any).observedAt || (d as any).verification?.lastChecked || '').slice(0, 10) || 'no date on file')}`);
+  for (const w of (d as any).stackWarnings || []) lines.push(`Warning: ${w}`);
   return lines.join('\n');
 }
 
@@ -602,7 +569,7 @@ export function filterToolbarHtml(current: DealFilters, basePath: string): strin
       <option value="ends" ${current.sort === 'ends' ? 'selected' : ''}>Ending soonest</option>
     </select>
     <label><input type="checkbox" name="verified" value="1" ${current.verified ? 'checked' : ''} /> Verified stacks only</label>
-    <label><input type="checkbox" name="free" value="1" ${current.free ? 'checked' : ''} /> Free only ($0 net)</label>
+    <label><input type="checkbox" name="free" value="1" ${current.free ? 'checked' : ''} /> Free only ($0 at checkout)</label>
     <button class="btn" type="submit">Filter</button>
   </form>`;
 }
@@ -616,19 +583,19 @@ export function renderDealsHub(f: DealFilters): { status: number; html: string }
   const deals = applyFilters(eligible, f);
   // "Free" means a net of exactly $0.00 — a moneymaker (negative net) is
   // not a $0.00 deal, and neither is a $0.01 deal.
-  const freeCount = eligible.filter((d) => netCost(d) === 0).length;
+  const freeCount = eligible.filter((d) => dealMoney(d).isTrulyFree).length;
   // Raw total including dateless deals and same-product duplicates, which the
   // eligible list drops. Expired deals are excluded (the API filters them
   // out too) so the gap only counts dateless deals and duplicates. If the
   // two differ, the page says so in plain words instead of letting two
   // different totals float around.
-  const rawTotal = getAllDealRecords().filter((d) => !isExpiredDeal(d)).length;
+  const rawTotal = eligible.length; // canonical set: SEO count == API count
   const hubCards = STORES.map(
     (s) =>
       `<a href="/deals/${s.slug}">${s.logo ? `<img class="hub-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" />` : ''}<strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
   ).join('');
   const hubs = `<div class="hubgrid">
-    <a href="/freebies"><strong>🎁 Freebies</strong><span>Only deals that are actually $0.00 net — plus free game giveaways.</span></a>
+    <a href="/freebies"><strong>🎁 Freebies</strong><span>Only deals that are actually $0 at checkout — plus free game giveaways.</span></a>
     <a href="/free-food"><strong>🍔 Free Food</strong><span>Free and $1 food and drinks near you, pickup only.</span></a>
     <a href="/best-deals"><strong>🏆 Best Deals</strong><span>The 10 lowest net-cost deals this week, ranked.</span></a>
     <a href="/ankeny"><strong>📍 Ankeny, IA</strong><span>CVS #8553, 104 E 1st St — this week's verified deals.</span></a>
@@ -637,14 +604,14 @@ export function renderDealsHub(f: DealFilters): { status: number; html: string }
   const body = `${hubs}
   <h2>All stores</h2><div class="hubgrid">${hubCards}</div>
   <h2>All deals (${eligible.length})</h2>
-  ${deals.length !== eligible.length ? `<p class="meta">Showing ${deals.length} of ${eligible.length} dated deals — your filters narrowed the list.</p>` : ''}
-  ${rawTotal > eligible.length ? `<p class="meta">This page lists the ${eligible.length} deals with a verified expiry date. ${rawTotal - eligible.length} more deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>` : `<p class="meta">This page lists the ${eligible.length} deals with a verified expiry date.</p>`}
+  ${deals.length !== eligible.length ? `<p class="meta">Showing ${deals.length} of ${eligible.length} live deals — your filters narrowed the list.</p>` : ''}
+  <p class="meta">This page lists all ${eligible.length} live deals — the same live set and count as the app/API. Expired and stale dateless deals are pulled.</p>
   ${filterToolbarHtml(f, '/deals')}
   ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join('')}</div>` : '<div class="empty">No deals match those filters. Try clearing the search or the free-only box.</div>'}
   <h2>How Snagz is different</h2>
   <details><summary>Do you check the math, or just repost ads?</summary><p>Every verified deal shows the full stack: sale price, each coupon, what you pay at the register, and what comes back as ExtraBucks or rebates. If a stack has not been checked, the page says so — “stack unverified” — instead of guessing.</p></details>
   <details><summary>What does “stack unverified” mean?</summary><p>It means the sale price comes from the store's own weekly ad, but no one has confirmed the coupon or rewards stack on top of it. Check the store app before you drive there.</p></details>
-  <details><summary>Is anything on Snagz actually free?</summary><p>Only deals whose net cost works out to exactly $0.00 are called free — ${freeCount} right now. Anything that costs money says what it costs, down to the cent.</p></details>
+  <details><summary>Is anything on Snagz actually free?</summary><p>Only deals where checkout today is exactly $0.00 are called free — ${freeCount} right now. Net-zero after delayed rewards is shown as pay/earn/net, never FREE.</p></details>
   <details><summary>Do I need an account?</summary><p>No. Saving deals uses your own browser (localStorage). No signup, no email required to browse.</p></details>
   ${emailCaptureHtml()}`;
   const itemList = {
@@ -663,7 +630,7 @@ export function renderDealsHub(f: DealFilters): { status: number; html: string }
     html: pageShell({
       title: 'Verified Coupon Deals — CVS, Walgreens, Dollar General, Walmart, Target | Snagz',
       description:
-        'Verified coupon deals with the real math: sale price, digital coupons, ExtraBucks and rebates, net cost to the cent. Free deals are only listed when they are actually $0.00.',
+        'Verified coupon deals with the real math: sale price, digital coupons, ExtraBucks and rebates, net cost to the cent. FREE is only used when checkout today is actually $0.00.',
       canonical: `${SITE_URL}/deals`,
       jsonLd: itemList,
       h1: 'Verified coupon deals',
@@ -684,19 +651,11 @@ export function renderStorePage(slug: string, f: DealFilters): { status: number;
   // and duplicates. When the two differ the page says so in plain words
   // (e.g. CVS: 107 dated deals here vs 108 in the app) instead of letting
   // two different totals float around unexplained.
-  const rawTotal = getAllDealRecords().filter((d) => storeSlugOf(d) === slug && !isExpiredDeal(d)).length;
   const countNotes = [
     deals.length !== all.length
-      ? `<p class="meta">Showing ${deals.length} of ${all.length} dated ${esc(store.name)} deals — your filters narrowed the list.</p>`
+      ? `<p class="meta">Showing ${deals.length} of ${all.length} live ${esc(store.name)} deals — your filters narrowed the list.</p>`
       : '',
-    // The count note always renders — when the listed total equals the app
-    // total it says so plainly; when dateless/duplicate deals are excluded
-    // it says how many. (rawTotal is computed from the pre-product-dedupe
-    // record set, so same-product duplicates the page collapses are counted
-    // and explained instead of vanishing silently.)
-    rawTotal > all.length
-      ? `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date. ${rawTotal - all.length} more ${esc(store.name)} deal(s) in the app have no expiry date on file or duplicate a deal listed here.</p>`
-      : `<p class="meta">This page lists the ${all.length} ${esc(store.name)} deals with a verified expiry date.</p>`,
+    `<p class="meta">${all.length} live ${esc(store.name)} deal(s) — same count as the app/API (canonical live set). Expired and stale dateless deals are pulled.</p>`,
   ].filter(Boolean).join('\n  ');
   const body = `${store.logo ? `<img class="store-logo" src="${esc(store.logo)}" alt="${esc(store.name)} logo" />` : ''}
   <p class="sub">${esc(store.blurb)}</p>
@@ -779,7 +738,7 @@ export function renderDealDetail(storeSlug: string, id: string): { status: numbe
   const net = netCost(deal);
   const related = getEligibleDeals()
     .filter((d) => d.id !== deal.id && storeSlugOf(d) === actualSlug)
-    .sort((a, b) => (b.dealScore || 0) - (a.dealScore || 0))
+    .sort((a, b) => (dealMoney(a).net ?? 9999) - (dealMoney(b).net ?? 9999))
     .slice(0, 4);
   const steps = (deal as any).howToGetSteps as string[] | undefined;
   const recipeRows = r
@@ -792,22 +751,25 @@ export function renderDealDetail(storeSlug: string, id: string): { status: numbe
       <tr><td>Pay at the register</td><td><strong>${money(r.outOfPocketToday)}</strong></td></tr>
       ${(r.rewardsEarned || []).map((rw: any) => `<tr><td>Earn: ${esc(rw.name)}</td><td>${money(rw.amount)}</td></tr>`).join('')}
       ${(r.cashbackRebates || []).map((cb: any) => `<tr><td>Rebate: ${esc(cb.name)}</td><td>${money(cb.amount)}</td></tr>`).join('')}
-      <tr><td><strong>Net cost</strong></td><td><strong>${money(r.effectiveNetCost)}</strong>${r.effectiveNetCost < 0 ? ' — moneymaker' : r.effectiveNetCost === 0 ? ' — FREE' : ''}</td></tr>
+      <tr><td><strong>Net cost</strong></td><td><strong>${money(r.effectiveNetCost)}</strong>${r.effectiveNetCost < 0 ? ' — moneymaker' : ''} · ${esc(dealMoney(deal).label)}</td></tr>
     </table>`
     : `<p>Sale price: <strong>${money(deal.currentPrice)}</strong>${isFlipp(deal) ? ' — this is the weekly-ad sale price. No coupon or rewards stack has been verified on top of it, so check the store app before you go.' : ''}</p>`;
   const body = `<p class="meta"><a href="/deals">All deals</a> › <a href="/deals/${actualSlug}">${esc(store?.name || deal.storeName)}</a> › ${esc(deal.category || '')}</p>
   ${badgesHtml(deal)}
   ${netLine(deal)}
   <p>${esc(deal.description || '')}</p>
-  <p>${expiryHtml(deal)} · Math last checked ${esc((((deal as any).verification?.lastChecked || '') as string).slice(0, 10) || 'recently')} · Source: ${esc((deal as any).verification?.source || deal.storeName)}</p>
+  <p>${expiryHtml(deal)} · Last observed ${esc((((deal as any).observedAt || (deal as any).verification?.lastChecked || '') as string).slice(0, 10) || 'no date on file')} · Source: ${esc((deal as any).verification?.source || deal.storeName)}</p>
+  ${((deal as any).stackWarnings || []).map((w: string) => `<p class="meta">⚠️ ${esc(w)}</p>`).join('')}
   <h2>The math</h2>
   ${recipeRows}
   ${steps ? `<h2>How to get it</h2><ol class="steps">${steps.map((s) => `<li>${esc(s)}</li>`).join('')}</ol>` : ''}
   <div class="btnrow">
     <button class="save-btn" type="button" data-deal-id="${esc(deal.id)}">♡ Save</button>
     <button class="btn ghost" type="button" data-copy-math="${esc(mathText(deal))}">Copy the math</button>
-    ${deal.targetUrl ? `<a class="btn" href="${esc(deal.targetUrl)}" target="_blank" rel="noopener">View at ${esc(deal.storeName)} ↗</a>` : ''}
+    ${outboundLinksForDeal(deal).map((l) => `<a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener${l.isAffiliateLink ? ' sponsored' : ''}" data-deal-id="${esc(deal.id)}" data-link-kind="${esc(l.kind)}" data-affiliate="${l.isAffiliateLink ? '1' : '0'}">${esc(l.label)} ↗</a>`).join('')}
   </div>
+  <p class="meta">${esc((deal as any).affiliateDisclosureText || VIGLINK_DISCLOSURE)}</p>
+  <script>document.addEventListener('click',function(ev){var a=ev.target.closest&&ev.target.closest('a[data-deal-id][data-link-kind]');if(!a)return;var body=JSON.stringify({dealId:a.getAttribute('data-deal-id'),url:a.href,kind:a.getAttribute('data-link-kind'),isAffiliateLink:a.getAttribute('data-affiliate')==='1'});if(navigator.sendBeacon)navigator.sendBeacon('/api/outbound-click',new Blob([body],{type:'application/json'}));});</script>
   ${related.length ? `<h2>More at ${esc(store?.name || deal.storeName)}</h2><div class="grid">${related.map(dealCardHtml).join('')}</div>` : ''}
   ${shareBoxHtml(`${SITE_URL}${dealUrl(deal)}`, `${deal.title} — Snagz`)}
   ${emailCaptureHtml()}`;
@@ -878,14 +840,14 @@ export function renderFreeMoney(): { status: number; html: string } {
   <p>${esc(r.blurb)}</p>
   <p><strong>You get ${esc(r.payout)}</strong> · Friend gets: ${esc(r.friendGets)}</p>
   <p class="meta">The catch: ${esc(r.catch)}</p>
-  <div class="btnrow"><a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener">Get ${esc(r.name)} →</a>${r.code ? `<span class="meta">Code: <strong>${esc(r.code)}</strong></span>` : ''}</div>
+  <div class="btnrow"><a class="btn" href="${esc(r.url)}" target="_blank" rel="noopener sponsored" data-deal-id="referral-${esc(r.id)}" data-link-kind="affiliate" data-affiliate="1">Get ${esc(r.name)} →</a>${r.code ? `<span class="meta">Code: <strong>${esc(r.code)}</strong></span>` : ''}</div>
 </article>`
   ).join('');
   const body = `<p class="sub">Referral bonuses that actually pay — with the real amount and the real wait time next to each one. No inflated numbers: Rakuten's standard referral is $30.</p>
   <p class="sub">The honest math: ads need roughly 1,000–2,000 pageviews a day to make $20. One Rakuten referral is $30, so $20 a day averages out to less than one qualified referral a day — but a referral only pays if the friend qualifies, and Rakuten pays quarterly, 1–3 months after the purchase clears. Capital One Shopping pays $80, but only after the friend keeps the extension installed for 90 days.</p>
   ${cards}
   <h2>How this page makes money</h2>
-  <p>When you sign up through a link above, the site owner gets the referral bonus listed, and you get the bonus listed for you. It costs you nothing extra. The amounts and conditions are the programs' published terms as of Nov 30, 2026 — they can change, so check the terms on the signup page.</p>
+  <p>These are referral/affiliate links: when you sign up through a link above, the site owner gets the referral bonus listed, and you get the bonus listed for you. It costs you nothing extra. The amounts and conditions are the programs' published terms as of Nov 30, 2026 — they can change, so check the terms on the signup page.</p>
   ${shareBoxHtml(`${SITE_URL}/free-money`, 'Free money: referral bonuses that actually pay — Snagz')}
   ${emailCaptureHtml()}`;
   return {
@@ -984,7 +946,7 @@ export async function renderFreebies(): Promise<{ status: number; html: string }
   const eligible = getEligibleDeals();
   // "Free" means a net of exactly $0.00 — a moneymaker (negative net) is
   // not a $0.00 deal, and neither is a $0.01 deal.
-  const freeDeals = eligible.filter((d) => netCost(d) === 0);
+  const freeDeals = eligible.filter((d) => dealMoney(d).isTrulyFree);
   const nearFree = eligible
     .filter((d) => {
       const n = netCost(d);
@@ -993,12 +955,12 @@ export async function renderFreebies(): Promise<{ status: number; html: string }
     .sort((a, b) => (netCost(a) ?? 999) - (netCost(b) ?? 999))
     .slice(0, 10);
   const games = await fetchFreeGames();
-  const body = `<p class="sub">A deal is only called free when the net cost is actually $0.00 after coupons and rewards. This week there is no $0.00 CVS deal and no moneymaker — the closest CVS deals are listed below as NOT free, so nobody gets misled.</p>
+  const body = `<p class="sub">A deal is only called FREE when checkout today is actually $0.00. Net-zero after delayed rewards is shown as pay/earn/net — never FREE.</p>
   <h2>Free right now (${freeDeals.length + games.length})</h2>
   ${
     freeDeals.length
       ? `<div class="grid">${freeDeals.map(dealCardHtml).join('')}</div>`
-      : '<p>No $0.00 store deals are live this week.</p>'
+      : '<p>No $0-at-checkout store deals are live right now.</p>'
   }
   ${
     games.length
@@ -1007,8 +969,7 @@ export async function renderFreebies(): Promise<{ status: number; html: string }
       ${games.map((g) => `<article class="card"><h3>${esc(g.title)}</h3><p class="meta">${esc(g.platform)}${g.worth ? ` · usually ${esc(g.worth)}` : ''}${g.ends ? ` · ends ${esc(g.ends)}` : ''}</p><div class="btnrow"><a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Claim free game →</a></div></article>`).join('')}`
       : '<p>No free game giveaways were available when this page was built — check back, they change daily.</p>'
   }
-  <h2>Closest to free at CVS (NOT free — listed so you can see the real price)</h2>
-  <p class="meta">Last week's free Elvive, Hallmark cards and CoverGirl moneymaker were September deals that ended Sept 5, 2026. Live Elvive this week is $5.98, not free.</p>
+  <h2>Closest to free (NOT free — listed so you can see the real price)</h2>
   ${nearFree.length ? `<div class="grid">${nearFree.map(dealCardHtml).join('')}</div>` : '<p>No near-free deals under $1.00 right now.</p>'}
   ${shareBoxHtml(`${SITE_URL}/freebies`, 'Freebies that are actually free — Snagz')}
   ${emailCaptureHtml()}`;
@@ -1031,7 +992,7 @@ export async function renderFreebies(): Promise<{ status: number; html: string }
         })),
       },
       h1: 'Freebies — actually $0.00',
-      sub: 'Only $0.00 net deals count as free. Everything else shows its real price.',
+      sub: 'Only $0-at-checkout deals count as free. Everything else shows its real price.',
       body,
     }),
   };
@@ -1065,7 +1026,7 @@ export function renderBestDeals(): { status: number; html: string } {
         })),
       },
       h1: 'Best deals this week',
-      sub: 'Top 10 by net cost. Moneymakers (negative net) would rank first — there are none live this week.',
+      sub: 'Top 10 by net cost. Moneymakers (negative net) rank first when live.',
       body,
     }),
   };
@@ -1074,66 +1035,68 @@ export function renderBestDeals(): { status: number; html: string } {
 export function renderAnkeny(): { status: number; html: string } {
   const deals = getEligibleDeals()
     .filter((d) => storeSlugOf(d) === 'cvs')
-    .sort((a, b) => (netCost(a) ?? 9999) - (netCost(b) ?? 9999));
-  const body = `<p class="sub"><strong>CVS Pharmacy #8553</strong> — 104 E 1st St, Ankeny, IA 50021. These are the verified CVS deals for the week of Nov 29–Dec 5, 2026. Stock and digital coupons in your own account are not verified here — clip them in the CVS app before you go.</p>
-  <p class="meta">${deals.length} verified CVS deals this week. All end Dec 5, 2026 unless noted.</p>
-  ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join('')}</div>` : '<div class="empty">No verified CVS deals for Ankeny this week.</div>'}
-  <h2>About this store page</h2>
-  <p>Deals are checked against the CVS weekly ad (Nov 29–Dec 5, 2026) and Southern Savers / Krazy Coupon Lady matchups. ExtraBucks roll: use ExtraBucks from one deal to pay for the next — the math on each card already counts what comes back.</p>
-  ${shareBoxHtml(`${SITE_URL}/ankeny`, 'CVS Ankeny deals this week — Snagz')}
+    .sort((a, b) => (dealMoney(a).net ?? 9999) - (dealMoney(b).net ?? 9999));
+  const body = `<p class="sub"><strong>CVS Pharmacy #8553</strong> — 104 E 1st St, Ankeny, IA 50021. Live CVS deals from the canonical live set (same count as the app/API: ${deals.length}). Stock and digital coupons in your own account are not verified here — clip them in the CVS app before you go.</p>
+  ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join('')}</div>` : '<div class="empty">No live CVS deals right now — expired weekly-ad deals are pulled, not shown as current.</div>'}
+  ${shareBoxHtml(`${SITE_URL}/ankeny`, 'CVS Ankeny deals — Snagz')}
   ${emailCaptureHtml()}`;
   return {
     status: 200,
     html: pageShell({
       title: 'CVS Ankeny IA Deals — Store #8553, 104 E 1st St | Snagz',
-      description:
-        'Verified CVS deals at CVS Pharmacy #8553, 104 E 1st St, Ankeny, IA 50021, for Nov 29–Dec 5, 2026. Colgate 2-pack $1.00 total, Poise $1.48, and the full list with real math.',
+      description: `Live CVS deals at CVS Pharmacy #8553, 104 E 1st St, Ankeny, IA 50021. ${deals.length} live deal(s) with real pay/earn/net math.`,
       canonical: `${SITE_URL}/ankeny`,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
-        name: 'CVS Ankeny #8553 deals, Nov 29–Dec 5, 2026',
+        name: 'CVS Ankeny #8553 live deals',
         itemListElement: deals.slice(0, 50).map((d, i) => ({
-          '@type': 'ListItem',
-          position: i + 1,
-          url: `${SITE_URL}${dealUrl(d)}`,
-          name: d.title,
+          '@type': 'ListItem', position: i + 1, url: `${SITE_URL}${dealUrl(d)}`, name: d.title,
         })),
       },
       h1: 'CVS Ankeny — Store #8553',
-      sub: '104 E 1st St, Ankeny, IA 50021 · Week of Nov 29–Dec 5, 2026',
+      sub: '104 E 1st St, Ankeny, IA 50021',
       body,
     }),
   };
 }
 
+export const FREE_FOOD_CHECKED_AT = '2026-11-30';
 export const FREE_FOOD_OFFERS: {
   section: string;
   name: string;
   detail: string;
   where: string;
   kind: 'free-food' | 'free-drink' | 'dollar-food' | 'dollar-drink';
+  /** Real end date when the offer states one; expired offers are pulled. */
+  ends?: string;
 }[] = [
   { section: 'Free food', kind: 'free-food', name: 'Taco Bell — free welcome item', detail: 'Free item for new app members, good for 14 days after joining.', where: 'Taco Bell, 1850 N Ankeny Blvd and 715 SE Oralabor Rd, Ankeny' },
-  { section: 'Free food', kind: 'free-food', name: "Taco John's — free Medium Potato Olés", detail: 'Join TJ Rewards and sign up by Dec 31, 2026.', where: "Taco John's, 319 S Ankeny Blvd, Ankeny" },
+  { section: 'Free food', kind: 'free-food', name: "Taco John's — free Medium Potato Olés", detail: 'Join TJ Rewards and sign up by Dec 31, 2026.', where: "Taco John's, 319 S Ankeny Blvd, Ankeny", ends: '2026-12-31' },
   { section: 'Free food', kind: 'free-food', name: "Moe's Southwest Grill — free cup of queso", detail: 'Free cup of queso for new members, good for 14 days, in-store.', where: "Moe's, 4206 Merle Hay Rd, Des Moines — nearest to Ankeny, not in Ankeny" },
   { section: 'Free food', kind: 'free-food', name: 'Ankeny Service Center food pantry', detail: 'Free groceries for Ankeny residents in need. Call first — hours and eligibility vary.', where: 'Ankeny Service Center, 641 S Ankeny Blvd Suite H — (515) 965-1976' },
   { section: 'Free food', kind: 'free-food', name: 'Holy Trinity food pantry', detail: 'Free groceries. Call first.', where: 'Holy Trinity, 517 SW Des Moines St, Ankeny — (515) 964-4348' },
   { section: 'Free food', kind: 'free-food', name: 'Hope Ankeny Cupboard', detail: 'Free groceries. Call first.', where: 'Hope Ankeny Cupboard, 520 NW 36th St, Ankeny — (515) 964-5586' },
   { section: 'Free drinks', kind: 'free-drink', name: 'Dutch Bros — free medium drink', detail: 'Free medium drink for new accounts, good for 14 days.', where: 'Dutch Bros, 315 NW 36th St, Ankeny' },
-  { section: 'Free drinks', kind: 'free-drink', name: "Dunkin' — free coffee, Dec 1 only", detail: 'Free coffee on Dec 1 only. The code drops on Dunkin socials the evening of Nov 30 — enter it in the app and redeem Dec 1. 1 per member, while supplies last.', where: "Dunkin', 1620 N Ankeny Blvd, Ankeny" },
-  { section: 'Free drinks', kind: 'free-drink', name: 'Smoothie King — free 12oz Vanilla Peppermint D-Lite, Dec 1 only', detail: 'Free 12oz smoothie on Dec 1 only, no purchase, Healthy Rewards members, while supplies last. Sign up before Dec 1.', where: 'Smoothie King, 1875 N Ankeny Blvd Suite 100, Ankeny' },
+  { section: 'Free drinks', kind: 'free-drink', name: "Dunkin' — free coffee, Dec 1 only", detail: 'Free coffee on Dec 1 only. The code drops on Dunkin socials the evening of Nov 30 — enter it in the app and redeem Dec 1. 1 per member, while supplies last.', where: "Dunkin', 1620 N Ankeny Blvd, Ankeny", ends: '2026-12-01' },
+  { section: 'Free drinks', kind: 'free-drink', name: 'Smoothie King — free 12oz Vanilla Peppermint D-Lite, Dec 1 only', detail: 'Free 12oz smoothie on Dec 1 only, no purchase, Healthy Rewards members, while supplies last. Sign up before Dec 1.', where: 'Smoothie King, 1875 N Ankeny Blvd Suite 100, Ankeny', ends: '2026-12-01' },
   { section: 'Free drinks', kind: 'free-drink', name: "McAlister's Deli — free Big Tea", detail: 'Free Big Tea when you join Rewards, valid 30 days after it is delivered.', where: "McAlister's Deli, 2080 E 1st St Suite 100, Ankeny" },
-  { section: '$1 food (not free)', kind: 'dollar-food', name: "McDonald's — free Snack Wrap with $1+ app purchase, free medium fries with $1+ once a week", detail: 'App offers, through Dec 31, 2026. The food is free with a $1+ purchase — not free on its own.', where: "McDonald's app, participating Ankeny locations" },
-  { section: '$1 food (not free)', kind: 'dollar-food', name: 'Dairy Queen — free large fries Sat Dec 5, free mini Blizzard Sun Dec 6', detail: 'Free item with a $1+ app order on those days only.', where: 'Dairy Queen, 418 S Ankeny Blvd, Ankeny' },
+  { section: '$1 food (not free)', kind: 'dollar-food', name: "McDonald's — free Snack Wrap with $1+ app purchase, free medium fries with $1+ once a week", detail: 'App offers, through Dec 31, 2026. The food is free with a $1+ purchase — not free on its own.', where: "McDonald's app, participating Ankeny locations", ends: '2026-12-31' },
+  { section: '$1 food (not free)', kind: 'dollar-food', name: 'Dairy Queen — free large fries Sat Dec 5, free mini Blizzard Sun Dec 6', detail: 'Free item with a $1+ app order on those days only.', where: 'Dairy Queen, 418 S Ankeny Blvd, Ankeny', ends: '2026-12-06' },
   { section: '$1 food (not free)', kind: 'dollar-food', name: "Arby's — free large fries every Friday", detail: 'Free large fries with a $1 app order, Fridays only.', where: "Arby's, 1017 E 1st St, Ankeny" },
   { section: '$1 food (not free)', kind: 'dollar-food', name: "Wendy's — free 10pc nuggets on first order", detail: 'Free nuggets with first app order. The $1 tier for this offer is UNVERIFIED — check the app before you go.', where: "Wendy's app, Ankeny" },
-  { section: '$1 food (not free)', kind: 'dollar-food', name: '7-Eleven — $1 Snack Pies', detail: '$1 Snack Pies (plus tax) through Jan 5, 2027.', where: '7-Eleven, participating Ankeny locations' },
+  { section: '$1 food (not free)', kind: 'dollar-food', name: '7-Eleven — $1 Snack Pies', detail: '$1 Snack Pies (plus tax) through Jan 5, 2027.', where: '7-Eleven, participating Ankeny locations', ends: '2027-01-05' },
 ];
+
+/** Offers still live: dated offers past their end are pulled; undated
+ * welcome/pantry offers carry their checked date and a check-first note. */
+export function liveFreeFoodOffers(now: number = Date.now()) {
+  return FREE_FOOD_OFFERS.filter((o) => !o.ends || o.ends >= new Date(now).toISOString().slice(0, 10));
+}
 
 export function renderFreeFood(): { status: number; html: string } {
   const section = (kind: string, title: string) => {
-    const items = FREE_FOOD_OFFERS.filter((o) => o.kind === kind);
+    const items = liveFreeFoodOffers().filter((o) => o.kind === kind);
     if (!items.length) return '';
     return `<h2>${title}</h2>${items
       .map(
@@ -1175,7 +1138,7 @@ export function renderFreeFood(): { status: number; html: string } {
   ${section('dollar-food', '$1 food — not free')}
   <h2>$1 drinks</h2>
   <p>No $1 drinks verified in Ankeny at $1 or less. If one shows up, it will be listed here — nothing is listed that has not been checked.</p>
-  <p class="meta">All offers are at participating locations only — check your local store. Pantries are Ankeny only. Offers were checked Nov 30, 2026; daily freebies change fast, so check the app or call ahead.</p>
+  <p class="meta">All offers are at participating locations only — check your local store. Pantries are Ankeny only. Offers were checked ${FREE_FOOD_CHECKED_AT}; dated offers are pulled after their end date. Daily freebies change fast, so check the app or call ahead.</p>
   ${shareBoxHtml(`${SITE_URL}/free-food`, 'Free food and drinks near you — Snagz')}
   ${emailCaptureHtml()}`;
   return {
@@ -1212,7 +1175,7 @@ export function renderMyList(): { status: number; html: string } {
         var net=(d.savingsRecipe&&typeof d.savingsRecipe.effectiveNetCost==='number')?d.savingsRecipe.effectiveNetCost:(d.estimatedFinalPrice!=null?d.estimatedFinalPrice:d.currentPrice);
         var store=(d.storeName||'').toLowerCase().replace(/[^a-z0-9]+/g,'-');
         var slug=d.storeId==='store-dollargeneral'?'dollar-general':(store.indexOf('cvs')===0?'cvs':store);
-        return '<article class="card"><h3><a href="/deals/'+slug+'/'+encodeURIComponent(d.id)+'">'+d.title.replace(/</g,'&lt;')+'</a></h3><p class="meta">'+d.storeName+'</p><div class="net">$'+(net!=null?Number(net).toFixed(2):'—')+' <small>net</small></div><div class="btnrow"><button class="save-btn saved" type="button" data-deal-id="'+d.id+'">♥ Saved</button></div></article>';
+        return '<article class="card"><h3><a href="/deals/'+slug+'/'+encodeURIComponent(d.id)+'">'+d.title.replace(/</g,'&lt;')+'</a></h3><p class="meta">'+d.storeName+'</p><div class="net">'+(d.priceLabel||(net!=null?'$'+Number(net).toFixed(2)+' net':'—'))+'</div><div class="btnrow"><button class="save-btn saved" type="button" data-deal-id="'+d.id+'">♥ Saved</button></div></article>';
       }).join('');
     }).catch(function(){ box.innerHTML='<div class="empty">Could not load your saved deals right now — check your connection and try again.</div>'; });
   })();

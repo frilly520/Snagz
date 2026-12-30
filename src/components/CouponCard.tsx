@@ -23,7 +23,6 @@ import {
 import { Deal, SupportedCurrency } from '../types';
 import {
   copyToClipboard,
-  formatDealShareText,
   formatExpirationShort,
   getDealMerchantUrl,
   getDisplayDescription,
@@ -37,6 +36,8 @@ import {
   isVerifiedMoneyMaker
 } from '../utils/seo';
 import { getDealStoreLogoPath } from '../utils/storeLogos';
+import { priceDeal, formatPayEarn, truthScore } from './dealTruth';
+import { ShareDealCard } from './money/ShareDealCard';
 
 interface CouponCardProps {
   deal: Deal;
@@ -61,13 +62,12 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
   onOpenDetails,
   onOpenAddToList,
   onVote,
-  onTriggerConfirmation,
   onHideDeal,
   onReportDeal,
   onNotify
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
-  const [shared, setShared] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [localVote, setLocalVote] = useState<'works' | 'doesnt_work' | null>(null);
   const [showMenu, setShowMenu] = useState(false);
   const [logoError, setLogoError] = useState(false);
@@ -187,18 +187,13 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
     if (!deal.code) return;
     await copyToClipboard(deal.code);
     setCopiedCode(true);
-    onNotify?.(`Code "${deal.code}" copied — ready at ${deal.storeName}`);
-    if (onTriggerConfirmation) onTriggerConfirmation(deal);
+    onNotify?.(`Code "${deal.code}" copied — tap Shop to use it at ${deal.storeName}`);
     setTimeout(() => setCopiedCode(false), 2600);
   };
 
-  const handleShareDeal = async (e: React.MouseEvent) => {
+  const handleShareDeal = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const text = formatDealShareText(deal, currencySymbol);
-    await copyToClipboard(text);
-    setShared(true);
-    onNotify?.(`Deal link & summary copied to clipboard`);
-    setTimeout(() => setShared(false), 2200);
+    setShareOpen(true);
   };
 
   const handleQuickVote = (e: React.MouseEvent, type: 'works' | 'doesnt_work') => {
@@ -215,6 +210,11 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
 
   const worksCount = (deal.verification?.userConfirmations ?? 0) + (localVote === 'works' ? 0 : 0);
   const failedCount = deal.verification?.userFailureReports ?? 0;
+
+  // Evidence-based truth score + checkout/delayed split (dealTruth.ts).
+  // Zero evidence renders "Unverified" with no number — never a default.
+  const pricing = priceDeal(deal);
+  const truth = truthScore(deal);
 
   return (
     <article
@@ -277,14 +277,9 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
               onClick={handleShareDeal}
               title="Share Deal"
               aria-label={`Share ${getDisplayTitle(deal)}`}
-              className={`min-w-[38px] min-h-[38px] px-2.5 rounded-xl border transition-all active:scale-95 flex items-center justify-center gap-1 text-xs font-bold ${
-                shared
-                  ? 'bg-sky-500/20 text-sky-200 border-sky-400/40'
-                  : 'bg-[#172034] text-slate-300 hover:text-white border-[#26334f] hover:border-slate-500'
-              }`}
+              className="min-w-[38px] min-h-[38px] px-2.5 rounded-xl border transition-all active:scale-95 flex items-center justify-center gap-1 text-xs font-bold bg-[#172034] text-slate-300 hover:text-white border-[#26334f] hover:border-slate-500"
             >
-              {shared ? <Check className="w-4 h-4 text-sky-300" /> : <Share2 className="w-4 h-4" />}
-              {shared && <span className="hidden sm:inline">Copied</span>}
+              <Share2 className="w-4 h-4" />
             </button>
 
             <button
@@ -401,6 +396,19 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
                   <span>{isVerifiedMoneyMaker(deal) ? 'Moneymaker' : 'Hot Deal'}</span>
                 </span>
               )}
+              <span
+                title={truth.evidence.map((e) => `${e.present ? '✓' : '✗'} ${e.label}`).join('\n')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full border text-xs font-bold ${
+                  truth.score === null
+                    ? 'bg-amber-500/15 border-amber-400/35 text-amber-200'
+                    : truth.score >= 75
+                      ? 'bg-sky-500/15 border-sky-400/30 text-sky-200'
+                      : 'bg-[#1a243b] border-[#2d3e61] text-slate-200'
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>{truth.score === null ? 'Unverified' : `Truth ${truth.score}/100`}</span>
+              </span>
               {isStackable && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-blue-500/15 border border-blue-400/30 text-blue-200 text-xs font-bold">
                   <Layers className="w-3.5 h-3.5 text-blue-300" />
@@ -422,9 +430,27 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
           {getDisplayTitle(deal)}
         </h3>
 
-        <p className="text-sm text-slate-400 line-clamp-2 leading-relaxed mb-4">
+        <p className="text-sm text-slate-400 line-clamp-2 leading-relaxed mb-3">
           {getDisplayDescription(deal)}
         </p>
+
+        {/* Restrictions/exclusions up front, not buried in details */}
+        {pricing.restrictions.length > 0 && (
+          <ul className="mb-3 space-y-1">
+            {pricing.restrictions.slice(0, 3).map((r) => (
+              <li key={r} className="flex items-start gap-1.5 text-xs text-amber-200/90">
+                <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                <span>{r}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {pricing.portalWarning && (
+          <div className="mb-3 p-2.5 rounded-lg bg-amber-950/50 border border-amber-500/40 text-xs text-amber-200 flex gap-1.5">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{pricing.portalWarning}</span>
+          </div>
+        )}
       </div>
 
       {/* Bottom Section: Bold Pricing, One-Click Copy & Shop, Community Verification */}
@@ -468,7 +494,13 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
           )}
         </div>
 
-        {/* Primary Action Bar: One-Click Copy & Shop Flow */}
+        {/* Checkout-today vs delayed earn-back — FREE only at true $0 checkout */}
+        {!expired && (
+          <div className="text-xs font-semibold text-slate-300">{formatPayEarn(pricing)}</div>
+        )}
+
+        {/* Primary Action Bar: code copies inline; Shop goes shopping.
+            No copy-code modal gate before shopping. */}
         <div className="flex items-center gap-2">
           {deal.code ? (
             <>
@@ -501,11 +533,17 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
 
               <a
                 href={merchantUrl}
+                data-deal-id={deal.id}
+                data-link-kind="merchant"
+                data-affiliate={deal.outboundLinks?.[0]?.isAffiliateLink ? '1' : '0'}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (deal.code) void copyToClipboard(deal.code);
+                }}
                 className="min-h-[44px] px-3.5 py-2.5 rounded-xl bg-[#182238] hover:bg-[#22304f] border border-[#2d3d61] text-slate-100 text-sm font-bold flex items-center justify-center gap-1.5 shrink-0 transition-all active:scale-[0.98]"
-                title={`Shop at ${deal.storeName}`}
+                title={`Copy code and shop at ${deal.storeName}`}
               >
                 <span>Shop</span>
                 <ExternalLink className="w-4 h-4 text-sky-300" />
@@ -513,20 +551,25 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
             </>
           ) : (
             <>
-              <button
-                type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  handleCardClick();
-                }}
+              <a
+                href={merchantUrl}
+                data-deal-id={deal.id}
+                data-link-kind="merchant"
+                data-affiliate={deal.outboundLinks?.[0]?.isAffiliateLink ? '1' : '0'}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
                 className="flex-1 min-h-[44px] px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold tracking-wide transition-all active:scale-[0.98] flex items-center justify-center gap-2 shadow-md shadow-blue-950/50"
               >
-                <span>View Deal</span>
+                <span>Shop at {deal.storeName}</span>
                 <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-              </button>
+              </a>
 
               <a
                 href={merchantUrl}
+                data-deal-id={deal.id}
+                data-link-kind="merchant"
+                data-affiliate={deal.outboundLinks?.[0]?.isAffiliateLink ? '1' : '0'}
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={(e) => e.stopPropagation()}
@@ -590,6 +633,14 @@ const CouponCardInner: React.FC<CouponCardProps> = ({
           </button>
         </div>
       </div>
+      {shareOpen && (
+        <ShareDealCard
+          deal={deal}
+          currency={currency}
+          onClose={() => setShareOpen(false)}
+          onNotify={onNotify}
+        />
+      )}
     </article>
   );
 };

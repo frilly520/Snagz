@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { DealSavingsRecipe, Deal } from '../types';
 import { hasLiveExpiry } from '../utils/seo';
+import { priceDeal, formatPayEarn } from './dealTruth';
 import { 
   DollarSign, 
   Sparkles, 
@@ -26,70 +27,40 @@ interface DealBreakdownProps {
 }
 
 export const DealBreakdown: React.FC<DealBreakdownProps> = ({ deal, isCompact = false }) => {
-  // Synthesize intelligent recipe if not explicitly present
-  const recipe: DealSavingsRecipe = deal.savingsRecipe || {
-    whatToBuy: `1x ${deal.title}`,
-    quantityRequired: 1,
-    regularUnitPrice: deal.originalPrice || deal.currentPrice || 10.00,
-    saleUnitPrice: deal.currentPrice || deal.originalPrice || 10.00,
-    couponsToClip: deal.code ? [
-      {
-        name: `Promo Code: ${deal.code}`,
-        amount: Math.max(0, (deal.originalPrice || 0) - (deal.currentPrice || 0)) || 2.00,
-        type: 'DIGITAL_MFR',
-        sourceAppOrSite: deal.storeName,
-        isAutoClipped: false,
-        clipUrl: deal.targetUrl
-      }
-    ] : [],
-    totalCouponsDiscount: Math.max(0, (deal.originalPrice || 0) - (deal.currentPrice || 0)),
-    outOfPocketToday: deal.currentPrice || 0,
-    rewardsEarned: deal.dealType === 'EXTRABUCKS' ? [
-      {
-        name: 'Store Rewards / ExtraBucks',
-        amount: deal.estimatedSavingsDollar || 5.00,
-        currencyType: 'EXTRABUCKS',
-        rollingEligible: true,
-        notes: 'Prints at bottom of receipt / loads to loyalty card'
-      }
-    ] : [],
-    totalRewardsEarned: deal.dealType === 'EXTRABUCKS' ? (deal.estimatedSavingsDollar || 5.00) : 0,
-    cashbackRebates: [],
-    totalCashbackRebates: 0,
-    effectiveNetCost: deal.estimatedFinalPrice ?? deal.currentPrice ?? 0,
-    stepByStepInstructions: [
-      {
-        stepNumber: 1,
-        instruction: `Locate ${deal.title} at ${deal.storeName} (${deal.channel === 'IN_STORE' ? 'in-store aisle' : 'online website'}).`,
-        highlightedTip: 'Verify size and variant matches promotion terms.'
-      },
-      ...(deal.code ? [{
-        stepNumber: 2,
-        instruction: `Apply promo code "${deal.code}" or clip digital coupon in ${deal.storeName} account.`,
-        highlightedTip: 'Discount will deduct immediately from subtotal.'
-      }] : []),
-      {
-        stepNumber: deal.code ? 3 : 2,
-        instruction: `Pay checkout out-of-pocket amount of $${(deal.currentPrice || 0).toFixed(2)}.`,
-        highlightedTip: 'Prior to applicable local sales tax.'
-      },
-      ...(deal.estimatedSavingsDollar ? [{
-        stepNumber: deal.code ? 4 : 3,
-        // A "100% off" / total-savings claim needs a dated offer behind it —
-        // never synthesise it for a dateless deal.
-        instruction: hasLiveExpiry(deal)
-          ? `Confirm total savings of $${deal.estimatedSavingsDollar.toFixed(2)} (${deal.estimatedSavingsPercent?.toFixed(0) || '50'}% off regular $${(deal.originalPrice || 0).toFixed(2)} price)!`
-          : 'Savings not verified — this offer has no expiry date on file, so confirm it before shopping.',
-        highlightedTip: hasLiveExpiry(deal)
-          ? 'Savings recipe verified active by SNAGZ.'
-          : 'Confirm the offer before shopping.'
-      }] : [])
-    ]
-  };
+  // No recipe in the data = no stack to break down. Never synthesize one
+  // (the old code invented a $10 shelf price, a $2 coupon and a $5 reward).
+  const recipe: DealSavingsRecipe | undefined = deal.savingsRecipe;
+  const pricing = priceDeal(deal);
 
-  const [interactiveQty, setInteractiveQty] = useState<number>(recipe.quantityRequired || 1);
+  const [interactiveQty, setInteractiveQty] = useState<number>(recipe?.quantityRequired || 1);
   const [completedSteps, setCompletedSteps] = useState<Record<number, boolean>>({});
   const [showRollingDetails, setShowRollingDetails] = useState<boolean>(false);
+
+  if (!recipe) {
+    return (
+      <div className="space-y-3 text-slate-300">
+        <div className="bg-[#101422] border border-[#222b3e] rounded-xl p-4 text-xs space-y-2">
+          <div className="font-bold text-white text-sm">{formatPayEarn(pricing)}</div>
+          <p className="text-slate-400">
+            No coupon-stack recipe is in the data for this deal, so there is no
+            verified breakdown to show — insufficient data, not an estimate.
+          </p>
+          {pricing.restrictions.map((r) => (
+            <div key={r} className="flex items-start gap-1.5 text-amber-200/90">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+              <span>{r}</span>
+            </div>
+          ))}
+          {pricing.portalWarning && (
+            <div className="p-2.5 rounded-lg bg-amber-950/50 border border-amber-500/40 text-amber-200">
+              {pricing.portalWarning}
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
 
   // Calculate dynamic values if user toggles quantity in transaction builder
   const baseQty = Math.max(1, recipe.quantityRequired || 1);
@@ -132,6 +103,22 @@ export const DealBreakdown: React.FC<DealBreakdownProps> = ({ deal, isCompact = 
 
   return (
     <div className="space-y-4 text-slate-300">
+      {pricing.portalWarning && (
+        <div className="p-3 rounded-xl bg-amber-950/50 border border-amber-500/40 text-xs text-amber-200 flex gap-2">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{pricing.portalWarning}</span>
+        </div>
+      )}
+      {pricing.restrictions.length > 0 && (
+        <ul className="space-y-1">
+          {pricing.restrictions.map((r) => (
+            <li key={r} className="flex items-start gap-1.5 text-xs text-amber-200/90">
+              <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+              <span>{r}</span>
+            </li>
+          ))}
+        </ul>
+      )}
       {/* 1. MONEY MAKER or 100% FREE ALERT BANNER */}
       {dynamicIsMoneyMaker && (
         <div className="bg-gradient-to-r from-blue-900/60 to-indigo-900/60 text-white rounded-xl p-4 shadow-sm border border-blue-500/30 flex items-start gap-3">
@@ -155,7 +142,7 @@ export const DealBreakdown: React.FC<DealBreakdownProps> = ({ deal, isCompact = 
         </div>
       )}
 
-      {!dynamicIsMoneyMaker && dynamicEffectiveNet === 0 && hasLiveExpiry(deal) && (
+      {!dynamicIsMoneyMaker && dynamicOutOfPocket === 0 && hasLiveExpiry(deal) && (
         <div className="bg-gradient-to-r from-blue-900/60 to-indigo-900/60 text-white rounded-xl p-4 shadow-sm border border-blue-500/30 flex items-center gap-3">
           <div className="bg-blue-500/20 p-2 rounded-lg text-amber-300">
             <Award className="w-5 h-5 text-amber-300" />

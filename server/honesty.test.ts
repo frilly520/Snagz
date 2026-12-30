@@ -1,0 +1,350 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import {
+  isDeadDealHonest,
+  isDeadPromoCodeHonest,
+  sanitizeDeal,
+  sanitizePromoCode,
+  sanitizeStore,
+  dealMoney,
+  affiliateNetworkForUrl,
+  outboundLinksForDeal,
+  promoPortalForDeal,
+  ttlMsForDeal,
+} from '../src/utils/dealHonesty';
+import { calculateDealScore } from './pipeline';
+
+const NOW = Date.parse('2026-12-29T12:00:00Z');
+const iso = (ms: number) => new Date(ms).toISOString();
+
+function baseDeal(over: any = {}): any {
+  return {
+    id: 'deal-test',
+    title: 'Test deal',
+    description: '',
+    storeId: 'store-cvs',
+    storeName: 'CVS Pharmacy',
+    storeDomain: 'cvs.com',
+    targetUrl: 'https://www.cvs.com/shop/beauty/skin-care',
+    directMerchantUrl: 'https://www.cvs.com/shop/beauty/skin-care',
+    isAffiliateLink: false,
+    freeClassification: 'NOT_FREE',
+    originalPrice: 10,
+    currentPrice: 8,
+    estimatedFinalPrice: 8,
+    dealScore: 99,
+    dealScoreLabel: 'Outstanding Deal',
+    dataConfidence: 99,
+    scoreFactors: { discountDepth: 90, reliability: 85, priceHistoryAdvantage: 80, stackPotential: 90, communityTrust: 75 },
+    verification: {
+      status: 'VERIFIED_ACTIVE',
+      lastChecked: iso(NOW - 60 * 60 * 1000),
+      lastSuccessful: iso(NOW - 60 * 60 * 1000),
+      method: 'community_consensus',
+      source: 'Hip2Save RSS',
+      confidenceScore: 98,
+      userConfirmations: 430,
+      userFailureReports: 1,
+      lastUserConfirmedAgo: '3 minutes ago',
+    },
+    expiration: {
+      expirationDate: '2027-01-05',
+      expirationSource: 'retailer_terms',
+      expirationConfidence: 99,
+      label: 'Expires in 7 days',
+      isExpiringSoon: false,
+      isExpired: false,
+    },
+    priceAnalysis: {
+      currentPrice: 8, originalPrice: 10, lowestObserved: 0, highestObserved: 10,
+      typicalHistoricalPrice: 9, isRealDiscount: true, historicalSaleFrequency: 'Rare',
+      verdict: 'ALL_TIME_LOW', verdictReason: 'fabricated',
+      history: [{ date: '2026-08-30', price: 0, retailer: 'CVS Pharmacy' }],
+    },
+    popularityCount: 880,
+    createdAt: iso(NOW - 60 * 60 * 1000),
+    tags: [],
+    ...over,
+  };
+}
+
+test('dateless deals expire by source TTL instead of living forever', () => {
+  const fresh = baseDeal({ expiration: { label: 'x', isExpired: false, isExpiringSoon: false, expirationSource: 'unknown', expirationConfidence: 90 } });
+  assert.equal(isDeadDealHonest(fresh, NOW), false); // observed 1h ago, RSS TTL 72h
+  const stale = baseDeal({
+    expiration: { label: 'x', isExpired: false, isExpiringSoon: false, expirationSource: 'unknown', expirationConfidence: 90 },
+    verification: { ...baseDeal().verification, lastChecked: iso(NOW - 73 * 3600e3), lastSuccessful: iso(NOW - 73 * 3600e3) },
+    createdAt: iso(NOW - 73 * 3600e3),
+  });
+  assert.equal(isDeadDealHonest(stale, NOW), true);
+  const noObserved = baseDeal({
+    expiration: { label: 'x', isExpired: false, isExpiringSoon: false, expirationSource: 'unknown', expirationConfidence: 90 },
+    verification: { status: 'ACTIVE', lastChecked: '', lastSuccessful: '', method: 'community_consensus', source: 'Hip2Save RSS', confidenceScore: 90, userConfirmations: 0, userFailureReports: 0 },
+    createdAt: '',
+  });
+  assert.equal(isDeadDealHonest(noObserved, NOW), true);
+});
+
+test('seed dateless deals are never live; dated deals die at expiry (date-only = end of day)', () => {
+  const seed = baseDeal({ id: 'kcl-thing', expiration: { label: 'x', isExpired: false, isExpiringSoon: false, expirationSource: 'unknown', expirationConfidence: 90 } });
+  assert.equal(ttlMsForDeal(seed), 0);
+  assert.equal(isDeadDealHonest(seed, NOW), true);
+  const endsToday = baseDeal({ expiration: { expirationDate: '2026-12-29', label: 'x', isExpired: false, isExpiringSoon: false, expirationSource: 'retailer_terms', expirationConfidence: 90 } });
+  assert.equal(isDeadDealHonest(endsToday, NOW), false);
+  const endedYesterday = baseDeal({ expiration: { expirationDate: '2026-12-28', label: 'x', isExpired: false, isExpiringSoon: false, expirationSource: 'retailer_terms', expirationConfidence: 90 } });
+  assert.equal(isDeadDealHonest(endedYesterday, NOW), true);
+});
+
+test('sanitize kills default trust/history scores with zero evidence', () => {
+  const d = sanitizeDeal(baseDeal(), NOW);
+  assert.equal(d.scoreFactors.reliability, null);
+  assert.equal(d.scoreFactors.priceHistoryAdvantage, null);
+  assert.equal(d.scoreFactors.communityTrust, null);
+  assert.equal(d.dataConfidence, null);
+  assert.equal(d.verification.confidenceScore, null);
+  assert.equal(d.verification.userConfirmations, 0);
+  assert.equal(d.priceAnalysis, undefined);
+  assert.equal(d.popularityCount, 0);
+  assert.equal(d.scoreEvidence.state, 'INSUFFICIENT_DATA');
+  // Discount depth is computed from real prices only: (10-8)/10 = 20.
+  assert.equal(d.dealScore, 20);
+  assert.equal(d.verification.lastUserConfirmedAgo, undefined);
+  assert.match(d.expiration.label, /Ends Jan 5, 2027/);
+});
+
+test('pipeline calculateDealScore has no reliability/history/trust defaults', () => {
+  const s = calculateDealScore({ originalPrice: 10, currentPrice: 5, estimatedSavingsPercent: 50 } as any);
+  assert.equal(s.factors!.reliability, null);
+  assert.equal(s.factors!.priceHistoryAdvantage, null);
+  assert.equal(s.factors!.communityTrust, null);
+  assert.equal(s.score, 50);
+});
+
+test('FREE only when checkout today is $0; net-zero is pay/earn/net', () => {
+  const netZero = baseDeal({
+    freeClassification: '$0_FREE',
+    discountDisplay: '100% $0 FREE',
+    savingsRecipe: {
+      whatToBuy: '2x thing', quantityRequired: 2, regularUnitPrice: 5, regularTotalPrice: 10,
+      saleTotalPrice: 8, coupons: [], totalCouponsDiscount: 4, outOfPocketToday: 4,
+      rewardsEarned: [], totalRewardsEarned: 4, cashbackRebates: [], totalCashbackRebates: 0,
+      effectiveNetCost: 0, effectiveNetPerUnit: 0, isMoneyMaker: false,
+    },
+  });
+  const d = sanitizeDeal(netZero, NOW);
+  assert.equal(d.freeClassification, 'NOT_FREE');
+  assert.equal(d.priceLabel, 'Pay $4.00, earn $4.00 back (net $0.00)');
+  assert.equal(d.discountDisplay, 'Pay $4.00, earn $4.00 back (net $0.00)');
+  assert.match(d.freeRequirementNote, /not free at checkout/);
+  const trulyFree = sanitizeDeal(baseDeal({ freeClassification: '$0_FREE', currentPrice: 0, estimatedFinalPrice: 0 }), NOW);
+  assert.equal(trulyFree.freeClassification, '$0_FREE');
+  assert.equal(dealMoney(trulyFree).isTrulyFree, true);
+});
+
+test('affiliate detection preserves tags and orders monetized links first', () => {
+  assert.equal(affiliateNetworkForUrl('https://www.amazon.com/dp/B123?tag=snagz-20&subid=abc'), 'Amazon Associates');
+  assert.equal(affiliateNetworkForUrl('https://www.cvs.com/shop'), null);
+  const d = sanitizeDeal(baseDeal({
+    storeName: 'Amazon', storeDomain: 'amazon.com',
+    targetUrl: 'https://www.amazon.com/dp/B123',
+    affiliateUrl: 'https://www.amazon.com/dp/B123?tag=snagz-20&ascsubtag=deal-test',
+  }), NOW);
+  assert.equal(d.isAffiliateLink, true);
+  assert.equal(d.affiliateNetwork, 'Amazon Associates');
+  assert.match(d.targetUrl, /tag=snagz-20/);
+  assert.match(d.targetUrl, /ascsubtag=deal-test/);
+  assert.equal(d.outboundLinks[0].isAffiliateLink, true);
+  assert.match(d.affiliateDisclosureText, /may earn a commission/);
+  const plain = sanitizeDeal(baseDeal(), NOW);
+  assert.equal(plain.isAffiliateLink, false);
+  assert.match(plain.affiliateDisclosureText, /Sovrn\/VigLink/);
+});
+
+test('CVS clip link names the coupon and points at the coupon center, not a category page', () => {
+  const d = sanitizeDeal(baseDeal({
+    savingsRecipe: {
+      whatToBuy: '2x Colgate', quantityRequired: 2, regularUnitPrice: 4.99, regularTotalPrice: 9.98,
+      saleTotalPrice: 8, coupons: [{ title: '$2.00/2 Colgate digital', type: 'MANUFACTURER', discountAmount: 2, clipRequired: true, source: 'CVS App' }],
+      totalCouponsDiscount: 2, outOfPocketToday: 6, rewardsEarned: [], totalRewardsEarned: 5,
+      cashbackRebates: [], totalCashbackRebates: 0, effectiveNetCost: 1, effectiveNetPerUnit: 0.5, isMoneyMaker: false,
+    },
+  }), NOW);
+  assert.equal(d.clipLink.url, 'https://www.cvs.com/extracare/coupons');
+  assert.match(d.clipLink.label, /\$2\.00\/2 Colgate/);
+  const links = outboundLinksForDeal(d);
+  assert.ok(links.some((l) => l.kind === 'clip'));
+});
+
+test('promo code + portal layer surfaces code-voids-cashback warning, no invented rate', () => {
+  const withPortal = baseDeal({
+    code: 'SAVE20',
+    savingsRecipe: {
+      whatToBuy: 'x', quantityRequired: 1, regularUnitPrice: 10, regularTotalPrice: 10, saleTotalPrice: 10,
+      coupons: [], totalCouponsDiscount: 2, outOfPocketToday: 8, rewardsEarned: [], totalRewardsEarned: 0,
+      cashbackRebates: [{ provider: 'Rakuten', amount: 0.4, type: 'CASHBACK', submissionRequirement: 'portal', verificationStatus: 'ACTIVE' }],
+      totalCashbackRebates: 0.4, effectiveNetCost: 7.6, effectiveNetPerUnit: 7.6, isMoneyMaker: false,
+    },
+  });
+  const info = promoPortalForDeal(withPortal);
+  assert.equal(info.codeVoidsCashbackRisk, true);
+  assert.match(info.warnings[0], /may void Rakuten/);
+  const d = sanitizeDeal(withPortal, NOW);
+  assert.equal(d.promoPortal.codeVoidsCashbackRisk, true);
+  assert.ok(d.stackWarnings.some((w: string) => /void/.test(w)));
+  const codeOnly = promoPortalForDeal(baseDeal({ code: 'SAVE20' }));
+  assert.equal(codeOnly.portalCashback, null); // never invented
+  assert.match(codeOnly.warnings[0], /no portal rate is included/);
+});
+
+test('promo codes: dateless expire, VERIFIED requires checkout test', () => {
+  const stale = { code: 'X', verificationStatus: 'UNVERIFIED', lastVerifiedTimestamp: NOW - 73 * 3600e3 };
+  assert.equal(isDeadPromoCodeHonest(stale, NOW), true);
+  const unknown = { code: 'X', verificationStatus: 'VERIFIED', lastVerifiedTimestamp: 0, expirationDate: '2027-01-01' };
+  assert.equal(isDeadPromoCodeHonest(unknown, NOW), false); // dated, not yet expired
+  const s: any = sanitizePromoCode({ ...unknown, lastVerified: '1 hour ago' }, NOW);
+  assert.equal(s.verificationStatus, 'UNVERIFIED');
+  assert.match(s.lastVerified, /Not verified/);
+  assert.match(s.portalWarning, /void cashback-portal/);
+});
+
+test('store sanitizer: real counts, null verified score, no invented cashback rate', () => {
+  const s = sanitizeStore({ id: 'store-cvs', dealCount: 140, couponCount: 65, verifiedScore: 98, cashbackRate: 3 }, 0, 2);
+  assert.equal(s.dealCount, 0);
+  assert.equal(s.couponCount, 2);
+  assert.equal(s.verifiedScore, null);
+  assert.equal(s.cashbackRate, undefined);
+});
+
+import { buildDealFromRaw, buildCouponFromRaw, feedManager } from './collectors/feedManager';
+import { observedAtFromRssItem } from './collectors/xmlParser';
+
+test('RSS observed time is pubDate, never fetch time', () => {
+  assert.equal(
+    observedAtFromRssItem({ title: 'x', link: 'https://x', description: '', pubDate: 'Mon, 01 Dec 2026 12:00:00 GMT' }),
+    '2026-12-01T12:00:00.000Z',
+  );
+  assert.equal(observedAtFromRssItem({ title: 'x', link: 'https://x', description: '' }), '');
+});
+
+test('collector builder: no fabricated scores/confirmations/popularity, affiliate from URL', () => {
+  const d: any = buildDealFromRaw({
+    title: 'Widget', description: '', storeName: 'Amazon', currentPrice: 10, originalPrice: 20,
+    targetUrl: 'https://www.amazon.com/dp/B0123?tag=snagz-20', source: 'Slickdeals Public RSS Feed',
+    sourceUrl: 'https://slickdeals.net/x', dateCollected: '2026-12-29T00:00:00.000Z',
+    observedAt: '2026-12-29T00:00:00.000Z', expirationDate: null, verificationStatus: 'COMMUNITY_REPORTED',
+  } as any, 't1');
+  assert.equal(d.dealScore, null);
+  assert.equal(d.dataConfidence, null);
+  assert.equal(d.verification.confidenceScore, null);
+  assert.equal(d.verification.userConfirmations, 0);
+  assert.equal(d.popularityCount, 0);
+  assert.equal(d.isAffiliateLink, true);
+  assert.match(d.targetUrl, /tag=snagz-20/);
+});
+
+test('feedManager rejects dateless past-TTL raw deal and coupon', () => {
+  const old = new Date(Date.now() - 10 * 24 * 3600 * 1000).toISOString();
+  assert.equal(feedManager.processDeal({
+    title: 'Old RSS deal unique-xyz', description: '', storeName: 'CVS', storeId: 'store-cvs',
+    currentPrice: 5, targetUrl: 'https://example.com/old-xyz', source: 'Hip2Save RSS',
+    sourceUrl: 'https://hip2save.com/x', dateCollected: old, observedAt: old,
+    expirationDate: null, verificationStatus: 'COMMUNITY_REPORTED',
+  } as any), 'skipped');
+  assert.equal(feedManager.processCoupon({
+    storeName: 'CVS', storeSlug: 'cvs', code: 'OLDXYZ', discount: '10% OFF',
+    discountType: 'PERCENT_OFF', description: '', source: 'Slickdeals Public RSS Feed',
+    sourceUrl: 'https://slickdeals.net/x', dateCollected: old, observedAt: old,
+    expirationDate: null, verificationStatus: 'UNVERIFIED',
+  } as any), 'skipped');
+  const c: any = buildCouponFromRaw({
+    storeName: 'CVS', storeSlug: 'cvs', code: 'NEWXYZ', discount: '10% OFF',
+    discountType: 'PERCENT_OFF', description: '', source: 'x', sourceUrl: 'https://x',
+    dateCollected: '', observedAt: '', expirationDate: null, verificationStatus: 'UNVERIFIED',
+  } as any, 'p1');
+  assert.equal(c.lastVerifiedTimestamp, 0);
+  assert.match(c.lastVerified, /no observation date/);
+});
+
+test('unknown price ($0 + NOT_FREE) is not FREE', () => {
+  const m = dealMoney({ currentPrice: 0, estimatedFinalPrice: 0, freeClassification: 'NOT_FREE' });
+  assert.equal(m.isTrulyFree, false);
+  assert.equal(m.checkoutToday, null);
+  assert.equal(dealMoney({ currentPrice: 0, freeClassification: '$0_FREE' }).isTrulyFree, true);
+});
+
+import { askDealAssistant, localFallbackAnswer, liveFacts } from './ai';
+
+test('ZIG offline fallback is specific local data, never generic intro', async () => {
+  const noMatch = localFallbackAnswer('zxqvbnm unobtainium widget');
+  assert.match(noMatch, /No live match|Closest live matches/);
+  assert.match(noMatch, /AI is offline/);
+  assert.doesNotMatch(noMatch, /Hey, I’m ZIG/);
+  const answer = await askDealAssistant('what promo codes are there');
+  assert.doesNotMatch(answer, /CYBER|9BIUGVV4|FAC115/); // expired Dec codes pulled
+  const nike = await askDealAssistant('nike promo code');
+  assert.match(nike, /ended|No live|not live/i);
+  assert.doesNotMatch(nike, /Code: CYBER/);
+  const free = await askDealAssistant('find me something free');
+  assert.doesNotMatch(free, /net-zero.*FREE(?!.*not)/i);
+  assert.match(liveFacts(), /FREE means checkout today is \$0/);
+  assert.match(liveFacts(), /Live deals: \d+ total, CVS: \d+/);
+});
+
+import { mapAiDeal } from './liveCouponService';
+import { sanitizePennyItem } from './pennyService';
+import { sanitizePriceFinderProduct } from './priceComparison';
+import { getFallbackDeals, getFallbackStores } from '../src/services/fallbackDeals';
+import { db } from './db';
+import { getEligibleDeals } from './seo';
+
+test('AI-suggested deal: unverified, pay/earn/net, null scores', () => {
+  const d: any = mapAiDeal({
+    productName: 'Widget 2-pack', storeName: 'CVS Pharmacy', regularPrice: 10, salePrice: 8,
+    couponAmount: 2, couponDescription: '$2 digital', outOfPocketToday: 6,
+    rewardsEarnedAmount: 6, rewardsEarnedName: 'ExtraBucks', url: 'https://www.cvs.com/x',
+  }, 0);
+  assert.equal(d.verification.status, 'UNVERIFIED');
+  assert.equal(d.dealScore, null);
+  assert.equal(d.dataConfidence, null);
+  assert.equal(d.verification.userConfirmations, 0);
+  assert.match(d.discountDisplay, /Pay \$6\.00, earn \$6\.00 back \(net \$0\.00\)/);
+});
+
+test('penny stale seed pulled, confidence null, absolute date', () => {
+  const item: any = sanitizePennyItem({
+    id: 'p1', status: 'CONFIRMED_PENNY', confidence: 98,
+    lastVerifiedTimestamp: '2026-09-06T10:15:00Z', lastVerifiedRelative: 'Moments ago',
+    verificationHistory: [{ id: 'v', timestamp: '2026-09-06T10:15:00Z', confidenceScore: 98 }],
+  } as any, Date.parse('2026-12-29T00:00:00Z'));
+  assert.equal(item.status, 'NO_LONGER_ACTIVE');
+  assert.equal(item.confidence, null);
+  assert.match(item.lastVerifiedRelative, /2026-09-06/);
+});
+
+test('price-finder sanitizer: insufficient history, no portal rate/freshness', () => {
+  const p: any = sanitizePriceFinderProduct({
+    id: 'x', title: 'Widget', retailersCheckedCount: 18,
+    priceHistory: { currentPrice: 10, thirtyDayLow: 8, thirtyDayAverage: 12, ninetyDayLow: 7, allTimeLow: 7 },
+    dealScore: { rating: 'AMAZING_DEAL', label: 'Amazing', explanation: '', historyConfidence: 'SUFFICIENT' },
+    listings: [{ id: 'l', retailerName: 'Amazon', itemPrice: 10, shippingPrice: 0, estimatedTotal: 10, cashbackPercentage: 5, lastChecked: '4 mins ago', lastCheckedTimestamp: 0 }],
+    similarProducts: [],
+  } as any);
+  assert.equal(p.dealScore.historyConfidence, 'INSUFFICIENT');
+  assert.equal(p.priceHistory.thirtyDayAverage, 0);
+  assert.equal(p.listings[0].cashbackPercentage, 0);
+  assert.equal(p.listings[0].lastChecked, 'No observation date on file');
+  assert.equal(p.retailersCheckedCount, 1);
+});
+
+test('canonical counts agree: API db, stores, SEO, fallback live-only', () => {
+  const counts = db.getLiveCounts();
+  const cvsStore = db.getLiveStores().find((s) => s.id === 'store-cvs');
+  const seoCvs = getEligibleDeals().filter((d) => d.storeId === 'store-cvs').length;
+  assert.equal(cvsStore?.dealCount, counts.cvs);
+  assert.equal(seoCvs, counts.cvs);
+  assert.equal(getEligibleDeals().length, counts.total);
+  for (const d of getFallbackDeals()) {
+    assert.equal((d as any).scoreEvidence?.reliability, 'INSUFFICIENT_DATA');
+  }
+  for (const s of getFallbackStores()) assert.equal(s.verifiedScore, null);
+});

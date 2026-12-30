@@ -20,7 +20,12 @@
  * - Never fails the build: any error keeps the existing snapshot (or an
  *   empty one on a first run) and exits 0.
  * - Health guard: if the run discovered too few deals, the old snapshot is
- *   kept — a bad feed day must not shrink the baseline to seeds.
+ *   kept ONLY while its records are still live under the shared TTL rule.
+ *   A stale baseline is never preserved as if fresh: if the old records
+ *   are dead/TTL-expired, the honest thin snapshot is written instead.
+ * - Records are filtered/sanitized with the shared honesty rule before
+ *   writing; counts are live-at-generation counts; observed timestamps
+ *   are preserved exactly (RSS pubDate / API fetch), never re-stamped.
  * - No invented data: the snapshot stores exactly what the collectors
  *   returned (real expiry dates or none). Deals whose real expiry has
  *   passed are dropped when the snapshot is loaded, never re-dated.
@@ -71,6 +76,7 @@ async function main(): Promise<void> {
     process.env.SNAGZ_NO_SNAPSHOT = '1';
     const { db } = await import('../server/db');
     const { feedManager } = await import('../server/collectors/feedManager');
+    const { sanitizeDeals, sanitizePromoCodes } = await import('../src/utils/dealHonesty');
 
     // initDeals() runs async in the db constructor; wait until the deal
     // count stops changing so the diff is stable.
@@ -99,12 +105,16 @@ async function main(): Promise<void> {
 
     const summary = await feedManager.runIngestion();
 
-    const deals = (db.deals as { id: string }[]).filter(
-      (d) => d && d.id && !beforeDealIds.has(d.id),
+    // Live-at-generation only: dead/dateless-past-TTL records are dropped
+    // before writing, scores/FREE/affiliate sanitized, observed preserved.
+    const deals = sanitizeDeals(
+      (db.deals as { id: string }[]).filter((d) => d && d.id && !beforeDealIds.has(d.id)) as any[],
     );
-    const promoCodes = (
-      db.promoCodes as { code: string; storeSlug?: string; storeName?: string }[]
-    ).filter((c) => c && c.code && !beforeCouponKeys.has(couponKey(c)));
+    const promoCodes = sanitizePromoCodes(
+      (db.promoCodes as { code: string; storeSlug?: string; storeName?: string }[]).filter(
+        (c) => c && c.code && !beforeCouponKeys.has(couponKey(c)),
+      ) as any[],
+    );
 
     console.log(
       `[snapshot] ingestion: discovered=${summary.dealsDiscovered} created=${summary.dealsCreated} ` +
@@ -112,11 +122,24 @@ async function main(): Promise<void> {
     );
 
     if (summary.dealsDiscovered < MIN_HEALTHY_DEALS || deals.length < MIN_HEALTHY_DEALS) {
+      // Keep the old baseline only if it is still honestly live. If its
+      // records are dead/TTL-expired, write the thin honest snapshot —
+      // stale records must not ride along looking fresh.
+      let oldLive = 0;
+      try {
+        const existing = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8'));
+        oldLive = sanitizeDeals(Array.isArray(existing?.deals) ? existing.deals : []).length;
+      } catch { /* unreadable = not live */ }
+      if (oldLive >= MIN_HEALTHY_DEALS) {
+        console.warn(
+          `[snapshot] Ingestion too thin (discovered=${summary.dealsDiscovered}, new=${deals.length}); ` +
+            `keeping existing snapshot (${oldLive} records still live).`,
+        );
+        return;
+      }
       console.warn(
-        `[snapshot] Ingestion too thin (discovered=${summary.dealsDiscovered}, new=${deals.length}); ` +
-          'keeping the existing snapshot.',
+        `[snapshot] Ingestion thin and old snapshot stale (${oldLive} live); writing honest thin snapshot (${deals.length} deals).`,
       );
-      return;
     }
 
     // Flipp guard: Flipp is the largest source (400+ weekly-ad deals). A
@@ -131,7 +154,7 @@ async function main(): Promise<void> {
     if (flippCount(deals) === 0) {
       try {
         const existing = JSON.parse(readFileSync(SNAPSHOT_PATH, 'utf8'));
-        if (Array.isArray(existing?.deals) && flippCount(existing.deals) > 0) {
+        if (Array.isArray(existing?.deals) && flippCount(sanitizeDeals(existing.deals)) > 0) {
           console.warn(
             '[snapshot] New run has 0 Flipp deals but the existing snapshot has them; ' +
               'keeping the existing snapshot.',

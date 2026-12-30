@@ -362,7 +362,7 @@ export const SavedAndLists: React.FC<SavedAndListsProps> = ({
 
       {/* TAB 5: MULTI-STORE TRIP OPTIMIZER */}
       {activeTab === 'trip' && (
-        <ShoppingTripView />
+        <ShoppingTripView savedDeals={savedDeals} allDeals={allDeals} onSelectDeal={onOpenDetails} />
       )}
 
       {/* Modal: Create List */}
