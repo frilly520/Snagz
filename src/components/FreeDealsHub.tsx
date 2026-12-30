@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Gift, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Deal, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
-import { getDealNetPrice, isDealExpiredNow, isVerifiedFree } from '../utils/seo';
-import { priceDeal } from './dealTruth';
+import { getDealNetPrice, isDealExpiredNow } from '../utils/seo';
+import { isVerifiedFreeCheckout } from './dealTruth';
 
 interface FreeDealsHubProps {
   deals: Deal[];
@@ -55,9 +55,13 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
   //  - Free-with-purchase / trials / samples / free-shipping are NOT $0
   //    checkout; they stay in their own labeled tabs (see banner copy).
   const isHonestFreeOffer = (d: Deal) => {
-    if (d.freeClassification === 'NOT_FREE') return false;
     if (isDealExpiredNow(d)) return false;
-    if (d.freeClassification === '$0_FREE') return isVerifiedFree(d) && priceDeal(d).isFreeCheckout;
+    // Shared predicate with the homepage Freebies count/list — a true
+    // $0-checkout dated deal is a freebie on both surfaces regardless
+    // of its classification tag; counts can never disagree.
+    if (isVerifiedFreeCheckout(d)) return true;
+    if (d.freeClassification === 'NOT_FREE') return false;
+    if (d.freeClassification === '$0_FREE') return false; // claimed free, not verified $0
     if (d.freeClassification === 'NEARLY_FREE') {
       const net = getDealNetPrice(d);
       return net !== undefined && net > 0 && net < 1;
@@ -65,11 +69,10 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
     return true;
   };
   const honestDeals = deals.filter(isHonestFreeOffer);
-  const filteredDeals = honestDeals.filter(
-    (d) => selectedType === 'ALL' || d.freeClassification === selectedType
-  );
-  const countFor = (id: string) =>
-    id === 'ALL' ? honestDeals.length : honestDeals.filter((d) => d.freeClassification === id).length;
+  const inTab = (d: Deal, id: string) =>
+    id === 'ALL' ? true : id === '$0_FREE' ? isVerifiedFreeCheckout(d) : d.freeClassification === id;
+  const filteredDeals = honestDeals.filter((d) => inTab(d, selectedType));
+  const countFor = (id: string) => honestDeals.filter((d) => inTab(d, id)).length;
 
   return (
     <div id="free-deals-hub" className="space-y-6">

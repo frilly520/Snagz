@@ -14,7 +14,7 @@ import { Deal, Store, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
 import { DealCardSkeleton } from './DealCardSkeleton';
 import { isDealExpiredNow } from '../utils/seo';
-import { countDealsForStore, priceDeal, rankByTrueNet } from './dealTruth';
+import { countDealsForStore, isVerifiedFreeCheckout, priceDeal, rankByTrueNet } from './dealTruth';
 import { getStoreLogoPath } from '../utils/storeLogos';
 
 // How many cards the homepage shows per section before the "see all" link.
@@ -28,6 +28,9 @@ interface CleanHomeViewProps {
   currency: SupportedCurrency;
   savedDealIds: Set<string>;
   isLoading?: boolean;
+  /** Full-set load failed after retries: show couldn't-load, not empty. */
+  loadFailed?: boolean;
+  onRetryLoad?: () => void;
   onToggleSaveDeal: (dealId: string) => void;
   onOpenDetails: (deal: Deal) => void;
   onOpenAddToList?: (deal: Deal) => void;
@@ -81,6 +84,8 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
   currency,
   savedDealIds,
   isLoading = false,
+  loadFailed = false,
+  onRetryLoad,
   onToggleSaveDeal,
   onOpenDetails,
   onOpenAddToList,
@@ -138,7 +143,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
     const list = [...counts.entries()]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-    const freeCount = liveDeals.filter((d) => priceDeal(d).isFreeCheckout).length;
+    const freeCount = liveDeals.filter((d) => isVerifiedFreeCheckout(d)).length;
     return [{ name: FREE_CATEGORY, count: freeCount }, ...list];
   }, [liveDeals]);
 
@@ -146,7 +151,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
     if (!selectedCategory) return [];
     const pool =
       selectedCategory === FREE_CATEGORY
-        ? liveDeals.filter((d) => priceDeal(d).isFreeCheckout)
+        ? liveDeals.filter((d) => isVerifiedFreeCheckout(d))
         : liveDeals.filter(
             (d) => ((d.category || 'Other').trim() || 'Other') === selectedCategory
           );
@@ -388,6 +393,23 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
 
         {loadingSections ? (
           <DealCardSkeleton count={4} columns={2} />
+        ) : loadFailed && liveDeals.length === 0 ? (
+          <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
+            <Tag className="w-10 h-10 text-slate-500 mx-auto mb-3" />
+            <h3 className="text-lg font-bold text-white mb-1">Couldn&rsquo;t load deals</h3>
+            <p className="text-sm text-slate-400 max-w-md mx-auto mb-5">
+              The deal feed didn&rsquo;t respond. That&rsquo;s a load failure, not an empty feed — retry in a moment.
+            </p>
+            {onRetryLoad && (
+              <button
+                type="button"
+                onClick={onRetryLoad}
+                className="min-h-[44px] px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-colors"
+              >
+                Retry loading deals
+              </button>
+            )}
+          </div>
         ) : categories.length <= 1 && liveDeals.length === 0 ? (
           <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
             <Tag className="w-10 h-10 text-slate-500 mx-auto mb-3" />

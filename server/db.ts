@@ -1372,6 +1372,23 @@ export const initialPrivacySettings: UserPrivacySettings = {
 };
 
 // Database storage singleton
+export function dealDedupeKey(d: Deal): string {
+  // Store + core product tokens + checkout price. Suffixes after
+  // ':'/'—'/'-' and parentheticals are variant noise, and filler
+  // tokens (weekly ad, store name repeats, pack wording) must not
+  // split the same product into duplicate cards. Size/count tokens
+  // stay — a 42ct and a 100ct are different deals.
+  let t = (d.title || '').toLowerCase();
+  t = t.split(':')[0].split(' — ')[0].split(' - ')[0];
+  t = t.replace(/\([^)]*\)/g, ' ').replace(/\$[0-9]+(?:\.[0-9]{2})?/g, ' ');
+  const storeTokens = new Set((d.storeName || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
+  const filler = new Set(['weekly', 'ad', 'deal', 'deals', 'sale', 'the', 'a', 'an', 'and', 'or', 'with', 'for', 'at', 'in', 'of', 'pack', 'count', 'ct']);
+  const tokens = t.split(/[^a-z0-9.]+/).map((w) => w.replace(/^\.+|\.+$/g, '')).filter((w) => w && !filler.has(w) && !storeTokens.has(w));
+  const price = typeof (d as any).checkoutToday === 'number' ? (d as any).checkoutToday
+    : typeof d.currentPrice === 'number' ? d.currentPrice : '';
+  return `${(d.storeId || d.storeName || '').toLowerCase()}|${tokens.join(' ')}|${price}`;
+};
+
 class InMemoryDatabase {
   stores: Store[] = [...comprehensiveStores];
   deals: Deal[] = [...initialDeals];
@@ -1444,12 +1461,7 @@ class InMemoryDatabase {
     } catch {
       // Ecosystem unavailable — serve db deals only.
     }
-    const coreKey = (d: Deal) => {
-      let t = (d.title || '').toLowerCase();
-      t = t.split(':')[0].split(' — ')[0].split(' - ')[0];
-      t = t.replace(/\([^)]*\)/g, '').replace(/\b(2-pack|2 pack|buy 2|2x|pack of 2)\b/g, '');
-      return `${(d.storeName || '').toLowerCase()}|${t.replace(/[^a-z0-9]/g, '')}`;
-    };
+    const coreKey = dealDedupeKey;
     const byProduct = new Map<string, Deal>();
     for (const d of byId.values()) {
       if (isDeadDeal(d, now)) continue;

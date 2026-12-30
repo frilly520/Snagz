@@ -17,7 +17,8 @@
  *   the payload are NOT evidence and are ignored.
  */
 import type { Deal, Store } from '../types';
-import { hasLiveExpiry, isDealExpiredNow, getDisplayTitle } from '../utils/seo';
+import { hasLiveExpiry, isDealExpiredNow, getDisplayTitle, isVerifiedFree } from '../utils/seo';
+import { extractRestrictions } from '../utils/dealHonesty';
 import { rankByTrueNet, validateAndPriceStack } from '../../server/stackMath';
 
 export { rankByTrueNet };
@@ -115,6 +116,9 @@ export function dealRestrictions(deal: Deal): string[] {
   if (deal.channel === 'ONLINE' || deal.channel === 'ONLINE_ONLY') push('Online only');
   if (deal.isLocalOnly) push(deal.geoAvailabilityText || 'Local stores only');
   push(deal.termsAndConditions);
+  // Restrictions stated in the deal's own title/description (limit,
+  // excludes, membership, S&S, clip, ...) — surfaced, not buried.
+  for (const r of extractRestrictions(deal)) push(r);
   return out.slice(0, 6);
 }
 
@@ -202,7 +206,9 @@ export function priceDeal(deal: Deal): DealPricing {
   // rule; without components we cannot split earn-back, so delayed is
   // unknown unless the payload states it explicitly.
   const anyDeal = deal as any;
-  const checkout = isNum(deal.outOfPocketPrice)
+  const checkout = isNum(anyDeal.checkoutToday)
+    ? anyDeal.checkoutToday
+    : isNum(deal.outOfPocketPrice)
     ? deal.outOfPocketPrice
     : isNum(deal.estimatedFinalPrice)
       ? deal.estimatedFinalPrice
@@ -211,9 +217,11 @@ export function priceDeal(deal: Deal): DealPricing {
         : undefined;
   let delayed: number | null = isNum(anyDeal.delayedValue)
     ? anyDeal.delayedValue
-    : isNum(anyDeal.earnBackAmount)
-      ? anyDeal.earnBackAmount
-      : null;
+    : isNum(anyDeal.earnBack)
+      ? anyDeal.earnBack
+      : isNum(anyDeal.earnBackAmount)
+        ? anyDeal.earnBackAmount
+        : null;
   if (delayed !== null && portalWarning) {
     delayed = round2(Math.max(0, delayed - portal.amount));
   }
@@ -262,6 +270,17 @@ export function priceDeal(deal: Deal): DealPricing {
     isFreeCheckout: checkout === 0 && liveDated && !expired,
     source: 'fields',
   };
+}
+
+/**
+ * THE shared $0-free predicate — homepage Freebies count/list and the
+ * Freebies hub both use this exact function, so their numbers can never
+ * disagree. True $0 checkout on a live dated offer, verified as free.
+ * A recipe moneymaker classified NOT_FREE with $0 checkout counts on
+ * BOTH surfaces or neither — never one.
+ */
+export function isVerifiedFreeCheckout(deal: Deal): boolean {
+  return priceDeal(deal).isFreeCheckout && isVerifiedFree(deal);
 }
 
 /** "FREE" only for true $0 checkout; else the pay/earn/net split. */

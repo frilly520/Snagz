@@ -1,5 +1,26 @@
 import { parseRssFeed, observedAtFromRssItem } from './xmlParser';
 import { CollectorResult, RawDiscoveredDeal, RawDiscoveredCoupon } from './types';
+import { titleStatedPrice } from '../../src/utils/dealHonesty';
+
+/**
+ * Sale price = the price the TITLE states; original price only from an
+ * explicit reg/was/MSRP/list pattern. Never min/max-mine every $ amount
+ * in title+description — a $1 body mention once priced a $900 gift
+ * card at $1.00, and per-unit body prices did the same to groceries.
+ */
+export function parseSlickdealsPrices(title: string, desc: string): { currentPrice: number; originalPrice?: number } {
+  const currentPrice = titleStatedPrice(title) ?? 0;
+  const text = `${title} ${desc}`;
+  const origMatch =
+    text.match(/\b(?:reg(?:ular)?\.?|was|msrp|list(?: price)?|retail(?: price)?|originally|normally)\s*:?\s*\$\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/i) ||
+    text.match(/\$\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)\s*(?:reg\.?|regular price|msrp|list price|retail)\b/i);
+  let originalPrice: number | undefined;
+  if (origMatch) {
+    const v = parseFloat(origMatch[1].replace(/,/g, ''));
+    if (Number.isFinite(v) && currentPrice > 0 && v > currentPrice) originalPrice = v;
+  }
+  return { currentPrice, originalPrice };
+}
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
@@ -143,21 +164,9 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
           };
         }
 
-        // Price parsing
-        const priceMatches = combined.match(/\$([0-9]+(?:\.[0-9]{2})?)/g);
-        let currentPrice = 0;
-        let originalPrice: number | undefined;
-
-        if (priceMatches && priceMatches.length > 0) {
-          const prices = priceMatches.map(p => parseFloat(p.replace('$', ''))).filter(p => !isNaN(p));
-          if (prices.length >= 2) {
-            // Lowest is typically sale price, highest is regular MSRP
-            currentPrice = Math.min(...prices);
-            originalPrice = Math.max(...prices);
-          } else if (prices.length === 1) {
-            currentPrice = prices[0];
-          }
-        }
+        // Price parsing: title-stated sale price only; original only from
+        // explicit reg/was/MSRP wording. No min/max body mining.
+        const { currentPrice, originalPrice } = parseSlickdealsPrices(title, desc);
 
         // Free classification check — "free" must describe the ITEM, not
         // free shipping/delivery ("Free S&H" is not a free product). A

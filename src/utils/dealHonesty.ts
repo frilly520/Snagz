@@ -367,6 +367,51 @@ export function promoPortalForDeal(d: any): PromoPortalInfo {
 }
 
 // ---------------------------------------------------------------------------
+// Title-stated price + restriction extraction
+// ---------------------------------------------------------------------------
+
+/**
+ * The sale price a title itself states (last explicit $ amount that is not
+ * a reg/was/MSRP figure, a "$X off" / "save $X" amount, or a per-unit
+ * price). Description amounts are NEVER mined: a $1 mention in the body
+ * once turned a $900 gift card into "Pay $1.00".
+ */
+export function titleStatedPrice(title: unknown): number | null {
+  const t = String(title || '');
+  const re = /\$\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/g;
+  let m: RegExpExecArray | null;
+  let found: number | null = null;
+  while ((m = re.exec(t)) !== null) {
+    const before = t.slice(Math.max(0, m.index - 28), m.index).toLowerCase();
+    const after = t.slice(m.index + m[0].length, m.index + m[0].length + 16).toLowerCase();
+    if (/\b(reg\.?|regular|was|msrp|list|retail|originally|normally|save|get|earn|worth|value)\s*:?\s*$/.test(before)) continue;
+    if (/^\s*(off\b|each\b|\/\s*(oz|lb|ct|count|pack|unit)\b|per\b)/.test(after)) continue;
+    const v = parseFloat(m[1].replace(/,/g, ''));
+    if (Number.isFinite(v) && v > 0) found = v;
+  }
+  return found;
+}
+
+const RESTRICTION_RE =
+  /\b(limit\b[^.;]*|excludes?\b[^.;]*|excluding\b[^.;]*|membership required[^.;]*|requires? (a |an )?(membership|subscription|loyalty|account)[^.;]*|subscribe ?& ?save[^.;]*|s&s[^.;]*|clip (the |this )?(coupon|offer)[^.;]*|digital coupon required[^.;]*|in-store only|online only|with (a )?purchase[^.;]*|minimum (purchase|spend)[^.;]*|new customers? only[^.;]*|first order[^.;]*|participating (stores|locations)[^.;]*|select (styles|items|products)[^.;]*|while supplies last|one per (household|customer|transaction)[^.;]*)/gi;
+
+/** Restriction/exclusion lines stated in the deal's own text. */
+export function extractRestrictions(d: any): string[] {
+  const out: string[] = [];
+  const push = (s: string) => {
+    const t = s.replace(/\s+/g, ' ').trim().replace(/[.,;]+$/, '');
+    if (t.length >= 4 && t.length <= 160 && !out.some((x) => x.toLowerCase() === t.toLowerCase())) out.push(t);
+  };
+  for (const field of [d?.termsAndConditions, d?.freeRequirementNote]) {
+    if (typeof field === 'string' && field.trim()) push(field);
+  }
+  if (Array.isArray(d?.restrictions)) for (const r of d.restrictions) if (typeof r === 'string') push(r);
+  const text = `${d?.title || ''}. ${d?.description || ''}`;
+  for (const m of text.matchAll(RESTRICTION_RE)) push(m[0]);
+  return out.slice(0, 6);
+}
+
+// ---------------------------------------------------------------------------
 // Sanitizer
 // ---------------------------------------------------------------------------
 
@@ -384,6 +429,29 @@ function fmtDateUtc(ms: number): string {
 export function sanitizeDeal<T extends Record<string, any>>(input: T, now: number = Date.now()): T {
   if (!input || typeof input !== 'object') return input;
   const d: any = { ...input };
+  // --- Pricing guardrail: checkout may not contradict the title price ---
+  // Collector min/max $-mining once priced a "$1000 gift card $900" title
+  // at $1.00. With no savings recipe explaining a deeper stack, a checkout
+  // under half the title-stated price is a parse error, not a deal: the
+  // title price wins and discount % is recomputed from real figures.
+  const titlePrice = titleStatedPrice(d.title);
+  if (titlePrice !== null && !d.savingsRecipe) {
+    const fields = ['outOfPocketPrice', 'currentPrice', 'estimatedFinalPrice'] as const;
+    const present = fields.filter((f) => typeof d[f] === 'number' && Number.isFinite(d[f]));
+    const lowest = present.length ? Math.min(...present.map((f) => d[f])) : null;
+    if (lowest !== null && lowest > 0 && lowest < titlePrice * 0.5) {
+      d.currentPrice = titlePrice;
+      d.estimatedFinalPrice = titlePrice;
+      delete d.outOfPocketPrice;
+      if (typeof d.originalPrice === 'number' && d.originalPrice <= titlePrice) delete d.originalPrice;
+      delete d.estimatedSavingsPercent;
+      d.discountDisplay = `$${titlePrice.toFixed(2)}`;
+      d.priceCorrectedFromTitle = true;
+    }
+  }
+  if (typeof d.originalPrice === 'number' && typeof d.currentPrice === 'number' && d.originalPrice <= d.currentPrice) {
+    delete d.originalPrice;
+  }
   const observed = observedAtMs(d);
   const exp = expirationMs(d);
   const money = dealMoney(d);
@@ -525,6 +593,7 @@ export function sanitizeDeal<T extends Record<string, any>>(input: T, now: numbe
     ...promoPortal.warnings,
   ];
 
+  d.restrictions = extractRestrictions(d);
   d.observedAt = observedIso || undefined;
   d.ttlHours = Math.round(ttlMsForDeal(d) / HOUR);
   return d as T;

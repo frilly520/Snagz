@@ -82,6 +82,10 @@ export function App() {
   // number on the homepage card, the directory card and the store page).
   const [allDeals, setAllDeals] = useState<Deal[]>([]);
   const [isLoadingAllDeals, setIsLoadingAllDeals] = useState(true);
+  // True only when the full-set load failed/returned empty after retries.
+  // The homepage must say "couldn't load" then — never "no live deals",
+  // which is a claim about the feed a failed fetch cannot make.
+  const [allDealsLoadFailed, setAllDealsLoadFailed] = useState(false);
   const [bestDealData, setBestDealData] = useState<{ bestDeal: Deal; evaluation: BestDealEvaluation } | null>(null);
   const [priceDropAlerts, setPriceDropAlerts] = useState<PriceDropCombinationAlert[]>([]);
   // Dismissed price-drop alerts, kept in localStorage so a dismissed alert
@@ -161,6 +165,13 @@ export function App() {
 
   // Live countdown to Christmas Day for the homepage promo banner
   const christmasCountdown = useCountdown(CHRISTMAS_2026);
+  // Seasonal banner only in season (Nov 1–Dec 25); a Christmas countdown
+  // on Dec 30 is stale, not festive.
+  const showChristmasBanner = (() => {
+    const now = new Date();
+    const m = now.getMonth();
+    return m === 10 || (m === 11 && now.getDate() <= 25);
+  })();
 
   useEffect(() => { installOutboundClickBeacon(); }, []);
 
@@ -389,16 +400,30 @@ export function App() {
 
   const loadAllDeals = async () => {
     setIsLoadingAllDeals(true);
-    try {
-      const res = await api.getDeals({});
-      if (res && Array.isArray(res.deals)) {
-        setAllDeals(res.deals);
+    // Cold serverless instances can fail or return empty on first hit.
+    // Retry with backoff before declaring failure — a single failed
+    // fetch must never render as an empty feed.
+    const delays = [0, 800, 2000, 4000];
+    let loaded: Deal[] | null = null;
+    for (const delay of delays) {
+      if (delay) await new Promise((r) => setTimeout(r, delay));
+      try {
+        const res = await api.getDeals({});
+        if (res && Array.isArray(res.deals) && res.deals.length > 0) {
+          loaded = res.deals;
+          break;
+        }
+      } catch (err) {
+        console.warn('Failed to load full deal set (will retry):', err);
       }
-    } catch (err) {
-      console.warn('Failed to load full deal set:', err);
-    } finally {
-      setIsLoadingAllDeals(false);
     }
+    if (loaded) {
+      setAllDeals(loaded);
+      setAllDealsLoadFailed(false);
+    } else {
+      setAllDealsLoadFailed(true);
+    }
+    setIsLoadingAllDeals(false);
   };
 
   const loadInitialData = async () => {
@@ -683,7 +708,8 @@ export function App() {
         {/* DESTINATION 1: HOMEPAGE (5-Second Value Hook) */}
         {activeTab === 'home' && (
           <>
-            {/* 25 Days til Christmas promo banner */}
+            {/* 25 Days til Christmas promo banner (Nov 1–Dec 25 only) */}
+            {showChristmasBanner && (
             <button
               type="button"
               onClick={() => setActiveTab('christmas')}
@@ -702,6 +728,7 @@ export function App() {
                 Open Calendar
               </span>
             </button>
+            )}
             <MoneyBatchMount
               deals={visibleAllDeals}
               isLoading={isLoadingAllDeals}
@@ -715,6 +742,8 @@ export function App() {
             currency={currency}
             savedDealIds={savedDealIds}
             isLoading={isLoadingDeals || isLoadingAllDeals}
+            loadFailed={allDealsLoadFailed && visibleAllDeals.length === 0}
+            onRetryLoad={loadAllDeals}
             onToggleSaveDeal={handleToggleSaveDeal}
             onOpenDetails={(d) => setSelectedDealForDetails(d)}
             onOpenAddToList={(d) => setSelectedDealForAddToList(d)}

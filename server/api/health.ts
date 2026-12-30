@@ -1,6 +1,7 @@
 // Vercel Serverless Function: GET /api/health
-// Standalone, zero-dependency, ultra-reliable health endpoint compatible with both
-// Vercel Serverless Runtime and standard Node.js http.Server.
+// Counts come from the canonical live set (db.getLiveCounts) — the same
+// source /api/deals serves — never null placeholders while deals serve.
+import { db } from '../db';
 export default function handler(req: any, res: any) {
   res.setHeader('Content-Type', 'application/json');
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -17,11 +18,9 @@ export default function handler(req: any, res: any) {
     service: 'SNAGZ Intelligence API',
     deployment: 'Vercel Serverless Function',
     time: new Date().toISOString(),
-    // Counts live in /api/deals (canonical live set); health does not
-    // hardcode deal/store counts.
-    totalDeals: null,
-    cvsDealCount: null,
-    totalStores: null,
+    totalDeals: db.getLiveCounts().total,
+    cvsDealCount: db.getLiveCounts().cvs,
+    totalStores: db.getLiveStores().length,
     pennyItemsCount: null,
     aiConfigured: !!process.env.GEMINI_API_KEY
   };
