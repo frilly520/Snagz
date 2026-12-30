@@ -83,11 +83,18 @@ export function pickDealOfTheDay(deals: Deal[], now = new Date()): DealOfTheDayP
     if (original && Number.isFinite(original) && Math.max(0, trueNet) >= original) continue;
     const strongScore = (deal.dealScore ?? 0) >= 75 && (deal.dataConfidence ?? 0) >= 50;
     if (savings === undefined && estimatedSavings === undefined && !strongScore) continue;
+    // Freshness preference: a deal observed today beats an equal-value
+    // deal last observed days ago (Dec 30 pick was 2 days stale).
+    const observedRaw = (deal as any).observedAt || deal.verification?.lastChecked || deal.createdAt;
+    const observedMs = observedRaw ? Date.parse(observedRaw) : NaN;
+    const ageH = Number.isFinite(observedMs) ? (now.getTime() - observedMs) / 3600000 : Infinity;
+    const freshnessBonus = ageH <= 24 ? 15 : ageH <= 48 ? 8 : ageH <= 72 ? 3 : 0;
     const valueScore =
       (savingsPct ?? deal.estimatedSavingsPercent ?? 0) +
       Math.min(40, savings ?? estimatedSavings ?? 0) +
       (deal.dealScore ?? 0) * 0.3 +
-      (deal.dataConfidence ?? 0) * 0.2;
+      (deal.dataConfidence ?? 0) * 0.2 +
+      freshnessBonus;
     candidates.push({
       deal,
       trueNet,

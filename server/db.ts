@@ -1382,8 +1382,11 @@ export function dealDedupeKey(d: Deal): string {
   t = t.split(':')[0].split(' — ')[0].split(' - ')[0];
   t = t.replace(/\([^)]*\)/g, ' ').replace(/\$[0-9]+(?:\.[0-9]{2})?/g, ' ');
   const storeTokens = new Set((d.storeName || '').toLowerCase().split(/[^a-z0-9]+/).filter(Boolean));
-  const filler = new Set(['weekly', 'ad', 'deal', 'deals', 'sale', 'the', 'a', 'an', 'and', 'or', 'with', 'for', 'at', 'in', 'of', 'pack', 'count', 'ct']);
-  const tokens = t.split(/[^a-z0-9.]+/).map((w) => w.replace(/^\.+|\.+$/g, '')).filter((w) => w && !filler.has(w) && !storeTokens.has(w));
+  const filler = new Set(['weekly', 'ad', 'matchups', 'matchup', 'deal', 'deals', 'sale', 'the', 'a', 'an', 'and', 'or', 'with', 'for', 'at', 'in', 'of', 'pack', 'count', 'ct', 'any', 'all', 'select', 'selected', 'varieties', 'variety', 'crisps', 'ounces', 'ounce']);
+  const rawTokens = t.split(/[^a-z0-9.]+/).map((w) => w.replace(/^\.+|\.+$/g, '')).filter((w) => w && !filler.has(w) && !storeTokens.has(w));
+  // Collapse repeated token runs ("5 oz. 5 oz." == "5 oz.") and exact dupes.
+  const tokens: string[] = [];
+  for (const w of rawTokens) if (!tokens.includes(w)) tokens.push(w);
   const price = typeof (d as any).checkoutToday === 'number' ? (d as any).checkoutToday
     : typeof d.currentPrice === 'number' ? d.currentPrice : '';
   return `${(d.storeId || d.storeName || '').toLowerCase()}|${tokens.join(' ')}|${price}`;
@@ -1473,7 +1476,32 @@ class InMemoryDatabase {
         (!!d.savingsRecipe && !existing.savingsRecipe);
       if (preferNew) byProduct.set(key, d);
     }
-    return [...byProduct.values()];
+    // Subset collapse: same store + same price, and one's core tokens are
+    // a subset of the other's ("Pringles $4" vs "Pringles 5.2-6.42 oz $4")
+    // is one deal listed twice. Distinct explicit sizes both present
+    // (5 oz vs 10 oz) are never subsets, so they stay separate.
+    const deals = [...byProduct.values()];
+    const dropped = new Set<string>();
+    const tokenSet = (d: Deal) => new Set(dealDedupeKey(d).split('|')[1].split(' ').filter(Boolean));
+    for (let i = 0; i < deals.length; i++) {
+      if (dropped.has(deals[i].id)) continue;
+      for (let j = i + 1; j < deals.length; j++) {
+        if (dropped.has(deals[j].id)) continue;
+        const a = deals[i], b = deals[j];
+        if ((a.storeId || a.storeName) !== (b.storeId || b.storeName)) continue;
+        const pa = (a as any).checkoutToday ?? a.currentPrice;
+        const pb = (b as any).checkoutToday ?? b.currentPrice;
+        if (typeof pa !== 'number' || pa !== pb) continue;
+        const ta = tokenSet(a), tb = tokenSet(b);
+        const [small, big] = ta.size <= tb.size ? [ta, tb] : [tb, ta];
+        if (small.size === 0 || ![...small].every((w) => big.has(w))) continue;
+        // Keep the more specific listing (more tokens / recipe).
+        const drop = ta.size === tb.size ? b : ta.size < tb.size ? a : b;
+        dropped.add(drop.id);
+        if (drop === a) break;
+      }
+    }
+    return deals.filter((d) => !dropped.has(d.id));
   }
 
   /** Live counts per store id + per category, from getLiveDeals() only. */

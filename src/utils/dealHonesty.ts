@@ -378,18 +378,50 @@ export function promoPortalForDeal(d: any): PromoPortalInfo {
  */
 export function titleStatedPrice(title: unknown): number | null {
   const t = String(title || '');
-  const re = /\$\s*([0-9]{1,3}(?:,[0-9]{3})*(?:\.[0-9]{1,2})?|[0-9]+(?:\.[0-9]{1,2})?)/g;
+  // Explicit pay-price phrasing wins over every other amount in the title:
+  // "Pay Only $5.62 for $52.92 Worth" pays $5.62, not $52.92.
+  const pay = t.match(/\bpay\s+(?:only\s+)?\$\s*([0-9]+(?:\.[0-9]{1,2})?)/i)
+    || t.match(/\bonly\s+\$\s*([0-9]+(?:\.[0-9]{1,2})?)\b(?!\s*(?:off|per|each)\b)/i);
+  if (pay) return parseFloat(pay[1]);
+  // Cents pricing: "Junior Bacon Cheeseburger 1¢ with Purchase" = $0.01.
+  const cents = t.match(/\b([0-9]{1,3})\s*(?:¢|cents?\b)/i);
+  if (cents) return parseInt(cents[1], 10) / 100;
+  const scan = t.replace(/\([^)]*\)/g, ' ');
+  const re = /\$\s*([0-9]+(?:,[0-9]{3})*(?:\.[0-9]{1,2})?)/g;
   let m: RegExpExecArray | null;
   let found: number | null = null;
-  while ((m = re.exec(t)) !== null) {
-    const before = t.slice(Math.max(0, m.index - 28), m.index).toLowerCase();
-    const after = t.slice(m.index + m[0].length, m.index + m[0].length + 16).toLowerCase();
-    if (/\b(reg\.?|regular|was|msrp|list|retail|originally|normally|save|get|earn|worth|value)\s*:?\s*$/.test(before)) continue;
-    if (/^\s*(off\b|each\b|\/\s*(oz|lb|ct|count|pack|unit)\b|per\b)/.test(after)) continue;
+  while ((m = re.exec(scan)) !== null) {
+    const before = scan.slice(Math.max(0, m.index - 28), m.index).toLowerCase();
+    const after = scan.slice(m.index + m[0].length, m.index + m[0].length + 16).toLowerCase();
+    if (/\b(reg\.?|regular|regularly|was|msrp|list|retail|originally|normally|save|get|earn|worth|value|up to|compare to|w\/|with|orders? (over|of)|spend)\s*:?\s*$/.test(before)) continue;
+    if (/^\s*(off\b|each\b|worth\b|value\b|\/\s*(oz|lb|ct|count|pack|unit)\b|per\b)/.test(after)) continue;
     const v = parseFloat(m[1].replace(/,/g, ''));
     if (Number.isFinite(v) && v > 0) found = v;
   }
   return found;
+}
+
+/** Discount stated in a title with no shelf price: "$6 Off", "BOGO 50%". */
+export function titleStatedDiscount(title: unknown): string | null {
+  const t = String(title || '');
+  const bogo = t.match(/\bBOGO\s*([0-9]{1,3})\s*%/i);
+  if (bogo) return `BOGO ${bogo[1]}% OFF`;
+  if (/\bbuy one,? get one\b/i.test(t)) return 'BOGO';
+  const off = t.match(/\$\s*([0-9]+(?:\.[0-9]{1,2})?)\s*off\b/i);
+  if (off) return `$${parseFloat(off[1]).toFixed(2)} OFF`;
+  const pct = t.match(/\b([0-9]{1,3})\s*%\s*off\b/i);
+  if (pct) return `${pct[1]}% OFF`;
+  return null;
+}
+
+/** Title claims the item itself is FREE (not free shipping / BOGO-free). */
+export function titleClaimsFree(title: unknown): boolean {
+  const t = String(title || '').trim();
+  // Only an explicit free-item claim: "FREE Tide...", "3 FREE Months...",
+  // "FREE 6-Month Trial". Not "Aluminum Free", "free & clear",
+  // "fluoride-free", "Free Prime Shipping", or brand names.
+  return /^free\b/i.test(t) || /\b[0-9]+\s+free\s+(months?|weeks?|days?|trial)\b/i.test(t)
+    || /\bfree\s+(trial|months?|item|product)\b/i.test(t);
 }
 
 const RESTRICTION_RE =
@@ -435,11 +467,24 @@ export function sanitizeDeal<T extends Record<string, any>>(input: T, now: numbe
   // under half the title-stated price is a parse error, not a deal: the
   // title price wins and discount % is recomputed from real figures.
   const titlePrice = titleStatedPrice(d.title);
-  if (titlePrice !== null && !d.savingsRecipe) {
+  if (!d.savingsRecipe) {
     const fields = ['outOfPocketPrice', 'currentPrice', 'estimatedFinalPrice'] as const;
     const present = fields.filter((f) => typeof d[f] === 'number' && Number.isFinite(d[f]));
-    const lowest = present.length ? Math.min(...present.map((f) => d[f])) : null;
-    if (lowest !== null && lowest > 0 && lowest < titlePrice * 0.5) {
+    const lowest = typeof d.outOfPocketPrice === 'number' ? d.outOfPocketPrice
+      : typeof d.currentPrice === 'number' ? d.currentPrice
+      : present.length ? Math.min(...present.map((f) => d[f])) : null;
+    delete d.priceCorrectedFromTitle;
+    const clearPrices = () => { delete d.currentPrice; delete d.estimatedFinalPrice; delete d.outOfPocketPrice; };
+    if (titlePrice !== null && lowest === null) {
+      // Title states the price, payload has none: use the stated price.
+      d.currentPrice = titlePrice;
+      d.estimatedFinalPrice = titlePrice;
+      d.priceFromTitle = true;
+    } else if (titlePrice !== null && lowest !== null
+      && Math.abs(lowest - titlePrice) > Math.max(0.1, titlePrice * 0.25)) {
+      // Checkout contradicts the title price in EITHER direction (mined
+      // $1 for a $900 card; mined $52.92 "worth" for a $5.62 haul).
+      // The title-stated pay price wins; discount % recomputed below.
       d.currentPrice = titlePrice;
       d.estimatedFinalPrice = titlePrice;
       delete d.outOfPocketPrice;
@@ -447,6 +492,18 @@ export function sanitizeDeal<T extends Record<string, any>>(input: T, now: numbe
       delete d.estimatedSavingsPercent;
       d.discountDisplay = `$${titlePrice.toFixed(2)}`;
       d.priceCorrectedFromTitle = true;
+    } else if (titlePrice === null && lowest !== null && titleStatedDiscount(d.title)
+      && Math.abs(lowest - parseFloat(String(titleStatedDiscount(d.title)).replace(/[^0-9.]/g, '') || 'NaN')) < 0.005) {
+      // "$6 Off Gift Cards" priced at $6.00: the discount was mined as
+      // the price. Shelf price is not in the data — say so.
+      clearPrices();
+      d.priceUnverified = true;
+    } else if (titleClaimsFree(d.title) && lowest !== null && lowest > 0) {
+      // "FREE Tide" at Pay $5.97 with no recipe/earn-back explaining it:
+      // contradiction. Never silently charge for a FREE title, and
+      // never claim verified $0 either — price is unverified.
+      const earn = typeof d.earnBack === 'number' ? d.earnBack : 0;
+      if (!(earn >= lowest)) { clearPrices(); d.priceUnverified = true; d.titleClaimsFree = true; }
     }
   }
   if (typeof d.originalPrice === 'number' && typeof d.currentPrice === 'number' && d.originalPrice <= d.currentPrice) {
@@ -561,6 +618,11 @@ export function sanitizeDeal<T extends Record<string, any>>(input: T, now: numbe
     d.discountDisplay = money.label;
   }
   d.priceLabel = money.label;
+  if (money.checkoutToday === null) {
+    const disc = titleStatedDiscount(d.title);
+    if (d.titleClaimsFree) d.priceLabel = 'FREE per title — checkout price not verified in data';
+    else if (disc) { d.priceLabel = `${disc} — shelf price not in data`; d.discountDisplay = disc; }
+  }
   d.checkoutToday = money.checkoutToday;
   d.earnBack = money.earnBack;
   d.netCost = money.net;

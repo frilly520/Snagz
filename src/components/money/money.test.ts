@@ -112,3 +112,16 @@ test('share: attributed URL carries dealId + ref; text carries verify note', () 
   assert.ok(text.includes(url));
   assert.ok(text.includes('verify before you buy'));
 });
+
+test('DOTD: fresher qualifying deal preferred over stale equal value', () => {
+  const now = new Date();
+  const stale = deal({ id: 'stale', observedAt: new Date(now.getTime() - 60 * 3600000).toISOString(), verification: { status: 'ACTIVE', lastChecked: new Date(now.getTime() - 60 * 3600000).toISOString() } });
+  const fresh = deal({ id: 'fresh', observedAt: now.toISOString(), verification: { status: 'ACTIVE', lastChecked: now.toISOString() } });
+  // Rotation hashes through top 7; with 2 candidates freshness must at
+  // least rank fresh first — verify via many same-day picks being fresh
+  // when value gap exceeds rotation pool (single fresh + stale fillers).
+  const fillers = Array.from({ length: 8 }, (_, i) => deal({ id: `stale-${i}`, dealScore: 10, dataConfidence: 0, observedAt: stale.observedAt }));
+  const pick = pickDealOfTheDay([fresh, ...fillers], now);
+  assert.ok(pick);
+  assert.equal(pick.deal.id, 'fresh');
+});

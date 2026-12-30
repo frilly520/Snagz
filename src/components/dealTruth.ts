@@ -854,3 +854,29 @@ export function localZigAnswer(query: string, deals: Deal[]): string {
     lines.join('\n')
   );
 }
+
+/**
+ * Store deal-type tab predicate — shared by tab counts and the filtered
+ * grid so they can never disagree. Live weekly-ad payloads carry
+ * category "Weekly Ad" with dealType "sale" and no isWeeklyAdDeal flag,
+ * so category/title evidence counts, not flags alone (CVS tabs read 0
+ * while 67 weekly-ad cards showed).
+ */
+export function matchesStoreDealType(deal: Deal, type: string): boolean {
+  if (type === 'ALL') return true;
+  const d: any = deal;
+  const cat = String(d.category || '').toLowerCase();
+  const text = `${d.title || ''} ${d.description || ''}`.toLowerCase();
+  if (type === 'WEEKLY_AD')
+    return Boolean(d.isWeeklyAdDeal || d.weeklyAdInfo || d.dealType === 'WEEKLY_AD_ITEM'
+      || cat.includes('weekly ad') || /weekly ad|circular/.test(text));
+  if (type === 'DIGITAL_COUPON')
+    return d.dealType === 'DIGITAL_COUPON' || Boolean(d.code)
+      || cat.includes('coupon') || /digital coupon|clip (the |this )?(coupon|offer)/.test(text);
+  if (type === 'REWARDS')
+    return d.dealType === 'STORE_REWARDS' || Boolean(d.loyaltyRequired)
+      || /extrabucks|store rewards|loyalty|rewards back/.test(text);
+  if (type === 'CLEARANCE')
+    return d.dealType === 'CLEARANCE' || cat.includes('clearance') || /clearance/.test(text);
+  return true;
+}

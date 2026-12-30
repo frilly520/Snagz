@@ -11,6 +11,7 @@ import {
   localZigAnswer,
   isVerifiedFreeCheckout,
   dealRestrictions,
+  matchesStoreDealType,
 } from './dealTruth';
 import type { Deal } from '../types';
 
@@ -203,4 +204,14 @@ test('restrictions surface from title/description', () => {
   assert.match(r, /excludes mingles/);
   assert.match(r, /limit 4/);
   assert.match(r, /membership required/);
+});
+
+test('store tabs: weekly-ad category counts even without flags', () => {
+  const cvsWeekly: any = deal({ category: 'Weekly Ad', dealType: 'sale' as any, title: 'Pringles — CVS Pharmacy Weekly Ad' });
+  assert.equal(matchesStoreDealType(cvsWeekly, 'WEEKLY_AD'), true);
+  assert.equal(matchesStoreDealType(cvsWeekly, 'CLEARANCE'), false);
+  const coupon: any = deal({ title: 'Clip the digital coupon for Tide', category: 'General' });
+  assert.equal(matchesStoreDealType(coupon, 'DIGITAL_COUPON'), true);
+  const rewards: any = deal({ title: 'Get $5 ExtraBucks back', category: 'General' });
+  assert.equal(matchesStoreDealType(rewards, 'REWARDS'), true);
 });
