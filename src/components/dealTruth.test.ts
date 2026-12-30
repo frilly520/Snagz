@@ -215,3 +215,30 @@ test('store tabs: weekly-ad category counts even without flags', () => {
   const rewards: any = deal({ title: 'Get $5 ExtraBucks back', category: 'General' });
   assert.equal(matchesStoreDealType(rewards, 'REWARDS'), true);
 });
+
+import { dedupeRepeatedSizeTokens, truncateAtWord, getDisplayTitle } from '../utils/seo';
+
+test('display title: repeated size token collapses, distinct sizes stay', () => {
+  assert.equal(
+    dedupeRepeatedSizeTokens('Well Market popcorn 5 oz. 5 oz. — CVS Pharmacy Weekly Ad'),
+    'Well Market popcorn 5 oz. — CVS Pharmacy Weekly Ad'
+  );
+  assert.equal(dedupeRepeatedSizeTokens('Popcorn 5oz 5oz'), 'Popcorn 5oz');
+  assert.equal(dedupeRepeatedSizeTokens('Water 24 pk., 16.9 oz bottles'), 'Water 24 pk., 16.9 oz bottles');
+  assert.equal(dedupeRepeatedSizeTokens('Trail mix 5 oz. 10 oz.'), 'Trail mix 5 oz. 10 oz.');
+  const d = deal({ title: 'Well Market popcorn 5 oz. 5 oz. — CVS Pharmacy Weekly Ad',
+    expiration: { expirationDate: future, expirationSource: 'retailer_terms', expirationConfidence: 90, label: '', isExpiringSoon: false, isExpired: false } as any });
+  assert.equal(getDisplayTitle(d), 'Well Market popcorn 5 oz. — CVS Pharmacy Weekly Ad');
+  // source title untouched
+  assert.match(d.title, /5 oz\. 5 oz\./);
+});
+
+test('truncateAtWord: word boundary + ellipsis, never mid-word', () => {
+  const text = 'On sale in the weekly ad before coupons and rewards are applied at checkout today';
+  const out = truncateAtWord(text, 40);
+  assert.ok(out.endsWith('…'));
+  assert.ok(!/befo…$/.test(out));
+  assert.ok(text.startsWith(out.slice(0, -1)));
+  assert.equal(truncateAtWord('short text', 160), 'short text');
+  assert.equal(truncateAtWord('', 160), '');
+});
