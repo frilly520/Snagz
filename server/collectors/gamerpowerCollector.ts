@@ -67,7 +67,8 @@ export async function fetchGamerpowerGiveaways(): Promise<CollectorResult> {
         freeClassification: '$0_FREE',
         source: 'GamerPower Public Giveaway Feed',
         sourceUrl: item.open_giveaway_url || item.gamerpower_url || '#',
-        dateCollected: new Date().toISOString(),
+        dateCollected: new Date().toISOString(), // API fetch = real observation
+        observedAt: new Date().toISOString(),
         expirationDate,
         isExpired,
         verificationStatus: 'SOURCE_VERIFIED',

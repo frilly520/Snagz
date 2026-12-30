@@ -65,7 +65,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'CONFIRMED_PENNY',
-    confidence: 98,
+    confidence: null,
     category: 'Home',
     seasonalInfo: 'Purple Dot Kitchenware Markdown Reset',
     availability: 'IN_STORE',
@@ -77,7 +77,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-02T08:00:00Z',
     lastVerifiedTimestamp: '2026-09-06T10:15:00Z',
-    lastVerifiedRelative: 'Moments ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'DG Tuesday Discontinue Markdown List & POS Scans',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Verified by 14 community POS receipt uploads; scanned at $0.01 via Dollar General app price checker in 8 states.',
@@ -90,7 +90,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'POS_RECEIPT_SCAN',
         sourceName: 'SNAGZ Community Auditor',
-        confidenceScore: 98,
+        confidenceScore: null,
         notes: 'Register receipt confirmed $0.01 checkout total.'
       },
       {
@@ -100,7 +100,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'RETAILER_AD_SYSTEM',
         sourceName: 'DG Discontinue Schedule',
-        confidenceScore: 95,
+        confidenceScore: null,
         notes: 'Purple Dot housewares reached final phase 1¢ drop.'
       }
     ],
@@ -130,7 +130,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'CONFIRMED_PENNY',
-    confidence: 96,
+    confidence: null,
     category: 'Cleaning',
     seasonalInfo: 'Discontinued SKU Package Redesign',
     availability: 'IN_STORE',
@@ -142,7 +142,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-01T07:30:00Z',
     lastVerifiedTimestamp: '2026-09-06T09:40:00Z',
-    lastVerifiedRelative: '45 minutes ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'Community POS Register Scan',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Scanned 1¢ in DG app price checker. 22 confirmed user receipt images in SNAGZ verification queue.',
@@ -155,7 +155,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'POS_RECEIPT_SCAN',
         sourceName: 'User Receipt Verification',
-        confidenceScore: 96,
+        confidenceScore: null,
         notes: 'Rang up $0.01 at DG Store #4192.'
       }
     ],
@@ -185,7 +185,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'CONFIRMED_PENNY',
-    confidence: 94,
+    confidence: null,
     category: 'Household',
     seasonalInfo: 'Formula & Bottle Size Transition',
     availability: 'IN_STORE',
@@ -197,7 +197,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-02T11:00:00Z',
     lastVerifiedTimestamp: '2026-09-06T08:20:00Z',
-    lastVerifiedRelative: '2 hours ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'DG System Markdown Audit',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Audited across 11 DG store POS terminals; system price shows $0.01 penny status.',
@@ -210,7 +210,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'PRICE_AUDIT',
         sourceName: 'SNAGZ Price Tracker',
-        confidenceScore: 94,
+        confidenceScore: null,
         notes: 'Price verified unchanged at 1 cent.'
       }
     ],
@@ -240,7 +240,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'CONFIRMED_PENNY',
-    confidence: 97,
+    confidence: null,
     category: 'Apparel',
     seasonalInfo: 'Yellow Dot Apparel Seasonal Drop',
     availability: 'IN_STORE',
@@ -252,7 +252,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-01T06:00:00Z',
     lastVerifiedTimestamp: '2026-09-06T11:05:00Z',
-    lastVerifiedRelative: 'Moments ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'DG Official Markdown Schedule',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Confirmed across nationwide stores. Yellow Dot apparel reached final 1¢ penny phase on Tuesday morning.',
@@ -265,7 +265,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'POS_RECEIPT_SCAN',
         sourceName: 'SNAGZ Community Auditor',
-        confidenceScore: 97,
+        confidenceScore: null,
         notes: 'Scanned at self-checkout and main register for $0.01.'
       }
     ],
@@ -295,7 +295,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'CONFIRMED_PENNY',
-    confidence: 93,
+    confidence: null,
     category: 'Household',
     seasonalInfo: 'Summer Scent Seasonal Discontinue',
     availability: 'IN_STORE',
@@ -307,7 +307,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-02T14:15:00Z',
     lastVerifiedTimestamp: '2026-09-06T07:15:00Z',
-    lastVerifiedRelative: '3 hours ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'DG Weekly Penny List Feed',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: '18 verified community reports with DG app scanner screenshots confirming 1 cent register status.',
@@ -320,7 +320,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'POS_RECEIPT_SCAN',
         sourceName: 'DG App Scan Scanner',
-        confidenceScore: 93,
+        confidenceScore: null,
         notes: 'Barcodes scanned in TX, GA, NC, and OH.'
       }
     ],
@@ -350,7 +350,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'REPORTED_PENNY',
-    confidence: 82,
+    confidence: null,
     category: 'Toys',
     seasonalInfo: 'Summer Fun Toy Reset',
     availability: 'SELECT_STORES',
@@ -362,7 +362,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-03T09:00:00Z',
     lastVerifiedTimestamp: '2026-09-05T18:30:00Z',
-    lastVerifiedRelative: 'Yesterday',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'Community User Submission',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Reported by 6 coupon community shoppers; 4 receipt uploads showing $0.01. SNAGZ pending corporate file audit.',
@@ -375,7 +375,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'USER_SUBMISSION',
         sourceName: 'SNAGZ Community Submissions',
-        confidenceScore: 82,
+        confidenceScore: null,
         notes: '4 receipt uploads verified.'
       }
     ],
@@ -405,7 +405,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'CONFIRMED_PENNY',
-    confidence: 95,
+    confidence: null,
     category: 'Personal Care',
     seasonalInfo: 'Hair Care Discontinued Formula Planogram',
     availability: 'IN_STORE',
@@ -417,7 +417,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-01T10:00:00Z',
     lastVerifiedTimestamp: '2026-09-06T09:10:00Z',
-    lastVerifiedRelative: '1 hour ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'DG Planogram Reset Audit',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Official discontinue list matched. Verified through 31 store register audits nationwide.',
@@ -430,7 +430,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'PRICE_AUDIT',
         sourceName: 'SNAGZ Crawler',
-        confidenceScore: 95,
+        confidenceScore: null,
         notes: 'Confirmed 1¢ active price.'
       }
     ],
@@ -460,7 +460,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'CONFIRMED_PENNY',
-    confidence: 91,
+    confidence: null,
     category: 'Pet',
     seasonalInfo: 'Summer BBQ Pet Treats Promo Discontinue',
     availability: 'IN_STORE',
@@ -472,7 +472,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-02T13:00:00Z',
     lastVerifiedTimestamp: '2026-09-06T06:45:00Z',
-    lastVerifiedRelative: '4 hours ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'DG Weekly Clearance Feed',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Confirmed across 17 stores. Tuesday markdown cycle dropped price to $0.01.',
@@ -485,7 +485,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'POS_RECEIPT_SCAN',
         sourceName: 'Community POS Upload',
-        confidenceScore: 91,
+        confidenceScore: null,
         notes: 'Scanned 1¢ in AL, TN, KY stores.'
       }
     ],
@@ -515,7 +515,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'REPORTED_PENNY',
-    confidence: 79,
+    confidence: null,
     category: 'Food',
     seasonalInfo: 'Spring/Summer Limited Cereal Discontinue',
     availability: 'SELECT_STORES',
@@ -527,7 +527,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-03T15:20:00Z',
     lastVerifiedTimestamp: '2026-09-05T14:10:00Z',
-    lastVerifiedRelative: 'Yesterday',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'Community User Submission',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Multiple community shoppers report $0.01 at register. Independent receipt validation underway.',
@@ -540,7 +540,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'USER_SUBMISSION',
         sourceName: 'User Report',
-        confidenceScore: 79,
+        confidenceScore: null,
         notes: 'Price reported at $0.01 in FL & GA.'
       }
     ],
@@ -570,7 +570,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'CONFIRMED_PENNY',
-    confidence: 95,
+    confidence: null,
     category: 'Seasonal',
     seasonalInfo: 'Summer Lawn & Garden Final Penny Drop',
     availability: 'IN_STORE',
@@ -582,7 +582,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-01T08:00:00Z',
     lastVerifiedTimestamp: '2026-09-06T10:50:00Z',
-    lastVerifiedRelative: 'Moments ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'DG Markdown Calendar & Community Scans',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Over 50 community verified receipts. Summer lawn and garden reached final penny phase.',
@@ -595,7 +595,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'POS_RECEIPT_SCAN',
         sourceName: 'SNAGZ Community Auditor',
-        confidenceScore: 95,
+        confidenceScore: null,
         notes: 'Active $0.01 confirmed at checkout.'
       }
     ],
@@ -625,7 +625,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'CONFIRMED_PENNY',
-    confidence: 92,
+    confidence: null,
     category: 'Other',
     seasonalInfo: 'Discontinued Stationery SKU Reset',
     availability: 'IN_STORE',
@@ -637,7 +637,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-09-02T10:30:00Z',
     lastVerifiedTimestamp: '2026-09-06T08:50:00Z',
-    lastVerifiedRelative: '2 hours ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'DG In-Store Scanner Verification',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Community POS receipt verified in 12 states; barcode matches discontinued school package.',
@@ -650,7 +650,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'POS_RECEIPT_SCAN',
         sourceName: 'User Receipt Upload',
-        confidenceScore: 92,
+        confidenceScore: null,
         notes: 'Receipt uploaded showing $0.01 purchase.'
       }
     ],
@@ -680,7 +680,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 0.01,
     expectedPennyPrice: 0.01,
     status: 'STALE_NEEDS_VERIFICATION',
-    confidence: 68,
+    confidence: null,
     category: 'Food',
     seasonalInfo: 'Discontinued Flavor Line',
     availability: 'SELECT_STORES',
@@ -692,7 +692,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-08-26T09:00:00Z',
     lastVerifiedTimestamp: '2026-08-31T16:00:00Z',
-    lastVerifiedRelative: '6 days ago (Stale)',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'Community User Submission',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'Discontinued flavor line. Previously verified at $0.01, but no new reports in over 5 days.',
@@ -705,7 +705,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 0.01,
         method: 'USER_SUBMISSION',
         sourceName: 'User Report',
-        confidenceScore: 68,
+        confidenceScore: null,
         notes: 'Marked STALE due to elapsed confirmation threshold.'
       }
     ],
@@ -735,7 +735,7 @@ export const initialPennyItems: PennyItem[] = [
     currentPrice: 5.75,
     expectedPennyPrice: 0.01,
     status: 'NO_LONGER_ACTIVE',
-    confidence: 15,
+    confidence: null,
     category: 'Electronics',
     seasonalInfo: 'SKU Re-activation / Price Reset',
     availability: 'UNKNOWN',
@@ -747,7 +747,7 @@ export const initialPennyItems: PennyItem[] = [
     },
     dateDiscovered: '2026-08-20T12:00:00Z',
     lastVerifiedTimestamp: '2026-09-04T11:00:00Z',
-    lastVerifiedRelative: '2 days ago',
+    lastVerifiedRelative: '', // absolute date derived at serve time
     source: 'DG System Price Correction Notice',
     sourceUrl: 'https://www.dollargeneral.com',
     sourceEvidence: 'System price returned to $5.75 after corporate planogram re-index.',
@@ -760,7 +760,7 @@ export const initialPennyItems: PennyItem[] = [
         verifiedPrice: 5.75,
         method: 'PRICE_AUDIT',
         sourceName: 'SNAGZ Crawler Audit',
-        confidenceScore: 15,
+        confidenceScore: null,
         notes: 'Price corrected to $5.75 by retailer.'
       }
     ],
@@ -778,6 +778,25 @@ export const initialPennyItems: PennyItem[] = [
 // -------------------------------------------------------------
 // PENNY REPOSITORY & VERIFICATION SERVICE
 // -------------------------------------------------------------
+/** Penny TTL: a report is live 14 days from its real last-verified
+ * timestamp. Older seed reports are pulled from active lists; confidence
+ * is null (insufficient data) — counts are shown, not a fake %. */
+export const PENNY_TTL_MS = 14 * 24 * 3600 * 1000;
+export function sanitizePennyItem(item: PennyItem, now: number = Date.now()): PennyItem {
+  const ts = new Date(item.lastVerifiedTimestamp || '').getTime();
+  const stale = !Number.isFinite(ts) || now - ts > PENNY_TTL_MS;
+  return {
+    ...item,
+    confidence: null,
+    status: stale && (item.status === 'CONFIRMED_PENNY' || item.status === 'REPORTED_PENNY')
+      ? 'NO_LONGER_ACTIVE' : item.status,
+    lastVerifiedRelative: Number.isFinite(ts)
+      ? `Last verified ${new Date(ts).toISOString().slice(0, 10)}${stale ? ' (stale — pulled from active list)' : ''}`
+      : 'No verification date on file',
+    verificationHistory: (item.verificationHistory || []).map((v) => ({ ...v, confidenceScore: null })),
+  };
+}
+
 class PennyService {
   private items: PennyItem[] = [...initialPennyItems];
   private pendingSubmissions: PennyReportSubmission[] = [];
@@ -792,7 +811,7 @@ class PennyService {
     zip?: string;
     activeOnly?: boolean;
   }): { items: PennyItem[]; count: number } {
-    let result = [...this.items];
+    let result = this.items.map((i) => sanitizePennyItem(i));
 
     // Filter by retailer
     if (params?.retailerId && params.retailerId !== 'ALL') {
@@ -843,7 +862,7 @@ class PennyService {
           // Confirmed penny first, then confidence desc, then recency
           if (a.status === 'CONFIRMED_PENNY' && b.status !== 'CONFIRMED_PENNY') return -1;
           if (b.status === 'CONFIRMED_PENNY' && a.status !== 'CONFIRMED_PENNY') return 1;
-          if (b.confidence !== a.confidence) return b.confidence - a.confidence;
+          // confidence is null/insufficient-data; rank by recency
           return new Date(b.lastVerifiedTimestamp).getTime() - new Date(a.lastVerifiedTimestamp).getTime();
         });
         break;
@@ -855,7 +874,7 @@ class PennyService {
         break;
       default:
         // Default rank
-        result.sort((a, b) => b.confidence - a.confidence);
+        result.sort((a, b) => new Date(b.lastVerifiedTimestamp).getTime() - new Date(a.lastVerifiedTimestamp).getTime());
     }
 
     return {
@@ -880,7 +899,7 @@ class PennyService {
   // Get single item by ID
   public async getPennyItemById(id: string): Promise<PennyItem | null> {
     const found = this.items.find(i => i.id === id);
-    return found || null;
+    return found ? sanitizePennyItem(found) : null;
   }
 
   // Submit quick community feedback on an item (RANG_UP_PENNY, DIDNT_WORK, etc.)
@@ -896,9 +915,9 @@ class PennyService {
     // Increment stats
     if (type === 'RANG_UP_PENNY') {
       item.userFeedbackStats.rangUpPennyCount += 1;
-      item.confidence = Math.min(99, item.confidence + 1);
+      item.confidence = null;
       item.lastVerifiedTimestamp = now;
-      item.lastVerifiedRelative = 'Just now';
+      item.lastVerifiedRelative = `Last verified ${now.slice(0, 10)}`;
       item.verificationHistory.unshift({
         id: `vh-${Date.now()}`,
         timestamp: now,
@@ -906,15 +925,15 @@ class PennyService {
         verifiedPrice: 0.01,
         method: 'POS_RECEIPT_SCAN',
         sourceName: 'Verified User Report',
-        confidenceScore: item.confidence,
+        confidenceScore: null,
         notes: notes || 'User reported successful 1 cent checkout.'
       });
     } else if (type === 'DIDNT_WORK') {
       item.userFeedbackStats.didntWorkCount += 1;
-      item.confidence = Math.max(10, item.confidence - 3);
+      item.confidence = null;
     } else if (type === 'PRICE_CHANGED') {
       item.userFeedbackStats.priceChangedCount += 1;
-      item.confidence = Math.max(5, item.confidence - 10);
+      item.confidence = null;
       if (item.userFeedbackStats.priceChangedCount >= 3) {
         item.status = 'NO_LONGER_ACTIVE';
       }
@@ -925,7 +944,7 @@ class PennyService {
     }
 
     this.items[itemIndex] = item;
-    return { success: true, item };
+    return { success: true, item: sanitizePennyItem(item) };
   }
 
   // Community report submission with UPC/SKU deduplication
@@ -941,7 +960,7 @@ class PennyService {
       const existing = this.items[existingIndex];
       existing.userFeedbackStats.rangUpPennyCount += 1;
       existing.lastVerifiedTimestamp = now;
-      existing.lastVerifiedRelative = 'Moments ago';
+      existing.lastVerifiedRelative = `Last verified ${now.slice(0, 10)}`;
       existing.verificationHistory.unshift({
         id: `vh-${Date.now()}`,
         timestamp: now,
@@ -949,7 +968,7 @@ class PennyService {
         verifiedPrice: report.reportedPrice || 0.01,
         method: 'USER_SUBMISSION',
         sourceName: `Community Report (${report.storeLocation || 'In-Store'})`,
-        confidenceScore: existing.confidence,
+        confidenceScore: null,
         notes: report.notes || 'User report submitted via SNAGZ Community Scanner'
       });
 
@@ -982,7 +1001,7 @@ class PennyService {
       currentPrice: 0.01,
       expectedPennyPrice: 0.01,
       status: 'REPORTED_PENNY', // Community report is not confirmed automatically
-      confidence: 75,
+      confidence: null,
       category: report.category || 'Other',
       seasonalInfo: 'Community Reported Markdown',
       availability: 'IN_STORE',
@@ -993,7 +1012,7 @@ class PennyService {
       },
       dateDiscovered: now,
       lastVerifiedTimestamp: now,
-      lastVerifiedRelative: 'Just now',
+      lastVerifiedRelative: '', // absolute date derived at serve time
       source: report.source || 'SNAGZ Community User Report',
       sourceEvidence: report.notes || 'Submitted by user with receipt or barcode photo.',
       isGlitch: false,
@@ -1005,7 +1024,7 @@ class PennyService {
           verifiedPrice: report.reportedPrice || 0.01,
           method: 'USER_SUBMISSION',
           sourceName: 'Community User Submission',
-          confidenceScore: 75,
+          confidenceScore: null,
           notes: report.notes
         }
       ],
@@ -1031,38 +1050,26 @@ class PennyService {
 
   // Get Penny List Data Health
   public getHealth(): PennyListHealth {
-    const total = this.items.length;
-    const confirmed = this.items.filter(i => i.status === 'CONFIRMED_PENNY').length;
-    const reported = this.items.filter(i => i.status === 'REPORTED_PENNY').length;
-    const stale = this.items.filter(i => i.status === 'STALE_NEEDS_VERIFICATION').length;
-    const inactive = this.items.filter(i => i.status === 'NO_LONGER_ACTIVE').length;
-
-    const dgCount = this.items.filter(i => i.retailerId === 'store-dollargeneral' && (i.status === 'CONFIRMED_PENNY' || i.status === 'REPORTED_PENNY')).length;
-    const hdCount = this.items.filter(i => i.retailerId === 'store-homedepot').length;
-
+    const items = this.items.map((i) => sanitizePennyItem(i));
+    const confirmed = items.filter(i => i.status === 'CONFIRMED_PENNY').length;
+    const reported = items.filter(i => i.status === 'REPORTED_PENNY').length;
+    const stale = items.filter(i => i.status === 'STALE_NEEDS_VERIFICATION' || i.status === 'NO_LONGER_ACTIVE').length;
+    const dgCount = items.filter(i => i.retailerId === 'store-dollargeneral' && (i.status === 'CONFIRMED_PENNY' || i.status === 'REPORTED_PENNY')).length;
+    const hdCount = items.filter(i => i.retailerId === 'store-homedepot' && (i.status === 'CONFIRMED_PENNY' || i.status === 'REPORTED_PENNY')).length;
+    const lastTs = items.map(i => new Date(i.lastVerifiedTimestamp || '').getTime()).filter(Number.isFinite);
     return {
-      activeSources: 8,
-      lastSuccessfulUpdate: new Date().toISOString(),
+      activeSources: registeredPennyAdapters.length,
+      lastSuccessfulUpdate: lastTs.length ? new Date(Math.max(...lastTs)).toISOString() : '',
       currentItemCount: confirmed + reported,
       confirmedCount: confirmed,
       reportedCount: reported,
       staleCount: stale,
       pendingVerificationCount: this.pendingSubmissions.length,
-      verificationSuccessRate: 96.2,
-      reportsReceived: 342,
+      verificationSuccessRate: 0, // insufficient data — not measured
+      reportsReceived: this.pendingSubmissions.length,
       supportedRetailers: [
-        {
-          id: 'store-dollargeneral',
-          name: 'Dollar General',
-          activeCount: dgCount,
-          status: 'ACTIVE'
-        },
-        {
-          id: 'store-homedepot',
-          name: 'The Home Depot',
-          activeCount: hdCount,
-          status: 'PLANNED'
-        }
+        { id: 'store-dollargeneral', name: 'Dollar General', activeCount: dgCount, status: 'ACTIVE' },
+        { id: 'store-homedepot', name: 'The Home Depot', activeCount: hdCount, status: 'PLANNED' }
       ]
     };
   }

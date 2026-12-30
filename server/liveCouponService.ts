@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import { Deal } from '../src/types';
 import { krazyCouponLadyDeals } from './couponingSeedData';
+import { sanitizeDeals, dealMoney, affiliateNetworkForUrl } from '../src/utils/dealHonesty';
 
 let aiClient: GoogleGenAI | null = null;
 
@@ -41,7 +42,7 @@ export class LiveCouponService {
     if (!ai) {
       return {
         deals: [],
-        sourceSummary: 'Gemini API not configured. Using curated Krazy Coupon Lady / Koupons.ai deals.',
+        sourceSummary: 'AI offline (not configured). No live scan ran; showing only live local deals elsewhere.',
         searchQuery: query,
         timestamp: new Date().toISOString()
       };
@@ -123,124 +124,12 @@ Return ONLY valid JSON in this exact structure:
           if (jsonMatch) {
             const parsed = JSON.parse(jsonMatch[0]);
             if (parsed.deals && Array.isArray(parsed.deals) && parsed.deals.length > 0) {
-              const mappedDeals = parsed.deals.map((item: any, idx: number): Deal => {
-                const storeId = getStoreIdFromName(item.storeName);
-                const isMm = !!item.isMoneyMaker || (item.finalNetPrice !== undefined && item.finalNetPrice <= 0);
-                const finalPrice = Math.max(0, Number(item.finalNetPrice) || 0);
-                const regPrice = Number(item.regularPrice) || Number(item.salePrice) || 10;
-                const salePrice = Number(item.salePrice) || regPrice;
-                const oop = Number(item.outOfPocketToday) || salePrice;
-                const id = `live-kcl-${Date.now()}-${idx}`;
-
-                return {
-                  id,
-                  title: item.productName || 'Live Coupon Deal',
-                  description: `${item.couponDescription || 'Stack digital coupons & store rewards'}. Final price: ${isMm ? 'FREE / MONEYMAKER' : `$${finalPrice.toFixed(2)}`}`,
-                  storeId,
-                  storeName: item.storeName || 'Retailer',
-                  storeLogo: getStoreLogo(item.storeName),
-                  storeDomain: item.storeDomain || 'target.com',
-                  code: item.promoCode || undefined,
-                  dealType: isMm ? 'MONEY_MAKER' : item.promoCode ? 'COUPON_CODE' : 'COUPON_STACK',
-                  discountDisplay: isMm ? 'FREE + MONEYMAKER' : `${Math.round(((regPrice - finalPrice) / regPrice) * 100)}% OFF`,
-                  category: item.category || 'Household & Personal Care',
-                  targetUrl: item.url || `https://${item.storeDomain || 'google.com'}`,
-                  directMerchantUrl: item.url || `https://${item.storeDomain || 'google.com'}`,
-                  isAffiliateLink: false,
-                  channel: 'ONLINE_AND_IN_STORE',
-                  geoAvailabilityText: 'Verified Live from Krazy Coupon Lady / Koupons.ai Feed',
-                  freeClassification: isMm || finalPrice === 0 ? '$0_FREE' : 'NOT_FREE',
-                  originalPrice: regPrice,
-                  currentPrice: salePrice,
-                  outOfPocketPrice: oop,
-                  estimatedFinalPrice: finalPrice,
-                  estimatedSavingsDollar: Math.max(0, regPrice - finalPrice),
-                  estimatedSavingsPercent: Math.round(((regPrice - finalPrice) / regPrice) * 100),
-                  isMoneyMaker: isMm,
-                  moneyMakerAmount: isMm ? Math.abs(Number(item.finalNetPrice) || Number(item.moneyMakerAmount) || 0.02) : undefined,
-                  dealScore: isMm ? 99 : 94,
-                  dealScoreLabel: isMm ? 'Outstanding Deal' : 'Excellent Deal',
-                  dataConfidence: 98,
-                  productName: item.productName,
-                  productImage: getPlaceholderImageForCategory(item.category || item.productName),
-                  tags: ['Live Feed', 'Krazy Coupon Lady', 'Koupons.ai', item.category || 'Coupon Stack'],
-                  createdAt: new Date().toISOString(),
-                  popularityCount: 280,
-                  howToGetSteps: item.instructions || [
-                    `Clip the coupon in the ${item.storeName} app`,
-                    `Purchase qualifying items at ${item.storeName}`,
-                    `Scan loyalty account at checkout to save instantly`
-                  ],
-                  savingsRecipe: {
-                    whatToBuy: item.productName || 'Deal Items',
-                    quantityRequired: 1,
-                    regularUnitPrice: regPrice,
-                    regularTotalPrice: regPrice,
-                    saleUnitPrice: salePrice,
-                    saleTotalPrice: salePrice,
-                    coupons: item.couponAmount ? [
-                      {
-                        title: item.couponDescription || 'Manufacturer Digital Coupon',
-                        type: 'MANUFACTURER',
-                        discountAmount: Number(item.couponAmount) || 0,
-                        clipRequired: true,
-                        source: `${item.storeName} Mobile App`
-                      }
-                    ] : [],
-                    totalCouponsDiscount: Number(item.couponAmount) || 0,
-                    outOfPocketToday: oop,
-                    rewardsEarned: item.rewardsEarnedAmount ? [
-                      {
-                        name: item.rewardsEarnedName || 'Store Rewards',
-                        type: 'EXTRABUCKS',
-                        amount: Number(item.rewardsEarnedAmount) || 0,
-                        timing: 'IMMEDIATE_AT_CHECKOUT',
-                        rollingAllowed: true
-                      }
-                    ] : [],
-                    totalRewardsEarned: Number(item.rewardsEarnedAmount) || 0,
-                    cashbackRebates: item.rebateAmount ? [
-                      {
-                        provider: item.rebateAppName || 'Ibotta',
-                        amount: Number(item.rebateAmount) || 0,
-                        type: 'REBATE',
-                        submissionRequirement: 'Scan receipt in app within 7 days',
-                        verificationStatus: 'CONFIRMED'
-                      }
-                    ] : [],
-                    totalCashbackRebates: Number(item.rebateAmount) || 0,
-                    effectiveNetCost: isMm ? -(Number(item.moneyMakerAmount) || 0.02) : finalPrice,
-                    effectiveNetPerUnit: isMm ? -(Number(item.moneyMakerAmount) || 0.02) : finalPrice,
-                    isMoneyMaker: isMm,
-                    moneyMakerAmount: isMm ? (Number(item.moneyMakerAmount) || 0.02) : undefined,
-                    stepByStepInstructions: (item.instructions || []).map((ins: string, sIdx: number) => ({
-                      stepNumber: sIdx + 1,
-                      instruction: ins
-                    }))
-                  },
-                  verification: {
-                    status: 'VERIFIED_ACTIVE',
-                    lastChecked: new Date().toISOString(),
-                    lastSuccessful: new Date().toISOString(),
-                    method: 'official_api_feed',
-                    source: 'Live Google Search Grounding (KCL & Koupons.ai)',
-                    confidenceScore: 98,
-                    userConfirmations: 52,
-                    userFailureReports: 0
-                  },
-                  expiration: {
-                    label: 'Active current weekly circular',
-                    isExpiringSoon: false,
-                    isExpired: false,
-                    expirationSource: 'retailer_terms',
-                    expirationConfidence: 95
-                  }
-                };
-              });
-
+              // AI-synthesized = unverified, 24h TTL from generation,
+              // sanitized (pay/earn/net, null scores, affiliate truth).
+              const mappedDeals = sanitizeDeals(parsed.deals.map((item: any, idx: number): Deal => mapAiDeal(item, idx))) as Deal[];
               return {
                 deals: mappedDeals,
-                sourceSummary: parsed.sourceSummary || 'Live verified coupon stacks from The Krazy Coupon Lady & Koupons.ai',
+                sourceSummary: 'AI-suggested coupon stacks (unverified, 24h TTL) — confirm coupons/prices in the store app.',
                 searchQuery: query,
                 timestamp: new Date().toISOString()
               };
@@ -254,14 +143,100 @@ Return ONLY valid JSON in this exact structure:
       }
     }
 
-    console.warn('[LiveCouponService] Returning verified Krazy Coupon Lady / Koupons.ai deal catalog');
+    console.warn('[LiveCouponService] AI scan failed; returning live-filtered seed only');
     return {
-      deals: krazyCouponLadyDeals,
-      sourceSummary: 'Verified Krazy Coupon Lady matchups, moneymakers & Koupons.ai promo codes',
+      deals: sanitizeDeals(krazyCouponLadyDeals as any[]) as Deal[],
+      sourceSummary: 'AI offline — live scan failed. Showing only seed deals still within their real expiry/TTL (unverified).',
       searchQuery: query,
       timestamp: new Date().toISOString()
     };
   }
+}
+
+/** Honest Deal from an AI-suggested item: no fabricated scores/counts,
+ * net computed pay-earn (never clamped, FREE only at $0 checkout). */
+export function mapAiDeal(item: any, idx: number, now: Date = new Date()): Deal {
+  const regPrice = Number(item.regularPrice) || Number(item.salePrice) || 0;
+  const salePrice = Number(item.salePrice) || regPrice;
+  const oop = Number.isFinite(Number(item.outOfPocketToday)) ? Number(item.outOfPocketToday) : salePrice;
+  const earn = (Number(item.rewardsEarnedAmount) || 0) + (Number(item.rebateAmount) || 0);
+  const net = Math.round((oop - earn) * 100) / 100;
+  const url = item.url || (item.storeDomain ? `https://${item.storeDomain}` : '');
+  const network = affiliateNetworkForUrl(url);
+  const deal: any = {
+    id: `live-ai-${now.getTime()}-${idx}`,
+    title: item.productName || 'AI-suggested coupon deal',
+    description: item.couponDescription || 'AI-suggested stack — unverified, confirm in store app.',
+    storeId: getStoreIdFromName(item.storeName),
+    storeName: item.storeName || 'Retailer',
+    storeLogo: getStoreLogo(item.storeName),
+    storeDomain: item.storeDomain || '',
+    code: item.promoCode || undefined,
+    dealType: net < 0 ? 'MONEY_MAKER' : item.promoCode ? 'COUPON_CODE' : 'COUPON_STACK',
+    discountDisplay: '',
+    category: item.category || 'General',
+    targetUrl: url,
+    directMerchantUrl: url,
+    isAffiliateLink: !!network,
+    affiliateNetwork: network || undefined,
+    channel: 'ONLINE_AND_IN_STORE',
+    geoAvailabilityText: 'AI-suggested — unverified',
+    freeClassification: oop === 0 ? '$0_FREE' : 'NOT_FREE',
+    originalPrice: regPrice || undefined,
+    currentPrice: salePrice,
+    outOfPocketPrice: oop,
+    estimatedFinalPrice: net,
+    isMoneyMaker: net < 0,
+    moneyMakerAmount: net < 0 ? Math.abs(net) : undefined,
+    dealScore: null,
+    dealScoreLabel: 'Insufficient data',
+    dataConfidence: null,
+    productName: item.productName,
+    tags: ['AI-suggested', 'Unverified'],
+    createdAt: now.toISOString(),
+    observedAt: now.toISOString(),
+    popularityCount: 0,
+    howToGetSteps: item.instructions || [],
+    savingsRecipe: {
+      whatToBuy: item.productName || 'Deal items',
+      quantityRequired: 1,
+      regularUnitPrice: regPrice, regularTotalPrice: regPrice,
+      saleUnitPrice: salePrice, saleTotalPrice: salePrice,
+      coupons: item.couponAmount ? [{ title: item.couponDescription || 'Digital coupon', type: 'MANUFACTURER', discountAmount: Number(item.couponAmount) || 0, clipRequired: true, source: `${item.storeName || 'Store'} app` }] : [],
+      totalCouponsDiscount: Number(item.couponAmount) || 0,
+      outOfPocketToday: oop,
+      rewardsEarned: item.rewardsEarnedAmount ? [{ name: item.rewardsEarnedName || 'Store rewards', type: 'EXTRABUCKS', amount: Number(item.rewardsEarnedAmount) || 0, timing: 'IMMEDIATE_AT_CHECKOUT', rollingAllowed: true }] : [],
+      totalRewardsEarned: Number(item.rewardsEarnedAmount) || 0,
+      cashbackRebates: item.rebateAmount ? [{ provider: item.rebateAppName || 'Rebate app', amount: Number(item.rebateAmount) || 0, type: 'REBATE', submissionRequirement: 'Scan receipt in app', verificationStatus: 'UNVERIFIED' }] : [],
+      totalCashbackRebates: Number(item.rebateAmount) || 0,
+      delayedValue: earn,
+      effectiveNetCost: net,
+      effectiveNetPerUnit: net,
+      isMoneyMaker: net < 0,
+      moneyMakerAmount: net < 0 ? Math.abs(net) : undefined,
+      stepByStepInstructions: (item.instructions || []).map((ins: string, i: number) => ({ stepNumber: i + 1, instruction: ins })),
+    },
+    verification: {
+      status: 'UNVERIFIED',
+      lastChecked: now.toISOString(),
+      lastSuccessful: now.toISOString(),
+      observedAt: now.toISOString(),
+      method: 'ai_synthesized_audit',
+      source: 'AI search grounding (unverified)',
+      confidenceScore: null,
+      userConfirmations: 0,
+      userFailureReports: 0,
+    },
+    expiration: {
+      label: 'No expiry on file — AI-suggested, pulled after 24h without re-observation',
+      isExpiringSoon: false,
+      isExpired: false,
+      expirationSource: 'unknown',
+      expirationConfidence: null,
+    },
+  };
+  deal.discountDisplay = dealMoney(deal).label;
+  return deal as Deal;
 }
 
 function getStoreIdFromName(name: string = ''): string {

@@ -11,28 +11,42 @@ export function normalizeListingPricing(listing: PriceFinderListing): PriceFinde
       ...listing,
       itemPrice: null,
       shippingPrice: listing.shippingPrice ?? null,
-      estimatedTotal: null
+      estimatedTotal: null,
+      checkoutTotal: null,
+      delayedRebate: Math.max(0, listing.rebateDiscount || 0),
+      trueNetTotal: null
     };
   }
 
   const itemPrice = Math.max(0, listing.itemPrice);
-  const shippingPrice = listing.shippingPrice !== null && listing.shippingPrice !== undefined ? Math.max(0, listing.shippingPrice) : 0;
+  // Unknown shipping is NOT $0 shipping: without it there is no honest
+  // checkout total, so estimatedTotal stays null.
+  const shippingKnown = listing.shippingPrice !== null && listing.shippingPrice !== undefined;
+  const shippingPrice = shippingKnown ? Math.max(0, listing.shippingPrice as number) : null;
   const requiredFees = Math.max(0, listing.requiredFees || 0);
   const couponDiscount = Math.max(0, listing.couponDiscount || 0);
   const rebateDiscount = Math.max(0, listing.rebateDiscount || 0);
 
-  const estimatedTotal = Number(
-    Math.max(0.01, itemPrice + shippingPrice + requiredFees - couponDiscount - rebateDiscount).toFixed(2)
-  );
+  // Checkout today: item + shipping + fees - coupon. Rebates are delayed
+  // value and never reduce what you pay today.
+  const checkoutTotal = shippingKnown
+    ? Number(Math.max(0, itemPrice + (shippingPrice as number) + requiredFees - couponDiscount).toFixed(2))
+    : null;
+  const trueNetTotal = checkoutTotal === null
+    ? null
+    : Number((checkoutTotal - rebateDiscount).toFixed(2));
 
   return {
     ...listing,
     itemPrice,
-    shippingPrice: listing.shippingPrice ?? 0,
+    shippingPrice,
     requiredFees,
     couponDiscount,
     rebateDiscount,
-    estimatedTotal
+    estimatedTotal: checkoutTotal,
+    checkoutTotal,
+    delayedRebate: rebateDiscount,
+    trueNetTotal
   };
 }
 
@@ -157,10 +171,45 @@ export function calculateProductUnitPricing(product: PriceFinderProduct): PriceF
 }
 
 export function computeDealScoreAndAdvisor(product: PriceFinderProduct): PriceFinderProduct {
-  const lowestPrice = product.cheapestListing?.estimatedTotal || 
-    Math.min(...product.listings.map(l => l.estimatedTotal));
+  const validTotals = product.listings
+    .map(l => l.estimatedTotal)
+    .filter((t): t is number => typeof t === 'number' && Number.isFinite(t));
+  const lowestPrice = product.cheapestListing?.estimatedTotal !== null
+      && product.cheapestListing?.estimatedTotal !== undefined
+    ? product.cheapestListing.estimatedTotal
+    : (validTotals.length > 0 ? Math.min(...validTotals) : null);
 
-  const averagePrice = product.priceHistory?.thirtyDayAverage || (lowestPrice * 1.15);
+  const cheapestRetailer = product.cheapestListing?.retailerName || 'Verified Store';
+  const historyAverage = product.priceHistory?.thirtyDayAverage;
+
+  // No price history means no verdict against history. Never fabricate a
+  // baseline (the old lowest x 1.15 guaranteed a "Good Deal").
+  if (!historyAverage || historyAverage <= 0 || lowestPrice === null) {
+    const dealScore: SnagzDealScore = {
+      rating: 'FAIR_PRICE',
+      label: '🟡 Fair Price',
+      explanation: lowestPrice === null
+        ? 'No verified checkout total yet (shipping unknown), so no price verdict.'
+        : 'Not enough price history to call this a deal yet.',
+      historyConfidence: 'INSUFFICIENT'
+    };
+    const advisor: AiShoppingAdvisorAnalysis = {
+      isGoodDeal: false,
+      verdictHeadline: lowestPrice === null
+        ? `Price unverified at ${cheapestRetailer}`
+        : `Standard Market Pricing at ${cheapestRetailer}`,
+      bestOverallValue: lowestPrice === null
+        ? cheapestRetailer
+        : `${cheapestRetailer} ($${lowestPrice.toFixed(2)} checkout)`,
+      reasoning: lowestPrice === null
+        ? 'Shipping is unknown for the cheapest listing, so its checkout total cannot be verified.'
+        : `${cheapestRetailer} currently offers the lowest verified checkout total. ${dealScore.explanation}`,
+      unitEconomicsNote: product.unitPriceMetric ? `Unit cost: ${product.unitPriceMetric.unitDisplay}` : undefined
+    };
+    return { ...product, dealScore, aiAdvisor: product.aiAdvisor || advisor };
+  }
+
+  const averagePrice = historyAverage;
   const diffPercent = ((lowestPrice - averagePrice) / averagePrice) * 100;
 
   let rating: 'AMAZING_DEAL' | 'GOOD_DEAL' | 'FAIR_PRICE' | 'POOR_DEAL' = 'GOOD_DEAL';
@@ -189,19 +238,18 @@ export function computeDealScoreAndAdvisor(product: PriceFinderProduct): PriceFi
     rating,
     label,
     explanation,
-    historyConfidence: product.priceHistory?.thirtyDayAverage ? 'SUFFICIENT' : 'INSUFFICIENT'
+    historyConfidence: 'SUFFICIENT'
   };
 
-  const cheapestRetailer = product.cheapestListing?.retailerName || 'Verified Store';
   const isGoodDeal = rating === 'AMAZING_DEAL' || rating === 'GOOD_DEAL';
 
   const advisor: AiShoppingAdvisorAnalysis = {
     isGoodDeal,
-    verdictHeadline: isGoodDeal 
+    verdictHeadline: isGoodDeal
       ? `Strong Buy at ${cheapestRetailer} ($${lowestPrice.toFixed(2)})`
       : `Standard Market Pricing at ${cheapestRetailer}`,
     bestOverallValue: `${cheapestRetailer} ($${lowestPrice.toFixed(2)})`,
-    reasoning: `${cheapestRetailer} currently offers the lowest verified out-of-pocket total including shipping and promotions. ${explanation}`,
+    reasoning: `${cheapestRetailer} currently offers the lowest verified checkout total including shipping and coupon discounts (rebates, if any, arrive later). ${explanation}`,
     unitEconomicsNote: product.unitPriceMetric ? `Unit cost: ${product.unitPriceMetric.unitDisplay}` : undefined
   };
 
@@ -209,5 +257,46 @@ export function computeDealScoreAndAdvisor(product: PriceFinderProduct): PriceFi
     ...product,
     dealScore,
     aiAdvisor: product.aiAdvisor || advisor
+  };
+}
+
+/** Serving sanitizer for price-finder products: static/AI catalog data
+ * carries no verified price history, deal rating, portal rate, or
+ * observation date unless the record itself proves it. */
+export function sanitizePriceFinderProduct(product: PriceFinderProduct): PriceFinderProduct {
+  const listings = (product.listings || []).map((l) => {
+    const n = normalizeListingPricing(l);
+    const ts = typeof n.lastCheckedTimestamp === 'number' && n.lastCheckedTimestamp > 0 ? n.lastCheckedTimestamp : 0;
+    return {
+      ...n,
+      cashbackPercentage: 0,
+      lastChecked: ts ? new Date(ts).toISOString().slice(0, 10) : 'No observation date on file',
+      lastCheckedTimestamp: ts,
+    };
+  });
+  const cheapest = listings.filter((l) => typeof l.estimatedTotal === 'number')
+    .sort((a, b) => (a.estimatedTotal ?? 0) - (b.estimatedTotal ?? 0))[0];
+  return {
+    ...product,
+    listings,
+    cheapestListing: cheapest || listings[0],
+    retailersCheckedCount: listings.length,
+    priceHistory: {
+      currentPrice: cheapest?.estimatedTotal ?? product.priceHistory?.currentPrice ?? 0,
+      thirtyDayLow: 0, thirtyDayAverage: 0, ninetyDayLow: 0,
+    },
+    dealScore: {
+      rating: 'FAIR_PRICE',
+      label: 'Insufficient data',
+      explanation: 'No verified price history on file, so no deal rating is claimed. Confirm price/shipping at the retailer.',
+      historyConfidence: 'INSUFFICIENT',
+    } as any,
+    zigVerdict: {
+      status: 'FAIR_PRICE',
+      headline: cheapest ? `Lowest listed: $${(cheapest.estimatedTotal ?? 0).toFixed(2)} at ${cheapest.retailerName} (unverified)` : 'No verified listing',
+      explanation: 'Catalog/AI listing without a verified observation date — confirm price, shipping and stock at the retailer.',
+      percentageDiff: 0,
+    } as any,
+    similarProducts: (product.similarProducts || []).map((sp: any) => ({ ...sp, dealScore: 'FAIR_PRICE' })),
   };
 }

@@ -72,7 +72,8 @@ export async function fetchCheapsharkDeals(): Promise<CollectorResult> {
         freeClassification: isFree ? '$0_FREE' : 'NOT_FREE',
         source: 'CheapShark Public Deal API',
         sourceUrl: directUrl,
-        dateCollected: new Date().toISOString(),
+        dateCollected: new Date().toISOString(), // API fetch = real observation
+        observedAt: new Date().toISOString(),
         expirationDate,
         isExpired: false,
         verificationStatus: 'SOURCE_VERIFIED',

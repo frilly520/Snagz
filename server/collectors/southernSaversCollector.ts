@@ -1,4 +1,4 @@
-import { parseRssFeed } from './xmlParser';
+import { parseRssFeed, observedAtFromRssItem } from './xmlParser';
 import { CollectorResult, RawDiscoveredDeal } from './types';
 import {
   COLLECTOR_USER_AGENT,
@@ -91,10 +91,11 @@ export async function fetchSouthernSaversDeals(): Promise<CollectorResult> {
           freeClassification: currentPrice === 0 ? '$0_FREE' : 'NOT_FREE',
           source: 'Southern Savers Per-Store RSS',
           sourceUrl: item.link,
-          dateCollected: new Date().toISOString(),
+          dateCollected: observedAtFromRssItem(item), // RSS pubDate; '' = unknown, TTL-expires
+          observedAt: observedAtFromRssItem(item),
           expirationDate,
           isExpired: false,
-          verificationStatus: 'SOURCE_VERIFIED',
+          verificationStatus: 'COMMUNITY_REPORTED', // RSS/blog report, not checkout-verified
           tags: [feed.storeName, 'Southern Savers', 'Weekly Ad Matchup']
         };
         result.deals.push(deal);

@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 import { Gift, ShieldCheck, CheckCircle2 } from 'lucide-react';
 import { Deal, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
-import { getDealNetPrice } from '../utils/seo';
+import { getDealNetPrice, isDealExpiredNow, isVerifiedFree } from '../utils/seo';
+import { priceDeal } from './dealTruth';
 
 interface FreeDealsHubProps {
   deals: Deal[];
@@ -43,17 +44,32 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
     { id: 'NEARLY_FREE', label: 'Under $1' }
   ];
 
-  // "$0 100% Free" means a net of exactly $0.00 — a $0.01 deal mis-tagged
-  // $0_FREE (e.g. a "Free S&H" sale) must never show up under it, in the
-  // ALL view or in its own tab. Other classifications (free shipping,
-  // samples, trials) are about the offer type, not a $0 net, so they keep
-  // the classification-only rule.
-  const filteredDeals = deals.filter((d) => {
+  // Honesty rules for the freebies hub:
+  //  - Expired offers are pulled from every tab, including ALL.
+  //  - "$0 100% Free" means a verified net of exactly $0.00 at checkout
+  //    with a live expiry (isVerifiedFree). A $0.01 deal mis-tagged
+  //    $0_FREE, or a dateless $0 claim with no dated offer behind it,
+  //    never shows up here at all.
+  //  - "Under $1" means a real net between $0.01 and $0.99 — a $0 net is
+  //    a freebie, a negative net is a moneymaker, neither is "nearly free".
+  //  - Free-with-purchase / trials / samples / free-shipping are NOT $0
+  //    checkout; they stay in their own labeled tabs (see banner copy).
+  const isHonestFreeOffer = (d: Deal) => {
     if (d.freeClassification === 'NOT_FREE') return false;
-    if (d.freeClassification === '$0_FREE' && getDealNetPrice(d) !== 0) return false;
-    if (selectedType === 'ALL') return true;
-    return d.freeClassification === selectedType;
-  });
+    if (isDealExpiredNow(d)) return false;
+    if (d.freeClassification === '$0_FREE') return isVerifiedFree(d) && priceDeal(d).isFreeCheckout;
+    if (d.freeClassification === 'NEARLY_FREE') {
+      const net = getDealNetPrice(d);
+      return net !== undefined && net > 0 && net < 1;
+    }
+    return true;
+  };
+  const honestDeals = deals.filter(isHonestFreeOffer);
+  const filteredDeals = honestDeals.filter(
+    (d) => selectedType === 'ALL' || d.freeClassification === selectedType
+  );
+  const countFor = (id: string) =>
+    id === 'ALL' ? honestDeals.length : honestDeals.filter((d) => d.freeClassification === id).length;
 
   return (
     <div id="free-deals-hub" className="space-y-6">
@@ -68,7 +84,7 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
             Freebies, Samples &amp; $0 Promotions
           </h1>
           <p className="text-sm sm:text-base text-slate-300 mt-1.5 leading-relaxed">
-            Every offer is classified clearly so true <strong className="text-white">$0 Free</strong> deals stay separate from Free-with-Purchase and Free Trials.
+            Only the <strong className="text-white">$0 100% Free</strong> tab is truly $0 at checkout. Free-with-Purchase, Free Trials, samples and free-shipping offers cost money or require a commitment — they are labeled as what they are, and expired offers are pulled.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-slate-300">
@@ -78,7 +94,7 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
             </span>
             <span className="flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4 text-sky-400" />
-              <span>{filteredDeals.length} active offers</span>
+              <span>{filteredDeals.length} active offers · expired pulled</span>
             </span>
           </div>
         </div>
@@ -100,7 +116,7 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
                     : 'bg-[#121829] text-slate-200 hover:text-white border border-[#24304a]'
                 }`}
               >
-                <span>{cat.label}</span>
+                <span>{cat.label} ({countFor(cat.id)})</span>
               </button>
             );
           })}

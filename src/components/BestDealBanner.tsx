@@ -27,7 +27,6 @@ export const BestDealBanner: React.FC<BestDealBannerProps> = ({
   evaluation,
   currency = 'USD',
   onOpenDetails,
-  onTriggerConfirmation,
   onOpenCompareModal
 }) => {
   const [copied, setCopied] = useState(false);
@@ -43,7 +42,6 @@ export const BestDealBanner: React.FC<BestDealBannerProps> = ({
     if (!deal.code) return;
     await copyToClipboard(deal.code);
     setCopied(true);
-    if (onTriggerConfirmation) onTriggerConfirmation(deal);
     setTimeout(() => setCopied(false), 2400);
   };
 
@@ -165,14 +163,16 @@ export const BestDealBanner: React.FC<BestDealBannerProps> = ({
               </button>
             )}
 
-            <button
-              type="button"
-              onClick={() => onOpenDetails && onOpenDetails(deal)}
+            <a
+              href={merchantUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => { if (deal.code) void copyToClipboard(deal.code); }}
               className="min-h-[44px] px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-all active:scale-95 flex items-center gap-1.5 shadow-md shadow-blue-950/50"
             >
-              <span>View Deal</span>
+              <span>Shop{deal.code ? ' (code copied)' : ''}</span>
               <ArrowRight className="w-4 h-4" />
-            </button>
+            </a>
 
             <a
               href={merchantUrl}

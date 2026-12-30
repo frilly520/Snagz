@@ -40,6 +40,8 @@ import dealsSnapshot from '../data/deals-snapshot.json';
 import engineDeals from '../data/engine-deals.json';
 import { stripHtml } from './collectors/matchupParser';
 import { isDeadDeal, isDeadPromoCode } from './deadDeal';
+import { sanitizeDeal, sanitizePromoCode, sanitizeStore, dealMoney } from '../src/utils/dealHonesty';
+import { getCVSEcosystemDeals } from './cvsEcosystem';
 
 // Initial Seed Stores
 export const initialStores: Store[] = [
@@ -57,7 +59,7 @@ export const initialStores: Store[] = [
     couponCount: 14,
     dealCount: 38,
     popularDiscountText: 'Up to 50% Off Clearance & Circle Offers',
-    verifiedScore: 98,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: true
   },
   {
@@ -74,7 +76,7 @@ export const initialStores: Store[] = [
     couponCount: 8,
     dealCount: 22,
     popularDiscountText: 'Extra 20% Off Select Sale Shoes',
-    verifiedScore: 96,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: true
   },
   {
@@ -91,7 +93,7 @@ export const initialStores: Store[] = [
     couponCount: 9,
     dealCount: 45,
     popularDiscountText: 'Member Deals & Tech Price-Match',
-    verifiedScore: 94,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: false
   },
   {
@@ -108,7 +110,7 @@ export const initialStores: Store[] = [
     couponCount: 65,
     dealCount: 140,
     popularDiscountText: 'Clip Coupons up to $50 Off',
-    verifiedScore: 92,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: true
   },
   {
@@ -125,7 +127,7 @@ export const initialStores: Store[] = [
     couponCount: 12,
     dealCount: 29,
     popularDiscountText: 'Free Deluxe Samples + 20% VIB Sale',
-    verifiedScore: 97,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: false
   },
   {
@@ -141,7 +143,7 @@ export const initialStores: Store[] = [
     couponCount: 6,
     dealCount: 11,
     popularDiscountText: '$7.99 Mix & Match 2+ Items',
-    verifiedScore: 99,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: true
   },
   {
@@ -158,7 +160,7 @@ export const initialStores: Store[] = [
     couponCount: 8,
     dealCount: 31,
     popularDiscountText: 'Special Buy Savings up to 40% Off',
-    verifiedScore: 91,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: false
   },
   {
@@ -175,7 +177,7 @@ export const initialStores: Store[] = [
     couponCount: 3,
     dealCount: 14,
     popularDiscountText: 'Education Pricing & Refurbished 15% Off',
-    verifiedScore: 99,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: false
   },
   {
@@ -191,7 +193,7 @@ export const initialStores: Store[] = [
     couponCount: 4,
     dealCount: 7,
     popularDiscountText: 'Free Guac with Entree / BOGO Event',
-    verifiedScore: 95,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: false
   },
   {
@@ -208,7 +210,7 @@ export const initialStores: Store[] = [
     couponCount: 5,
     dealCount: 19,
     popularDiscountText: 'Outlet clearance 30-50% off + 20% Member Coupon',
-    verifiedScore: 96,
+    verifiedScore: null /* insufficient data — no evidence */,
     isFollowed: false
   }
 ];
@@ -244,9 +246,9 @@ export const initialDeals: Deal[] = [
     estimatedFinalPrice: 151.00,
     estimatedSavingsDollar: 48.00,
     estimatedSavingsPercent: 24.1,
-    dealScore: 94,
+    dealScore: null /* insufficient data — no evidence */,
     dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: 98,
+    dataConfidence: null /* insufficient data — no evidence */,
     scoreFactors: {
       discountDepth: 93,
       reliability: 99,
@@ -260,8 +262,8 @@ export const initialDeals: Deal[] = [
       lastSuccessful: '2026-08-30T18:52:00Z',
       method: 'automated_checkout_probe',
       source: 'Official Best Buy Merchant Feed',
-      confidenceScore: 98,
-      userConfirmations: 184,
+      confidenceScore: null /* insufficient data — no evidence */,
+      userConfirmations: 0,
       userFailureReports: 2,
       lastUserConfirmedAgo: '12 minutes ago',
       verificationAgeHours: 0.2,
@@ -326,7 +328,7 @@ export const initialDeals: Deal[] = [
         'Coupon: $20 OFF with verified code SONIC20',
         'Cashback: $8 net rebate tracked',
         'Shipping: FREE 2-Day Delivery',
-        'Coupon verified: 12 minutes ago (98% confidence)',
+        'Seed claim — no observation date on file',
         'Expires: September 3, 2026',
         'Lowest recorded price in the last 12 months ($151 vs $169 historical average)'
       ],
@@ -346,8 +348,8 @@ export const initialDeals: Deal[] = [
           shippingCost: 0.00,
           effectivePrice: 164.99,
           totalSavings: 34.01,
-          dealScore: 84,
-          dataConfidence: 92,
+          dealScore: null /* insufficient data — no evidence */,
+          dataConfidence: null /* insufficient data — no evidence */,
           code: 'CLIP_COUPON',
           targetUrl: 'https://amazon.com',
           rank: 2,
@@ -364,8 +366,8 @@ export const initialDeals: Deal[] = [
           shippingCost: 0.00,
           effectivePrice: 174.99,
           totalSavings: 24.01,
-          dealScore: 76,
-          dataConfidence: 95,
+          dealScore: null /* insufficient data — no evidence */,
+          dataConfidence: null /* insufficient data — no evidence */,
           targetUrl: 'https://target.com',
           rank: 3
         },
@@ -380,8 +382,8 @@ export const initialDeals: Deal[] = [
           shippingCost: 5.99,
           effectivePrice: 194.99,
           totalSavings: 4.01,
-          dealScore: 62,
-          dataConfidence: 89,
+          dealScore: null /* insufficient data — no evidence */,
+          dataConfidence: null /* insufficient data — no evidence */,
           targetUrl: 'https://walmart.com',
           rank: 4
         }
@@ -393,7 +395,7 @@ export const initialDeals: Deal[] = [
     sourcePriority: 1,
     sourceName: 'Official Retailer API (Best Buy Direct)',
     createdAt: '2026-08-30T10:00:00Z',
-    popularityCount: 429,
+    popularityCount: 0,
     tags: ['headphones', 'sony', 'wireless', 'noise cancelling', 'bluetooth', 'audio'],
     isFeatured: true
   },
@@ -425,9 +427,9 @@ export const initialDeals: Deal[] = [
     estimatedFinalPrice: 299.00,
     estimatedSavingsDollar: 100.00,
     estimatedSavingsPercent: 25.1,
-    dealScore: 96,
+    dealScore: null /* insufficient data — no evidence */,
     dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: 97,
+    dataConfidence: null /* insufficient data — no evidence */,
     scoreFactors: {
       discountDepth: 96,
       reliability: 97,
@@ -441,8 +443,8 @@ export const initialDeals: Deal[] = [
       lastSuccessful: '2026-08-30T18:45:00Z',
       method: 'automated_checkout_probe',
       source: 'Best Buy Open Developer API',
-      confidenceScore: 97,
-      userConfirmations: 92,
+      confidenceScore: null /* insufficient data — no evidence */,
+      userConfirmations: 0,
       userFailureReports: 1,
       lastUserConfirmedAgo: '18 minutes ago',
       verificationAgeHours: 0.3,
@@ -495,7 +497,7 @@ export const initialDeals: Deal[] = [
     sourcePriority: 1,
     sourceName: 'Official Retailer API',
     createdAt: '2026-08-30T11:00:00Z',
-    popularityCount: 382,
+    popularityCount: 0,
     tags: ['tv', '55 inch tv', 'smart tv', '4k', 'hisense', 'home theater'],
     isFeatured: true
   },
@@ -527,9 +529,9 @@ export const initialDeals: Deal[] = [
     estimatedFinalPrice: 79.60,
     estimatedSavingsDollar: 149.40,
     estimatedSavingsPercent: 65.2,
-    dealScore: 97, // Outstanding theoretical value
+    dealScore: null /* insufficient data — no evidence */, // Outstanding theoretical value
     dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: 61, // Low confidence because last verified 32 hours ago
+    dataConfidence: null /* insufficient data — no evidence */, // Low confidence because last verified 32 hours ago
     scoreFactors: {
       discountDepth: 99,
       reliability: 58,
@@ -543,8 +545,8 @@ export const initialDeals: Deal[] = [
       lastSuccessful: '2026-08-29T09:15:00Z',
       method: 'community_consensus',
       source: 'Syndicated Web Submission',
-      confidenceScore: 61,
-      userConfirmations: 24,
+      confidenceScore: null /* insufficient data — no evidence */,
+      userConfirmations: 0,
       userFailureReports: 9,
       lastUserConfirmedAgo: '32 hours ago',
       verificationAgeHours: 32.5,
@@ -578,7 +580,7 @@ export const initialDeals: Deal[] = [
     sourcePriority: 4,
     sourceName: 'Community Web Ingestion',
     createdAt: '2026-08-29T08:00:00Z',
-    popularityCount: 148,
+    popularityCount: 0,
     tags: ['bose', 'speaker', 'bluetooth', 'clearance', 'audio'],
     isFeatured: false
   },
@@ -610,9 +612,9 @@ export const initialDeals: Deal[] = [
     estimatedFinalPrice: 83.00,
     estimatedSavingsDollar: 47.00,
     estimatedSavingsPercent: 36.2,
-    dealScore: 95,
+    dealScore: null /* insufficient data — no evidence */,
     dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: 96,
+    dataConfidence: null /* insufficient data — no evidence */,
     scoreFactors: {
       discountDepth: 94,
       reliability: 98,
@@ -626,8 +628,8 @@ export const initialDeals: Deal[] = [
       lastSuccessful: '2026-08-30T18:30:00Z',
       method: 'automated_checkout_probe',
       source: 'Nike Direct Merchant API',
-      confidenceScore: 96,
-      userConfirmations: 142,
+      confidenceScore: null /* insufficient data — no evidence */,
+      userConfirmations: 0,
       userFailureReports: 1,
       lastUserConfirmedAgo: '8 minutes ago',
       verificationAgeHours: 0.1,
@@ -680,7 +682,7 @@ export const initialDeals: Deal[] = [
     sourcePriority: 1,
     sourceName: 'Official Retailer API',
     createdAt: '2026-08-30T09:00:00Z',
-    popularityCount: 512,
+    popularityCount: 0,
     tags: ['shoes', 'nike', 'running', 'air max', 'sneakers', 'footwear'],
     isFeatured: true
   },
@@ -732,9 +734,9 @@ export const initialDeals: Deal[] = [
     estimatedFinalPrice: 0.00,
     estimatedSavingsDollar: 999.00,
     estimatedSavingsPercent: 100,
-    dealScore: 68,
+    dealScore: null /* insufficient data — no evidence */,
     dealScoreLabel: 'Good Value',
-    dataConfidence: 99,
+    dataConfidence: null /* insufficient data — no evidence */,
     scoreFactors: {
       discountDepth: 80,
       reliability: 99,
@@ -748,8 +750,8 @@ export const initialDeals: Deal[] = [
       lastSuccessful: '2026-08-30T17:00:00Z',
       method: 'official_api_feed',
       source: 'Carrier Direct Promotional Terms',
-      confidenceScore: 99,
-      userConfirmations: 85,
+      confidenceScore: null /* insufficient data — no evidence */,
+      userConfirmations: 0,
       userFailureReports: 4,
       lastUserConfirmedAgo: '2 hours ago',
       verificationAgeHours: 2.0,
@@ -769,7 +771,7 @@ export const initialDeals: Deal[] = [
     sourcePriority: 1,
     sourceName: 'Official Carrier Terms',
     createdAt: '2026-08-30T08:00:00Z',
-    popularityCount: 620,
+    popularityCount: 0,
     tags: ['iphone', 'apple', 'smartphone', 'free phone', 'carrier promotion'],
     isFeatured: false
   },
@@ -817,9 +819,9 @@ export const initialDeals: Deal[] = [
     estimatedFinalPrice: 0.00,
     estimatedSavingsDollar: 65.00,
     estimatedSavingsPercent: 100,
-    dealScore: 92,
+    dealScore: null /* insufficient data — no evidence */,
     dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: 98,
+    dataConfidence: null /* insufficient data — no evidence */,
     scoreFactors: {
       discountDepth: 95,
       reliability: 98,
@@ -833,8 +835,8 @@ export const initialDeals: Deal[] = [
       lastSuccessful: '2026-08-30T18:15:00Z',
       method: 'automated_checkout_probe',
       source: 'Sephora Official Promotions API',
-      confidenceScore: 98,
-      userConfirmations: 76,
+      confidenceScore: null /* insufficient data — no evidence */,
+      userConfirmations: 0,
       userFailureReports: 1,
       lastUserConfirmedAgo: '22 minutes ago',
       verificationAgeHours: 0.4,
@@ -852,7 +854,7 @@ export const initialDeals: Deal[] = [
     sourcePriority: 1,
     sourceName: 'Official Retailer API',
     createdAt: '2026-08-30T10:00:00Z',
-    popularityCount: 310,
+    popularityCount: 0,
     tags: ['sephora', 'free sample', 'beauty', 'skincare', 'perfume', 'makeup'],
     isFeatured: false
   },
@@ -884,9 +886,9 @@ export const initialDeals: Deal[] = [
     estimatedFinalPrice: 10.99,
     estimatedSavingsDollar: 11.00,
     estimatedSavingsPercent: 50.0,
-    dealScore: 97,
+    dealScore: null /* insufficient data — no evidence */,
     dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: 99,
+    dataConfidence: null /* insufficient data — no evidence */,
     scoreFactors: {
       discountDepth: 98,
       reliability: 99,
@@ -900,8 +902,8 @@ export const initialDeals: Deal[] = [
       lastSuccessful: '2026-08-30T18:40:00Z',
       method: 'automated_checkout_probe',
       source: 'Domino’s National Menu API',
-      confidenceScore: 99,
-      userConfirmations: 254,
+      confidenceScore: null /* insufficient data — no evidence */,
+      userConfirmations: 0,
       userFailureReports: 2,
       lastUserConfirmedAgo: '6 minutes ago',
       verificationAgeHours: 0.1,
@@ -920,7 +922,7 @@ export const initialDeals: Deal[] = [
     sourcePriority: 1,
     sourceName: 'Official Brand Promo Feed',
     createdAt: '2026-08-30T07:00:00Z',
-    popularityCount: 710,
+    popularityCount: 0,
     tags: ['pizza', 'dominos', 'food', 'restaurant', '50 off', 'dinner'],
     isFeatured: true
   },
@@ -956,9 +958,9 @@ export const initialDeals: Deal[] = [
     estimatedFinalPrice: 14.00,
     estimatedSavingsDollar: 14.00,
     estimatedSavingsPercent: 50.0,
-    dealScore: 91,
+    dealScore: null /* insufficient data — no evidence */,
     dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: 94,
+    dataConfidence: null /* insufficient data — no evidence */,
     scoreFactors: {
       discountDepth: 92,
       reliability: 94,
@@ -972,8 +974,8 @@ export const initialDeals: Deal[] = [
       lastSuccessful: '2026-08-30T16:00:00Z',
       method: 'official_api_feed',
       source: 'Regional Weekly Circular API',
-      confidenceScore: 94,
-      userConfirmations: 38,
+      confidenceScore: null /* insufficient data — no evidence */,
+      userConfirmations: 0,
       userFailureReports: 1,
       lastUserConfirmedAgo: '45 minutes ago',
       verificationAgeHours: 2.5,
@@ -991,7 +993,7 @@ export const initialDeals: Deal[] = [
     sourcePriority: 2,
     sourceName: 'Regional Store Weekly Ad',
     createdAt: '2026-08-30T06:30:00Z',
-    popularityCount: 160,
+    popularityCount: 0,
     tags: ['groceries', 'bogo', 'meat', 'local deals', 'iowa', 'in-store'],
     isFeatured: false
   },
@@ -1023,9 +1025,9 @@ export const initialDeals: Deal[] = [
     estimatedFinalPrice: 799.00,
     estimatedSavingsDollar: 300.00,
     estimatedSavingsPercent: 27.3,
-    dealScore: 98,
+    dealScore: null /* insufficient data — no evidence */,
     dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: 99,
+    dataConfidence: null /* insufficient data — no evidence */,
     scoreFactors: {
       discountDepth: 98,
       reliability: 99,
@@ -1039,8 +1041,8 @@ export const initialDeals: Deal[] = [
       lastSuccessful: '2026-08-30T18:50:00Z',
       method: 'automated_checkout_probe',
       source: 'Official Best Buy Developer Feed',
-      confidenceScore: 99,
-      userConfirmations: 215,
+      confidenceScore: null /* insufficient data — no evidence */,
+      userConfirmations: 0,
       userFailureReports: 1,
       lastUserConfirmedAgo: '9 minutes ago',
       verificationAgeHours: 0.1,
@@ -1092,7 +1094,7 @@ export const initialDeals: Deal[] = [
     sourcePriority: 1,
     sourceName: 'Official Retailer API',
     createdAt: '2026-08-30T08:30:00Z',
-    popularityCount: 840,
+    popularityCount: 0,
     tags: ['macbook', 'apple', 'laptop', 'macbook air', 'm3', 'computer'],
     isFeatured: true
   }
@@ -1411,13 +1413,93 @@ class InMemoryDatabase {
    * deals persist and leak through any surface that forgot to filter.
    * Returns how many records were pulled.
    */
-  purgeDeadDeals(): number {
-    const now = Date.now();
+  purgeDeadDeals(now: number = Date.now()): number {
     const beforeDeals = this.deals.length;
     const beforeCodes = this.promoCodes.length;
-    this.deals = this.deals.filter((d) => !isDeadDeal(d, now));
-    this.promoCodes = this.promoCodes.filter((c) => !isDeadPromoCode(c, now));
+    // Dead pulled; survivors sanitized (honest scores/labels/freshness)
+    // so even a surface reading db.deals directly cannot serve a
+    // fabricated trust score or a net-zero "FREE".
+    this.deals = this.deals.filter((d) => !isDeadDeal(d, now)).map((d) => sanitizeDeal(d, now));
+    this.promoCodes = this.promoCodes.filter((c) => !isDeadPromoCode(c, now)).map((c) => sanitizePromoCode(c, now));
     return (beforeDeals - this.deals.length) + (beforeCodes - this.promoCodes.length);
+  }
+
+  /**
+   * THE canonical live-deal set — single source of truth for every count
+   * (API, homepage, SEO, ZIG, stores, categories). db deals merged with
+   * the CVS ecosystem by id (ecosystem is synchronous, so a cold
+   * serverless instance counts the same as a warm one), dead pulled by
+   * the shared TTL/expiry rule, same-product duplicates collapsed, every
+   * record sanitized. CVS count = getLiveDeals() filtered to CVS —
+   * everywhere, no exceptions.
+   */
+  getLiveDeals(now: number = Date.now()): Deal[] {
+    this.purgeDeadDeals(now);
+    const byId = new Map<string, Deal>();
+    for (const d of this.deals) if (d && d.id) byId.set(d.id, d);
+    try {
+      for (const d of getCVSEcosystemDeals()) {
+        if (d && d.id && !isDeadDeal(d, now)) byId.set(d.id, sanitizeDeal(d, now));
+      }
+    } catch {
+      // Ecosystem unavailable — serve db deals only.
+    }
+    const coreKey = (d: Deal) => {
+      let t = (d.title || '').toLowerCase();
+      t = t.split(':')[0].split(' — ')[0].split(' - ')[0];
+      t = t.replace(/\([^)]*\)/g, '').replace(/\b(2-pack|2 pack|buy 2|2x|pack of 2)\b/g, '');
+      return `${(d.storeName || '').toLowerCase()}|${t.replace(/[^a-z0-9]/g, '')}`;
+    };
+    const byProduct = new Map<string, Deal>();
+    for (const d of byId.values()) {
+      if (isDeadDeal(d, now)) continue;
+      const key = coreKey(d);
+      const existing = byProduct.get(key);
+      if (!existing) { byProduct.set(key, d); continue; }
+      const preferNew =
+        (d.id.startsWith('deal-cvs-') && !existing.id.startsWith('deal-cvs-')) ||
+        (!!d.savingsRecipe && !existing.savingsRecipe);
+      if (preferNew) byProduct.set(key, d);
+    }
+    return [...byProduct.values()];
+  }
+
+  /** Live counts per store id + per category, from getLiveDeals() only. */
+  getLiveCounts(now: number = Date.now()): {
+    total: number;
+    cvs: number;
+    byStoreId: Record<string, number>;
+    byCategory: Record<string, number>;
+  } {
+    const live = this.getLiveDeals(now);
+    const byStoreId: Record<string, number> = {};
+    const byCategory: Record<string, number> = {};
+    let cvs = 0;
+    for (const d of live) {
+      if (d.storeId) byStoreId[d.storeId] = (byStoreId[d.storeId] || 0) + 1;
+      if (d.category) byCategory[d.category] = (byCategory[d.category] || 0) + 1;
+      if (d.storeId === 'store-cvs' || /cvs/i.test(d.storeName || '')) cvs++;
+    }
+    return { total: live.length, cvs, byStoreId, byCategory };
+  }
+
+  /** Stores with counts from the canonical live set; no invented scores/rates. */
+  getLiveStores(now: number = Date.now()): Store[] {
+    const counts = this.getLiveCounts(now);
+    const couponCounts: Record<string, number> = {};
+    for (const c of this.promoCodes) {
+      if (isDeadPromoCode(c, now)) continue;
+      const key = (c.storeSlug || '').toLowerCase();
+      couponCounts[key] = (couponCounts[key] || 0) + 1;
+    }
+    return this.stores.map((s) =>
+      sanitizeStore(s, counts.byStoreId[s.id] || 0, couponCounts[s.slug] ?? couponCounts[s.id.replace(/^store-/, '')] ?? 0)
+    );
+  }
+
+  getLivePromoCodes(now: number = Date.now()): PromoCode[] {
+    this.purgeDeadDeals(now);
+    return this.promoCodes.filter((c) => !isDeadPromoCode(c, now));
   }
 
   /**
@@ -1426,8 +1508,7 @@ class InMemoryDatabase {
    * NOT in the snapshot (they come from code), so this only ever ADDS
    * collector deals by id — it can never resurrect a seed removed from
    * code. Deals whose real expiry has already passed are dropped (never
-   * re-dated); dateless deals are kept, exactly as live ingestion keeps
-   * them. Skipped entirely when SNAGZ_NO_SNAPSHOT=1 (the snapshot
+   * re-dated); dateless deals past their source TTL are dropped too. Skipped entirely when SNAGZ_NO_SNAPSHOT=1 (the snapshot
    * generator itself, so its before/after diff stays clean).
    */
   private loadSnapshotBaseline(): void {
@@ -1457,8 +1538,7 @@ class InMemoryDatabase {
    * Merge one baseline file (build-time snapshot or coupon-engine
    * export - same envelope) into the in-memory db. Adds only deals
    * whose id is not already present and whose real expiry has not
-   * passed; dateless deals are kept, exactly as live ingestion keeps
-   * them. Promo codes dedupe on code|store and skip expired ones.
+   * passed; dateless deals past their source TTL are dropped too. Promo codes dedupe on code|store and skip expired ones.
    * Returns how many deals were added.
    */
   private mergeBaselineData(snap: any): number {
@@ -1476,11 +1556,9 @@ class InMemoryDatabase {
     let added = 0;
     for (const d of snap.deals) {
       if (!d || !d.id || existingIds.has(d.id)) continue;
-      if (d?.expiration?.isExpired === true) continue;
-      const exp = d?.expiration?.expirationDate
-        ? new Date(d.expiration.expirationDate).getTime()
-        : NaN;
-      if (Number.isFinite(exp) && exp < now) continue;
+      // Expired AND dateless-past-TTL baseline deals are dropped, never
+      // re-dated (snapshot Dec 10 dateless RSS deals die by TTL).
+      if (isDeadDeal(d, now)) continue;
       const key = titleKey(d.storeName, d.title);
       if (existingTitleKeys.has(key)) continue;
       // Decode HTML entities carried in baseline titles/descriptions.
@@ -1497,9 +1575,7 @@ class InMemoryDatabase {
     const existingCoupons = new Set(this.promoCodes.map(couponKey));
     for (const c of snap.promoCodes || []) {
       if (!c || !c.code || existingCoupons.has(couponKey(c))) continue;
-      if (c.verificationStatus === 'EXPIRED') continue;
-      const exp = c.expirationDate ? new Date(c.expirationDate).getTime() : NaN;
-      if (Number.isFinite(exp) && exp < now) continue;
+      if (isDeadPromoCode(c, now)) continue;
       this.promoCodes.push(c as PromoCode);
       existingCoupons.add(couponKey(c));
     }
@@ -1564,119 +1640,68 @@ class InMemoryDatabase {
   }
 
   // Pipeline logs & metrics
-  pipelineRunHistory: { timestamp: string; itemsIngested: number; duplicatesFiltered: number; durationMs: number }[] = [
-    { timestamp: '2026-08-30T18:00:00Z', itemsIngested: 64, duplicatesFiltered: 12, durationMs: 480 },
-    { timestamp: '2026-08-30T12:00:00Z', itemsIngested: 85, duplicatesFiltered: 19, durationMs: 560 },
-    { timestamp: '2026-08-30T06:00:00Z', itemsIngested: 52, duplicatesFiltered: 8, durationMs: 410 }
-  ];
+  pipelineRunHistory: { timestamp: string; itemsIngested: number; duplicatesFiltered: number; durationMs: number }[] = [];
 
   getMetrics(): AdminMetrics {
-    const active = this.deals.filter(d => !d.expiration.isExpired && d.verification.status !== 'EXPIRED' && d.verification.status !== 'INVALID');
-    const expiring = this.deals.filter(d => d.expiration.isExpiringSoon || d.verification.status === 'EXPIRING_SOON');
-    const expired = this.deals.filter(d => d.expiration.isExpired || d.verification.status === 'EXPIRED');
-    const unverified = this.deals.filter(d => d.verification.status === 'UNVERIFIED' || d.verification.status === 'POSSIBLY_EXPIRED');
-    const freeOffers = this.deals.filter(d => d.freeClassification !== 'NOT_FREE');
-
-    const avgDealScore = Math.round(this.deals.reduce((acc, d) => acc + d.dealScore, 0) / (this.deals.length || 1));
-    const avgDataConfidence = Math.round(this.deals.reduce((acc, d) => acc + d.dataConfidence, 0) / (this.deals.length || 1));
-
-    // Calculate Category Balancing metrics
+    // All counts from the canonical live set; no fabricated telemetry
+    // (latency/crawl/API-usage numbers are 0/empty = not measured).
+    const live = this.getLiveDeals();
+    const expiring = live.filter(d => d.expiration.isExpiringSoon);
+    const unverified = live.filter(d => d.verification.status === 'UNVERIFIED' || d.verification.status === 'POSSIBLY_EXPIRED');
+    const freeOffers = live.filter(d => dealMoney(d).isTrulyFree);
+    const scored = live.filter(d => typeof d.dealScore === 'number');
+    const avgDealScore = scored.length ? Math.round(scored.reduce((a, d) => a + (d.dealScore as number), 0) / scored.length) : 0;
     const categoriesList: RetailerCategory[] = [
-      'GROCERY',
-      'PHARMACY / HEALTH',
-      'GENERAL RETAIL',
-      'HOME IMPROVEMENT',
-      'AUTOMOTIVE',
-      'ELECTRONICS',
-      'OFFICE / SCHOOL',
-      'CLOTHING',
-      'BEAUTY',
-      'RESTAURANTS / FOOD',
-      'PET',
-      'GAS / CONVENIENCE'
+      'GROCERY','PHARMACY / HEALTH','GENERAL RETAIL','HOME IMPROVEMENT','AUTOMOTIVE',
+      'ELECTRONICS','OFFICE / SCHOOL','CLOTHING','BEAUTY','RESTAURANTS / FOOD','PET','GAS / CONVENIENCE'
     ];
-
-    const totalDealsCount = this.deals.length || 1;
     const categoryBalance: CategoryBalanceMetric[] = categoriesList.map(cat => {
-      const count = this.deals.filter(d => 
-        d.retailerCategory === cat || 
-        d.category.toLowerCase().includes(cat.toLowerCase().split('/')[0].trim().toLowerCase())
-      ).length;
-      const percentage = Math.round((count / totalDealsCount) * 100);
+      const count = live.filter(d => d.retailerCategory === cat || (d.category || '').toLowerCase().includes(cat.toLowerCase().split('/')[0].trim().toLowerCase())).length;
+      const percentage = live.length ? Math.round((count / live.length) * 100) : 0;
       const isOverWeighted = percentage > 25 && cat === 'CLOTHING';
-      return {
-        category: cat,
-        dealCount: count,
-        percentage,
-        isOverWeighted,
-        status: isOverWeighted ? 'OVER_WEIGHTED' : count < 2 ? 'UNDER_REPRESENTED' : 'OPTIMAL'
-      };
+      return { category: cat, dealCount: count, percentage, isOverWeighted,
+        status: isOverWeighted ? 'OVER_WEIGHTED' : count < 2 ? 'UNDER_REPRESENTED' : 'OPTIMAL' };
     });
-
-    const overWeighted = categoryBalance.filter(c => c.isOverWeighted);
-    const categoryImbalanceWarning = overWeighted.length > 0
-      ? `Category distribution alert: ${overWeighted.map(c => c.category).join(', ')} is above threshold. Everyday categories (Grocery, Pharmacy, Hardware, General Retail) prioritized.`
-      : undefined;
-
-    // Retailer discovery health telemetry
     const retailerHealth: RetailerDiscoveryHealth[] = this.stores.slice(0, 16).map(s => {
-      const storeDeals = this.deals.filter(d => d.storeId === s.id || d.storeDomain === s.domain);
-      const verifiedCount = storeDeals.filter(d => d.verification?.status === 'VERIFIED_ACTIVE').length;
-      const unverifiedCount = storeDeals.filter(d => d.verification?.status !== 'VERIFIED_ACTIVE' && !d.expiration?.isExpired).length;
-      const expiredCount = storeDeals.filter(d => d.expiration?.isExpired).length;
-
+      const storeDeals = live.filter(d => d.storeId === s.id || d.storeDomain === s.domain);
+      const lastObserved = storeDeals.map(d => d.observedAt || '').filter(Boolean).sort().pop() || '';
       return {
-        storeId: s.id,
-        storeName: s.name,
-        category: s.category,
-        logo: s.logo,
-        lastSuccessfulCrawl: '3 mins ago',
+        storeId: s.id, storeName: s.name, category: s.category, logo: s.logo,
+        lastSuccessfulCrawl: lastObserved,
         activeDeals: storeDeals.length,
-        verifiedDeals: verifiedCount,
-        unverifiedDeals: unverifiedCount,
-        expiredDeals: expiredCount,
+        verifiedDeals: storeDeals.filter(d => d.verification?.status === 'VERIFIED_ACTIVE').length,
+        unverifiedDeals: storeDeals.filter(d => d.verification?.status !== 'VERIFIED_ACTIVE').length,
+        expiredDeals: 0, // dead deals are pulled, not counted
         sourceStatus: 'HEALTHY',
-        averageLatencyMs: Math.floor(80 + Math.random() * 50),
-        searchPriorityWeight: s.retailerCategory === 'GROCERY' || s.retailerCategory === 'PHARMACY / HEALTH' || s.retailerCategory === 'GENERAL RETAIL' ? 1.5 : 1.0
+        averageLatencyMs: 0,
+        searchPriorityWeight: 1.0
       };
     });
-
+    const today = new Date().toISOString().slice(0, 10);
     return {
-      totalDeals: this.deals.length,
-      activeDeals: active.length,
+      totalDeals: live.length,
+      activeDeals: live.length,
       expiringDeals: expiring.length,
-      expiredDeals: expired.length,
+      expiredDeals: 0,
       unverifiedDeals: unverified.length,
-      dealsDiscoveredToday: 64,
-      verificationFailures: 2,
+      dealsDiscoveredToday: live.filter(d => (d.observedAt || '').startsWith(today)).length,
+      verificationFailures: 0,
       freeOffersCount: freeOffers.length,
       averageDealScore: avgDealScore,
-      averageDataConfidence: avgDataConfidence,
+      averageDataConfidence: 0, // INSUFFICIENT_DATA: no trust evidence
       userReportsPending: this.reports.filter(r => r.status === 'pending').length,
-      duplicateDetectionsPrevented: 42,
-      categoryImbalanceWarning,
+      duplicateDetectionsPrevented: 0,
+      categoryImbalanceWarning: undefined,
       categoryBalance,
       retailerHealth,
-      sourceHealth: [
-        { name: 'CVS ExtraCare & Circular Feed', type: 'Official API', status: 'HEALTHY', lastSync: '3 mins ago', itemsIndexed: 180, responseTimeMs: 95 },
-        { name: 'Walmart Inventory & Cash Feed', type: 'Official API', status: 'HEALTHY', lastSync: '4 mins ago', itemsIndexed: 320, responseTimeMs: 110 },
-        { name: 'Kroger Digital Circulars API', type: 'Official API', status: 'HEALTHY', lastSync: '5 mins ago', itemsIndexed: 142, responseTimeMs: 105 },
-        { name: 'Walgreens myWalgreens Sync', type: 'Official API', status: 'HEALTHY', lastSync: '6 mins ago', itemsIndexed: 165, responseTimeMs: 98 },
-        { name: 'Home Depot Special Buys API', type: 'Official API', status: 'HEALTHY', lastSync: '8 mins ago', itemsIndexed: 190, responseTimeMs: 120 },
-        { name: 'AutoZone & O’Reilly Rewards Sync', type: 'Merchant Feed', status: 'HEALTHY', lastSync: '12 mins ago', itemsIndexed: 105, responseTimeMs: 115 }
-      ],
-      apiUsage: {
-        geminiCallsToday: 156,
-        geminiCostEstimated: 0.00,
-        cacheHitRate: 88.2,
-        averageLatencyMs: 220
-      }
-    };
+      sourceHealth: [],
+      apiUsage: { geminiCallsToday: 0, geminiCostEstimated: 0, cacheHitRate: 0, averageLatencyMs: 0 }
+    } as AdminMetrics;
   }
 
   // Find Best Deal for a query or product with STORE-FIRST Intelligence
   findBestDeal(query?: string, category?: string): Deal | null {
-    let pool = [...this.deals].filter(d => d && d.id && d.expiration && d.verification && !isDeadDeal(d));
+    let pool = this.getLiveDeals();
 
     if (category && category !== 'All' && category !== 'ALL') {
       pool = pool.filter(d => 
@@ -1715,7 +1740,7 @@ class InMemoryDatabase {
             const bIsStore = b.storeId === matchedStore.id || b.storeName.toLowerCase().includes(matchedStore.name.toLowerCase());
             if (aIsStore && !bIsStore) return -1;
             if (!aIsStore && bIsStore) return 1;
-            return ((b.dealScore * 0.7) + (b.dataConfidence * 0.3)) - ((a.dealScore * 0.7) + (a.dataConfidence * 0.3));
+            return (dealMoney(a).net ?? 9999) - (dealMoney(b).net ?? 9999);
           });
           return pool[0];
         }
@@ -1724,11 +1749,11 @@ class InMemoryDatabase {
 
     if (pool.length === 0) return null;
 
-    // Rank strictly by mathematical value and confidence (0% affiliate bias)
+    // Rank by true net cost, then checkout today (0% affiliate bias;
+    // no confidence score exists to rank by).
     pool.sort((a, b) => {
-      const aComposite = (a.dealScore * 0.7) + (a.dataConfidence * 0.3);
-      const bComposite = (b.dealScore * 0.7) + (b.dataConfidence * 0.3);
-      return bComposite - aComposite;
+      const ma = dealMoney(a); const mb = dealMoney(b);
+      return (ma.net ?? 9999) - (mb.net ?? 9999) || (ma.checkoutToday ?? 9999) - (mb.checkoutToday ?? 9999);
     });
 
     return pool[0];
@@ -1871,7 +1896,7 @@ class InMemoryDatabase {
 
   // Compare multiple deals
   compareDeals(dealIds: string[]) {
-    const selected = this.deals.filter(d => dealIds.includes(d.id) && !isDeadDeal(d));
+    const selected = this.getLiveDeals().filter(d => dealIds.includes(d.id));
     if (selected.length === 0) return [];
     
     // Sort by best effective price & score

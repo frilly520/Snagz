@@ -1,4 +1,5 @@
 import { db } from '../db';
+import { dealMoney } from '../../src/utils/dealHonesty';
 
 export default function handler(req: any, res: any) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -24,22 +25,27 @@ export default function handler(req: any, res: any) {
       return res.end(JSON.stringify({ error: 'No matching deals available for best deal calculation' }));
     }
 
+    const money = dealMoney(best);
     const payload = {
       bestDeal: best,
-      evaluation: best.bestDealEvaluation || {
+      evaluation: {
         isRankOne: true,
         productTarget: best.productName || best.title,
-        regularPrice: best.originalPrice || best.currentPrice || 100,
-        currentPrice: best.currentPrice || 100,
-        couponDiscount: best.estimatedSavingsDollar || 0,
-        cashbackDiscount: 0,
-        shippingCost: 0,
-        estimatedEffectivePrice: best.estimatedFinalPrice || best.currentPrice || 100,
-        netSavings: best.estimatedSavingsDollar || 0,
-        percentageSaved: best.estimatedSavingsPercent || 50,
-        evaluationSummary: 'Ranked #1 best value offer with optimal net effective cost.',
-        highlightBadge: 'TOP VALUE',
-        confidenceGrade: 'A'
+        regularPrice: best.originalPrice ?? null,
+        currentPrice: best.currentPrice ?? null,
+        couponDiscount: null,
+        cashbackDiscount: null,
+        shippingCost: null,
+        estimatedEffectivePrice: money.net,
+        checkoutToday: money.checkoutToday,
+        earnBack: money.earnBack,
+        priceLabel: money.label,
+        netSavings: best.estimatedSavingsDollar ?? null,
+        percentageSaved: best.estimatedSavingsPercent ?? null,
+        evaluationSummary: `Lowest true net cost in the live set: ${money.label}.`,
+        historicalRecordNote: 'Price history: insufficient data',
+        independentDealScore: best.dealScore,
+        independentDataConfidence: best.dataConfidence,
       }
     };
 

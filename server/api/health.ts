@@ -17,9 +17,12 @@ export default function handler(req: any, res: any) {
     service: 'SNAGZ Intelligence API',
     deployment: 'Vercel Serverless Function',
     time: new Date().toISOString(),
-    totalDeals: 32,
-    totalStores: 39,
-    pennyItemsCount: 11,
+    // Counts live in /api/deals (canonical live set); health does not
+    // hardcode deal/store counts.
+    totalDeals: null,
+    cvsDealCount: null,
+    totalStores: null,
+    pennyItemsCount: null,
     aiConfigured: !!process.env.GEMINI_API_KEY
   };
 

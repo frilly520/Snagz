@@ -18,11 +18,11 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '$10 off first three pickup and delivery orders of $50 or more.',
     restrictions: 'First-time online grocery customers only. Valid on eligible grocery items and everyday essentials.',
     expirationDate: '2026-12-31',
-    lastVerified: '2 hours ago',
-    lastVerifiedTimestamp: Date.now() - 2 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
-    verificationEvidence: 'Validated on Walmart Grocery Official Welcome Promotion portal.',
+    verificationEvidence: 'Seed-data claim; not checkout-tested by Snagz.',
     isStaffPick: true
   },
   {
@@ -39,11 +39,11 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '10% off qualifying major appliance purchases of $399 or higher.',
     restrictions: 'Requires My Best Buy account. Excludes clearance, open-box, and Pacific Sales special orders.',
     expirationDate: '2026-10-15',
-    lastVerified: 'Today',
-    lastVerifiedTimestamp: Date.now() - 4 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
-    verificationEvidence: 'Verified in Best Buy Weekly Member Advantage flyer.',
+    verificationEvidence: 'Seed-data claim; not checkout-tested by Snagz.',
     isStaffPick: true
   },
   {
@@ -59,11 +59,11 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '20% off one qualifying apparel, shoe, or accessories purchase.',
     restrictions: 'Target Circle member exclusive. One-time use per verified account.',
     expirationDate: '2026-09-30',
-    lastVerified: '3 hours ago',
-    lastVerifiedTimestamp: Date.now() - 3 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
-    verificationEvidence: 'Validated on Target Circle Offers feed.',
+    verificationEvidence: 'Seed-data claim; not checkout-tested by Snagz.',
     isStaffPick: true
   },
   {
@@ -80,11 +80,11 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '$10 off qualifying purchase of $25 or more on your first in-app order.',
     restrictions: 'First-time Amazon Shopping app sign-ins. Items shipped and sold by Amazon.com.',
     expirationDate: '2026-11-30',
-    lastVerified: '1 hour ago',
-    lastVerifiedTimestamp: Date.now() - 1 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'PARTNER_AFFILIATE_FEED',
-    verificationEvidence: 'Direct Amazon App promotional campaign documentation.',
+    verificationEvidence: 'Seed-data claim; not checkout-tested by Snagz.',
     isStaffPick: true
   },
   {
@@ -101,9 +101,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '20% off $40 or more on regular priced items for 30-minute curbside pickup.',
     restrictions: 'Excludes prescriptions, dairy, gift cards, and sale/clearance items.',
     expirationDate: '2026-10-31',
-    lastVerified: 'Today',
-    lastVerifiedTimestamp: Date.now() - 5 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
     verificationEvidence: 'Live promotion on Walgreens.com weekly savings banner.'
   },
@@ -120,9 +120,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '20% off curbside pickup order on regular priced wellness and personal care.',
     restrictions: 'Requires ExtraCare card linked. Excludes milk, alcohol, and prescription copays.',
     expirationDate: '2026-10-01',
-    lastVerified: '4 hours ago',
-    lastVerifiedTimestamp: Date.now() - 4 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
     verificationEvidence: 'Verified via CVS ExtraCare online circular.'
   },
@@ -139,9 +139,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: 'Extra 20% off select clearance footwear and athletic apparel for Nike Members.',
     restrictions: 'Must be signed in to Nike Member account. Limit 1 use per order.',
     expirationDate: '2026-09-28',
-    lastVerified: 'Today',
-    lastVerifiedTimestamp: Date.now() - 6 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'RETAILER_DIRECT_API',
     verificationEvidence: 'Verified in Nike Member exclusive sale section.'
   },
@@ -158,9 +158,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '25% off full-price and sale items for adiClub members.',
     restrictions: 'adiClub membership required (free to join). Excludes limited edition drops.',
     expirationDate: '2026-10-10',
-    lastVerified: '5 hours ago',
-    lastVerifiedTimestamp: Date.now() - 5 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
     verificationEvidence: 'Tested and active on Adidas.com promo header.'
   },
@@ -178,9 +178,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '$50 off qualifying orders of $250+ for Pro Xtra members on tools and supplies.',
     restrictions: 'Valid for active Pro Xtra accounts. Limit one per contractor ID.',
     expirationDate: '2026-11-15',
-    lastVerified: 'Today',
-    lastVerifiedTimestamp: Date.now() - 8 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
     verificationEvidence: 'Confirmed in Home Depot Pro Xtra perks catalog.'
   },
@@ -198,9 +198,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '$10 off your next $50+ purchase with MyLowe’s Rewards enrollment.',
     restrictions: 'New MyLowe’s Rewards members only. Excludes lumber and gift cards.',
     expirationDate: '2026-12-31',
-    lastVerified: '6 hours ago',
-    lastVerifiedTimestamp: Date.now() - 6 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'PARTNER_AFFILIATE_FEED',
     verificationEvidence: 'Verified in Lowe’s Rewards loyalty documentation.'
   },
@@ -216,9 +216,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: 'Free standard shipping on all orders with zero minimum purchase requirement.',
     restrictions: 'Must be a Beauty Insider member (free to register). Valid on US orders.',
     expirationDate: '2026-12-31',
-    lastVerified: '1 hour ago',
-    lastVerifiedTimestamp: Date.now() - 1 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
     verificationEvidence: 'Standing verified official Beauty Insider benefit on Sephora.com.'
   },
@@ -236,9 +236,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '$3.50 off qualifying purchase of $15 or more online and in store.',
     restrictions: 'Excludes prestige cosmetics, fragrance, Dyson, and salon services.',
     expirationDate: '2026-09-30',
-    lastVerified: 'Today',
-    lastVerifiedTimestamp: Date.now() - 2 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
     verificationEvidence: 'Official monthly coupon barcode & online code on Ulta.com/coupons.'
   },
@@ -256,9 +256,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: '$20 off your first purchase of $49 or more plus free 1-3 day shipping.',
     restrictions: 'First-time Chewy customer accounts only. One use per household.',
     expirationDate: '2026-12-31',
-    lastVerified: '3 hours ago',
-    lastVerifiedTimestamp: Date.now() - 3 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
     verificationEvidence: 'Validated on Chewy new pet parent landing page.'
   },
@@ -275,9 +275,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: 'Extra 15% off sitewide and in store on clothing, home goods, and decor.',
     restrictions: 'Standard exclusions apply (Nike, Under Armour, Levi’s, electronics).',
     expirationDate: '2026-10-05',
-    lastVerified: 'Today',
-    lastVerifiedTimestamp: Date.now() - 4 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
     verificationEvidence: 'Confirmed in Kohl’s Weekly Savings Pass.'
   },
@@ -294,9 +294,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: 'Extra 30% off select apparel & jewelry + 15% off beauty with promo code VIP.',
     restrictions: 'Exclusions apply. Look for VIP qualifying badge on product pages.',
     expirationDate: '2026-09-29',
-    lastVerified: '5 hours ago',
-    lastVerifiedTimestamp: Date.now() - 5 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'OFFICIAL_PROMOTION_PAGE',
     verificationEvidence: 'Live promotion verified on Macys.com banner.'
   },
@@ -314,9 +314,9 @@ export const legitimatePromoCodes: PromoCode[] = [
     description: 'Extra 15% off eligible eBay Refurbished laptops, phones, tools, and audio.',
     restrictions: 'Max discount $100. Limit 2 uses per user on qualifying eBay Refurbished sellers.',
     expirationDate: '2026-10-31',
-    lastVerified: '4 hours ago',
-    lastVerifiedTimestamp: Date.now() - 4 * 60 * 60 * 1000,
-    verificationStatus: 'VERIFIED',
+    lastVerified: 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: 0,
+    verificationStatus: 'UNVERIFIED', // seed claim, not checkout-tested
     verificationSource: 'PARTNER_AFFILIATE_FEED',
     verificationEvidence: 'Verified in eBay Refurbished promotional circular.'
   },
@@ -334,7 +334,7 @@ export const legitimatePromoCodes: PromoCode[] = [
     minPurchase: 100,
     description: 'Reported $50 off $100 sitewide submitted by community member.',
     restrictions: 'Awaiting retailer checkout verification test.',
-    lastVerified: 'Unverified',
+    lastVerified: 'Not verified — no observation date on file',
     lastVerifiedTimestamp: 0,
     verificationStatus: 'UNVERIFIED',
     verificationSource: 'COMMUNITY_SUBMISSION',
@@ -352,7 +352,7 @@ export const legitimatePromoCodes: PromoCode[] = [
     discountValue: 70,
     description: 'Reported 70% off electronics code circulating on social media.',
     restrictions: 'Unknown restrictions. Failed recent automated validation attempt.',
-    lastVerified: 'Validation Failed',
+    lastVerified: 'Not verified — no observation date on file',
     lastVerifiedTimestamp: 0,
     verificationStatus: 'UNVERIFIED',
     verificationSource: 'COMMUNITY_SUBMISSION',

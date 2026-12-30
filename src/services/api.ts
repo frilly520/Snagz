@@ -22,8 +22,8 @@ import {
   PriceFinderSearchResult,
   PriceFinderProduct
 } from '../types';
-import { FALLBACK_DEALS, FALLBACK_STORES } from './fallbackDeals';
-import { isDealExpiredNow } from '../utils/seo';
+import { getFallbackDeals, getFallbackStores } from './fallbackDeals';
+import { sanitizeDeals, sanitizePromoCodes, dealMoney } from '../utils/dealHonesty';
 import { legitimatePromoCodes } from '../../server/promoCodesData';
 import { krazyCouponLadyDeals } from '../../server/couponingSeedData';
 
@@ -108,19 +108,20 @@ export const api = {
     try {
       const res = await request<{ count: number; deals: Deal[] }>(`/api/deals?${query.toString()}`);
       if (res && Array.isArray(res.deals) && res.deals.length > 0) {
-        return res;
+        const deals = sanitizeDeals(res.deals as any[]) as Deal[];
+        return { ...res, deals, count: deals.length };
       }
       // If server returned 0 deals for default empty query, use verified fallback catalog
       // (expired deals filtered out, same rule as the server — the static
       // fallback still carries the old Sept seed deals).
       if (!params?.q && (!params?.category || params.category === 'All') && (!res || !res.deals || res.deals.length === 0)) {
-        const live = FALLBACK_DEALS.filter(d => !isDealExpiredNow(d));
+        const live = getFallbackDeals();
         return { count: live.length, deals: live };
       }
       return res || { count: 0, deals: [] };
     } catch (err) {
       console.warn('Network request to /api/deals failed, using verified deals fallback:', err);
-      let results = FALLBACK_DEALS.filter(d => !isDealExpiredNow(d));
+      let results = getFallbackDeals();
       if (params?.q) {
         const q = params.q.toLowerCase();
         results = results.filter(d => 
@@ -136,7 +137,7 @@ export const api = {
         results = results.filter(d => d.storeId === params.storeId);
       }
       if (params?.freeOnly) {
-        results = results.filter(d => d.freeClassification === '$0_FREE' || d.currentPrice === 0);
+        results = results.filter(d => dealMoney(d).isTrulyFree); // FREE = checkout $0
       }
       if (params?.moneyMakerOnly) {
         results = results.filter(d => d.isMoneyMaker || (d.moneyMakerAmount && d.moneyMakerAmount > 0));
@@ -148,11 +149,33 @@ export const api = {
     }
   },
 
+  /** Homepage category-click shaping: counts/categories/stores only,
+   * no item dump. UI renders category/store targets from this, then
+   * fetches filtered deals on click via getDeals. */
+  async getHomepage(): Promise<{ count: number; totalLiveDeals: number; cvsDealCount: number; categoryCounts: Record<string, number>; storeCounts: Record<string, number>; stores: Store[]; deals: Deal[] }> {
+    try {
+      return await request('/api/deals?view=homepage');
+    } catch {
+      const deals = getFallbackDeals();
+      const categoryCounts: Record<string, number> = {};
+      const storeCounts: Record<string, number> = {};
+      for (const d of deals) {
+        if (d.category) categoryCounts[d.category] = (categoryCounts[d.category] || 0) + 1;
+        storeCounts[d.storeId] = (storeCounts[d.storeId] || 0) + 1;
+      }
+      return {
+        count: deals.length, totalLiveDeals: deals.length,
+        cvsDealCount: storeCounts['store-cvs'] || 0,
+        categoryCounts, storeCounts, stores: getFallbackStores(), deals: [],
+      };
+    }
+  },
+
   async getDealById(id: string): Promise<Deal> {
     try {
       return await request<Deal>(`/api/deals/${id}`);
     } catch (err) {
-      const found = FALLBACK_DEALS.find(d => d.id === id);
+      const found = getFallbackDeals().find(d => d.id === id); // dead fallback never resurrects
       if (found) return found;
       throw err;
     }
@@ -166,28 +189,32 @@ export const api = {
     try {
       return await request<{ bestDeal: Deal; evaluation: BestDealEvaluation }>(`/api/best-deal?${query.toString()}`);
     } catch (err) {
-      const best = FALLBACK_DEALS.find(d => d.bestDealEvaluation?.isRankOne) || FALLBACK_DEALS[0];
+      const live = getFallbackDeals().filter(d => dealMoney(d).net !== null)
+        .sort((a, b) => (dealMoney(a).net ?? 9999) - (dealMoney(b).net ?? 9999));
+      const best = live[0];
+      if (!best) throw err;
+      const m = dealMoney(best);
       return {
         bestDeal: best,
-        evaluation: best.bestDealEvaluation || {
+        evaluation: {
           isRankOne: true,
           productTarget: best.title,
-          regularPrice: best.originalPrice || 100,
-          currentPrice: best.currentPrice,
+          regularPrice: best.originalPrice ?? null,
+          currentPrice: m.checkoutToday,
           couponDiscount: 0,
-          cashbackDiscount: 0,
-          shippingCost: 0,
-          estimatedEffectivePrice: best.estimatedFinalPrice || best.currentPrice,
-          estimatedTotalSavings: (best.originalPrice || 0) - (best.estimatedFinalPrice || best.currentPrice),
-          savingsPercentage: best.estimatedSavingsPercent || 0,
-          whyBestDealExplanation: 'Top ranked verified deal.',
-          whyBestDealBullets: [],
-          historicalRecordNote: 'Lowest recorded price in tracked history',
-          independentDealScore: best.dealScore,
-          independentDataConfidence: best.dataConfidence,
+          cashbackDiscount: m.earnBack ?? 0,
+          shippingCost: null,
+          estimatedEffectivePrice: m.net,
+          estimatedTotalSavings: best.originalPrice && m.net !== null ? best.originalPrice - m.net : null,
+          savingsPercentage: null,
+          whyBestDealExplanation: `Lowest net live fallback deal: ${m.label}.`,
+          whyBestDealBullets: [...(best.stackWarnings || []), 'Data confidence: insufficient data.'],
+          historicalRecordNote: 'Insufficient data — no verified price history on file.',
+          independentDealScore: best.dealScore ?? null,
+          independentDataConfidence: best.dataConfidence ?? null,
           affiliateCommissionBiased: false,
           competingOffers: []
-        }
+        } as any
       };
     }
   },
@@ -201,11 +228,11 @@ export const api = {
         body: JSON.stringify({ query })
       });
     } catch (err) {
-      console.warn('Live coupon scan request failed, returning verified live matchups:', err);
+      console.warn('Live coupon scan request failed, returning live-filtered seed:', err);
       return {
         success: false,
-        deals: krazyCouponLadyDeals,
-        sourceSummary: 'The Krazy Coupon Lady & Koupons.ai verified matchups',
+        deals: sanitizeDeals(krazyCouponLadyDeals as any[]) as Deal[],
+        sourceSummary: 'AI offline — only seed deals still within real expiry/TTL (unverified).',
         searchQuery: query || 'coupon matchups'
       };
     }
@@ -218,8 +245,8 @@ export const api = {
     } catch (err) {
       console.warn('Live deals fetch failed, using fallback:', err);
       return {
-        deals: krazyCouponLadyDeals,
-        sourceSummary: 'The Krazy Coupon Lady verified matchups'
+        deals: sanitizeDeals(krazyCouponLadyDeals as any[]) as Deal[],
+        sourceSummary: 'Offline — only seed deals still within real expiry/TTL (unverified).'
       };
     }
   },
@@ -297,10 +324,10 @@ export const api = {
     try {
       const res = await request<Store[]>('/api/stores');
       if (Array.isArray(res) && res.length > 0) return res;
-      return FALLBACK_STORES;
+      return getFallbackStores();
     } catch (err) {
       console.warn('Network request to /api/stores failed, using fallback stores:', err);
-      return FALLBACK_STORES;
+      return getFallbackStores();
     }
   },
 
@@ -308,8 +335,9 @@ export const api = {
     try {
       return await request<{ store: Store; deals: Deal[] }>(`/api/stores/${id}`);
     } catch (err) {
-      const store = FALLBACK_STORES.find(s => s.id === id) || FALLBACK_STORES[0];
-      const deals = FALLBACK_DEALS.filter(d => d.storeId === id);
+      const stores = getFallbackStores();
+      const store = stores.find(s => s.id === id) || stores[0];
+      const deals = getFallbackDeals().filter(d => d.storeId === id);
       return { store, deals };
     }
   },
@@ -324,13 +352,13 @@ export const api = {
       const res = await request<{ name: string; count: number }[]>('/api/categories');
       if (Array.isArray(res) && res.length > 0) return res;
       const map = new Map<string, number>();
-      FALLBACK_DEALS.forEach(d => {
+      getFallbackDeals().forEach(d => {
         if (d.category) map.set(d.category, (map.get(d.category) || 0) + 1);
       });
       return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
     } catch {
       const map = new Map<string, number>();
-      FALLBACK_DEALS.forEach(d => {
+      getFallbackDeals().forEach(d => {
         if (d.category) map.set(d.category, (map.get(d.category) || 0) + 1);
       });
       return Array.from(map.entries()).map(([name, count]) => ({ name, count }));
@@ -617,8 +645,8 @@ export const api = {
     filter?: string;
     verifiedOnly?: boolean;
   }): { count: number; promoCodes: PromoCode[]; stores: string[] } {
-    let list = [...legitimatePromoCodes];
-    const verifiedOnly = params?.verifiedOnly !== false;
+    let list = sanitizePromoCodes(legitimatePromoCodes as any[]) as PromoCode[];
+    const verifiedOnly = params?.verifiedOnly === true;
 
     if (verifiedOnly) {
       list = list.filter(p => p.verificationStatus === 'VERIFIED');
@@ -655,7 +683,7 @@ export const api = {
       }
     }
 
-    const stores = Array.from(new Set(legitimatePromoCodes.map(p => p.storeName))).sort();
+    const stores = Array.from(new Set(list.map(p => p.storeName))).sort();
     return { count: list.length, promoCodes: list, stores };
   },
 

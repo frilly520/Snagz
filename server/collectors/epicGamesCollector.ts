@@ -83,7 +83,8 @@ export async function fetchEpicGamesFreebies(): Promise<CollectorResult> {
         freeClassification: '$0_FREE',
         source: 'Epic Games Free Games API',
         sourceUrl: targetUrl,
-        dateCollected: new Date().toISOString(),
+        dateCollected: new Date().toISOString(), // API fetch = real observation
+        observedAt: new Date().toISOString(),
         expirationDate: endDate,
         isExpired: false,
         verificationStatus: 'SOURCE_VERIFIED',

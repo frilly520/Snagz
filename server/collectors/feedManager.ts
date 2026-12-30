@@ -8,6 +8,97 @@ import { fetchDealNewsDeals } from './dealNewsCollector';
 import { CollectorResult, IngestionRunSummary, RawDiscoveredDeal, RawDiscoveredCoupon } from './types';
 import { stripHtml } from './matchupParser';
 import { Deal, PromoCode } from '../../src/types';
+import { affiliateNetworkForUrl, isDeadDealHonest, isDeadPromoCodeHonest } from '../../src/utils/dealHonesty';
+
+/** Observed time for a raw item: source publication/API fetch, never
+ * re-stamped to ingestion time for old posts. */
+export function rawObservedAt(raw: { observedAt?: string; dateCollected?: string }): string {
+  return raw.observedAt || raw.dateCollected || '';
+}
+
+/** Honest Deal from a raw collector item: scores/confidence/confirmations
+ * are null/0 without evidence; affiliate flag from the actual URL. */
+export function buildDealFromRaw(raw: RawDiscoveredDeal, id: string): Deal {
+  const observed = rawObservedAt(raw);
+  const network = affiliateNetworkForUrl(raw.targetUrl);
+  return {
+    id,
+    title: stripHtml(raw.title),
+    description: stripHtml(raw.description || ''),
+    storeId: raw.storeId || 'store-general',
+    storeName: raw.storeName,
+    storeLogo: raw.storeLogo || '',
+    storeDomain: raw.storeDomain || '',
+    code: raw.couponCode,
+    dealType: raw.dealType || 'sale',
+    discountDisplay: raw.discountDisplay || (raw.currentPrice > 0 ? `$${raw.currentPrice.toFixed(2)}` : 'Price at source'),
+    category: raw.category || 'General',
+    targetUrl: raw.targetUrl,
+    directMerchantUrl: raw.targetUrl,
+    isAffiliateLink: !!network,
+    affiliateNetwork: network || undefined,
+    channel: 'ONLINE_AND_IN_STORE',
+    geoAvailabilityText: 'Nationwide & Online',
+    freeClassification: raw.freeClassification || (raw.currentPrice === 0 ? '$0_FREE' : 'NOT_FREE'),
+    originalPrice: raw.originalPrice,
+    currentPrice: raw.currentPrice,
+    estimatedFinalPrice: raw.currentPrice,
+    dealScore: null,
+    dealScoreLabel: 'Insufficient data',
+    dataConfidence: null,
+    productName: stripHtml(raw.title),
+    productImage: raw.productImage,
+    tags: raw.tags || ['Deals', raw.storeName],
+    createdAt: observed,
+    observedAt: observed || undefined,
+    popularityCount: 0,
+    verification: {
+      status: raw.verificationStatus === 'SOURCE_VERIFIED' ? 'ACTIVE' : 'UNVERIFIED',
+      lastChecked: observed,
+      lastSuccessful: observed,
+      observedAt: observed || undefined,
+      method: raw.verificationStatus === 'SOURCE_VERIFIED' ? 'official_api_feed' : 'community_consensus',
+      source: raw.source,
+      confidenceScore: null,
+      userConfirmations: 0,
+      userFailureReports: 0,
+    },
+    expiration: {
+      expirationDate: raw.expirationDate || undefined,
+      expirationSource: raw.expirationDate ? 'retailer_terms' : 'unknown',
+      expirationConfidence: null,
+      label: raw.expirationDate ? `Ends ${String(raw.expirationDate).slice(0, 10)}` : 'No expiry on file — pulled after source TTL without re-observation',
+      isExpiringSoon: false,
+      isExpired: false,
+    },
+  } as Deal;
+}
+
+export function buildCouponFromRaw(raw: RawDiscoveredCoupon, id: string): PromoCode {
+  const observed = rawObservedAt(raw);
+  const ts = observed ? new Date(observed).getTime() : NaN;
+  return {
+    id,
+    storeName: raw.storeName,
+    storeSlug: raw.storeSlug,
+    storeLogo: raw.storeLogo || '',
+    storeUrl: raw.storeUrl || '#',
+    code: raw.code.trim().toUpperCase(),
+    discount: raw.discount,
+    discountType: raw.discountType,
+    discountValue: raw.discountValue,
+    minPurchase: raw.minPurchase,
+    description: raw.description,
+    expirationDate: raw.expirationDate || undefined,
+    observedAt: observed || undefined,
+    lastVerified: observed ? `Observed ${observed.slice(0, 10)} — not checkout-tested` : 'Not verified — no observation date on file',
+    lastVerifiedTimestamp: Number.isFinite(ts) ? ts : 0,
+    verificationStatus: 'UNVERIFIED',
+    verificationSource: 'COMMUNITY_SUBMISSION',
+    isStaffPick: false,
+  } as PromoCode;
+}
+
 
 export class FeedManager {
   private isIngesting = false;
@@ -177,6 +268,7 @@ export class FeedManager {
           const outcome = this.processCoupon(rawCoupon);
           if (outcome === 'created') couponsCreated++;
           else if (outcome === 'updated') couponsUpdated++;
+          else duplicatesSkipped++;
         }
       }
 
@@ -239,16 +331,11 @@ export class FeedManager {
   /**
    * Process a single deal: deduplicates, updates existing without creating duplicates, or creates new.
    */
-  private processDeal(raw: RawDiscoveredDeal): 'created' | 'updated' | 'skipped' {
-    if (raw.isExpired) {
-      return 'skipped';
-    }
-    // Past-dated raw deals are dead on arrival even when the collector
-    // didn't flag them — never ingest a dead deal.
-    if (raw.expirationDate) {
-      const expMs = new Date(raw.expirationDate).getTime();
-      if (Number.isFinite(expMs) && expMs <= Date.now()) return 'skipped';
-    }
+  public processDeal(raw: RawDiscoveredDeal): 'created' | 'updated' | 'skipped' {
+    if (raw.isExpired) return 'skipped';
+    // Dead on arrival under the shared rule (past expiry, or dateless
+    // past source TTL from its real observed/pubDate time) — never ingest.
+    if (isDeadDealHonest(buildDealFromRaw(raw, 'probe'))) return 'skipped';
 
     const normTitle = raw.title.toLowerCase().replace(/[^a-z0-9]/g, '');
     // Free-game giveaways from different sources are the same deal, but
@@ -306,62 +393,22 @@ export class FeedManager {
         }
       }
 
-      existing.verification.lastChecked = new Date().toISOString();
+      // Freshness moves only when the source actually re-observed newer
+      // (newer pubDate/API fetch) — ingestion alone never re-stamps.
+      const observed = rawObservedAt(raw);
+      const prev = existing.verification?.lastChecked || '';
+      if (observed && (!prev || observed > prev)) {
+        existing.verification.lastChecked = observed;
+        existing.verification.lastSuccessful = observed;
+        (existing as any).observedAt = observed;
+        modified = true;
+      }
       return modified ? 'updated' : 'skipped';
     }
 
-    // New deal insertion
+    // New deal insertion (honest builder: no fabricated scores/counts)
     const dealId = `deal-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-    const newDeal: Deal = {
-      id: dealId,
-      // Decode HTML entities (&#038; etc. from RSS titles) so cards and
-      // ZIG never show raw entity codes (found Dec 10, 2026).
-      title: stripHtml(raw.title),
-      description: stripHtml(raw.description || ''),
-      storeId: raw.storeId || 'store-general',
-      storeName: raw.storeName,
-      storeLogo: raw.storeLogo || '',
-      storeDomain: raw.storeDomain || 'retailer.com',
-      code: raw.couponCode,
-      dealType: raw.dealType || 'sale',
-      discountDisplay: raw.discountDisplay || `$${raw.currentPrice.toFixed(2)}`,
-      category: raw.category || 'General',
-      targetUrl: raw.targetUrl,
-      directMerchantUrl: raw.targetUrl,
-      isAffiliateLink: false,
-      channel: 'ONLINE_AND_IN_STORE',
-      geoAvailabilityText: 'Nationwide & Online',
-      freeClassification: raw.freeClassification || (raw.currentPrice === 0 ? '$0_FREE' : 'NOT_FREE'),
-      originalPrice: raw.originalPrice,
-      currentPrice: raw.currentPrice,
-      estimatedFinalPrice: raw.currentPrice,
-      dealScore: raw.freeClassification === '$0_FREE' ? 98 : 90,
-      dealScoreLabel: raw.freeClassification === '$0_FREE' ? 'Outstanding Deal' : 'Great Deal',
-      dataConfidence: raw.verificationStatus === 'SOURCE_VERIFIED' ? 98 : 92,
-      productName: stripHtml(raw.title),
-      productImage: raw.productImage,
-      tags: raw.tags || ['Deals', raw.storeName],
-      createdAt: raw.dateCollected,
-      popularityCount: 150,
-      verification: {
-        status: 'ACTIVE',
-        lastChecked: raw.dateCollected,
-        lastSuccessful: raw.dateCollected,
-        method: raw.verificationStatus === 'SOURCE_VERIFIED' ? 'official_api_feed' : 'community_consensus',
-        source: raw.source,
-        confidenceScore: raw.verificationStatus === 'SOURCE_VERIFIED' ? 98 : 90,
-        userConfirmations: 8,
-        userFailureReports: 0
-      },
-      expiration: {
-        expirationDate: raw.expirationDate || undefined,
-        expirationSource: 'retailer_terms',
-        expirationConfidence: 90,
-        label: raw.expirationDate ? `Expires ${new Date(raw.expirationDate).toLocaleDateString()}` : 'Active while inventory lasts',
-        isExpiringSoon: false,
-        isExpired: false
-      }
-    };
+    const newDeal = buildDealFromRaw(raw, dealId);
 
     db.deals.unshift(newDeal);
     return 'created';
@@ -370,42 +417,26 @@ export class FeedManager {
   /**
    * Process a single coupon: deduplicates and stores strictly UNVERIFIED unless tested at checkout.
    */
-  private processCoupon(raw: RawDiscoveredCoupon): 'created' | 'updated' {
+  public processCoupon(raw: RawDiscoveredCoupon): 'created' | 'updated' | 'skipped' {
     const cleanCode = raw.code.trim().toUpperCase();
-
-    // Deduplication check
-    const existing = db.promoCodes.find(c => 
+    const built = buildCouponFromRaw(raw, 'probe');
+    if (isDeadPromoCodeHonest(built)) return 'skipped';
+    const existing = db.promoCodes.find(c =>
       c.code.toUpperCase() === cleanCode && (c.storeSlug === raw.storeSlug || c.storeName.toLowerCase() === raw.storeName.toLowerCase())
     );
-
     if (existing) {
-      existing.lastVerifiedTimestamp = Date.now();
-      existing.lastVerified = 'Recently collected';
-      return 'updated';
+      // Only a genuinely newer observation moves the timestamp.
+      const observed = rawObservedAt(raw);
+      const ts = observed ? new Date(observed).getTime() : NaN;
+      if (Number.isFinite(ts) && ts > (existing.lastVerifiedTimestamp || 0)) {
+        existing.lastVerifiedTimestamp = ts;
+        existing.observedAt = observed;
+        existing.lastVerified = `Observed ${observed.slice(0, 10)} — not checkout-tested`;
+        return 'updated';
+      }
+      return 'skipped';
     }
-
-    // Requirement 9: Never label a coupon as verified unless tested at checkout.
-    const newCoupon: PromoCode = {
-      id: `promo-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
-      storeName: raw.storeName,
-      storeSlug: raw.storeSlug,
-      storeLogo: raw.storeLogo || '',
-      storeUrl: raw.storeUrl || '#',
-      code: cleanCode,
-      discount: raw.discount,
-      discountType: raw.discountType,
-      discountValue: raw.discountValue,
-      minPurchase: raw.minPurchase,
-      description: raw.description,
-      expirationDate: raw.expirationDate || undefined,
-      lastVerified: 'Just collected',
-      lastVerifiedTimestamp: Date.now(),
-      verificationStatus: 'UNVERIFIED', // Explicitly UNVERIFIED
-      verificationSource: 'COMMUNITY_SUBMISSION',
-      isStaffPick: false
-    };
-
-    db.promoCodes.unshift(newCoupon);
+    db.promoCodes.unshift(buildCouponFromRaw(raw, `promo-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`));
     return 'created';
   }
 

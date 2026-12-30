@@ -44,15 +44,23 @@ export function getCVSEcosystemDeals(): Deal[] {
     const stacking = convertRecipeToStackingBreakdown(recipe);
     
     // Determine user-friendly discount display
+    // Display leads with checkout-today; delayed rewards/rebates are
+    // labeled as earn-back, never folded into the register price.
+    const delayedValue = recipe.delayedValue
+      ?? Number((recipe.totalRewardsEarned + recipe.totalCashbackRebates).toFixed(2));
     let discountDisplay = '';
-    if (recipe.isMoneyMaker) {
-      discountDisplay = `$${recipe.moneyMakerAmount?.toFixed(2)} MONEY MAKER!`;
-    } else if (recipe.effectiveNetCost === 0) {
-      discountDisplay = '$0.00 100% FREE after Stacking';
+    if (recipe.outOfPocketToday === 0 && recipe.isMoneyMaker) {
+      discountDisplay = `$0 at register + $${recipe.moneyMakerAmount?.toFixed(2)} MONEY MAKER after rewards!`;
+    } else if (recipe.isMoneyMaker) {
+      discountDisplay = `Pay $${recipe.outOfPocketToday.toFixed(2)}, earn $${delayedValue.toFixed(2)} back — $${recipe.moneyMakerAmount?.toFixed(2)} MONEY MAKER after rewards`;
+    } else if (recipe.outOfPocketToday === 0) {
+      discountDisplay = '$0.00 at register after coupons';
+    } else if (delayedValue > 0) {
+      discountDisplay = `Pay $${recipe.outOfPocketToday.toFixed(2)}, earn $${delayedValue.toFixed(2)} back (net $${recipe.effectiveNetCost.toFixed(2)})`;
     } else if (recipe.quantityRequired > 1) {
-      discountDisplay = `$${recipe.effectiveNetCost.toFixed(2)} for ${recipe.quantityRequired} ($${recipe.effectiveNetPerUnit.toFixed(2)} ea)`;
+      discountDisplay = `$${recipe.outOfPocketToday.toFixed(2)} for ${recipe.quantityRequired} ($${(recipe.outOfPocketToday / recipe.quantityRequired).toFixed(2)} ea)`;
     } else {
-      discountDisplay = `$${recipe.effectiveNetCost.toFixed(2)} (${stacking.totalSavedPercentage}% Off)`;
+      discountDisplay = `$${recipe.outOfPocketToday.toFixed(2)} (${stacking.totalSavedPercentage}% Off)`;
     }
 
     return {
@@ -75,21 +83,25 @@ export function getCVSEcosystemDeals(): Deal[] {
       geoAvailabilityText: 'Nationwide at all CVS locations & cvs.com with ExtraCare',
       country: 'US',
       currency: 'USD',
-      freeClassification: params.freeClassification || (recipe.isMoneyMaker ? '$0_FREE' : recipe.effectiveNetCost === 0 ? '$0_FREE' : 'NOT_FREE'),
+      // $0_FREE only when checkout today is actually $0; net-zero after
+      // delayed rewards is not free at the register.
+      freeClassification: recipe.outOfPocketToday === 0
+        ? (params.freeClassification || '$0_FREE')
+        : (params.freeClassification === '$0_FREE' ? 'NOT_FREE' : (params.freeClassification || 'NOT_FREE')),
       freeRequirementNote: params.freeRequirementNote || (recipe.isMoneyMaker ? `Rewards ($${recipe.totalRewardsEarned.toFixed(2)}) + Rebates ($${recipe.totalCashbackRebates.toFixed(2)}) exceed total out-of-pocket cost by $${recipe.moneyMakerAmount?.toFixed(2)}!` : undefined),
       originalPrice: recipe.regularTotalPrice,
       currentPrice: recipe.saleTotalPrice,
       outOfPocketPrice: recipe.outOfPocketToday,
-      estimatedFinalPrice: recipe.effectiveNetCost < 0 ? 0 : recipe.effectiveNetCost,
-      estimatedSavingsDollar: Number((recipe.regularTotalPrice - Math.max(0, recipe.effectiveNetCost)).toFixed(2)),
+      estimatedFinalPrice: recipe.outOfPocketToday, // checkout today; delayed value stays in the recipe
+      estimatedSavingsDollar: Number((recipe.regularTotalPrice - recipe.outOfPocketToday).toFixed(2)),
       estimatedSavingsPercent: stacking.totalSavedPercentage,
       isMoneyMaker: recipe.isMoneyMaker,
       moneyMakerAmount: recipe.moneyMakerAmount,
       savingsRecipe: recipe,
       stacking,
-      dealScore: recipe.isMoneyMaker ? 99 : 96,
-      dealScoreLabel: 'Outstanding Deal',
-      dataConfidence: 99,
+      dealScore: null, // sanitizer computes discount depth from real prices
+      dealScoreLabel: 'Insufficient data',
+      dataConfidence: null,
       loyaltyRequired: true,
       loyaltyProgramName: 'CVS ExtraCare',
       loyaltyActionText: 'Scan free CVS ExtraCare card or enter registered phone number at checkout.',
@@ -97,41 +109,23 @@ export function getCVSEcosystemDeals(): Deal[] {
       isWeeklyAdDeal: !!params.weeklyAd,
       weeklyAdInfo: params.weeklyAd,
       verification: {
-        status: 'VERIFIED_ACTIVE',
-        lastChecked: new Date().toISOString(),
-        lastSuccessful: new Date().toISOString(),
-        method: 'official_api_feed',
-        source: 'Official CVS ExtraCare & Circular Feed',
-        confidenceScore: 99,
-        userConfirmations: 430,
-        userFailureReports: 1,
-        lastUserConfirmedAgo: '3 minutes ago',
-        verificationAgeHours: 0.1,
-        isOutdatedVerification: false
+        status: 'UNVERIFIED',
+        lastChecked: '',
+        lastSuccessful: '',
+        method: 'community_consensus',
+        source: 'CVS ecosystem seed data (no observation date on file)',
+        confidenceScore: null,
+        userConfirmations: 0,
+        userFailureReports: 0
       },
       expiration: {
         expirationDate: '2026-09-05T23:59:59Z',
         expirationSource: 'retailer_terms',
-        expirationConfidence: 99,
+        expirationConfidence: null,
         label: 'Weekly Ad (Ends Saturday)',
         isExpiringSoon: false,
         isExpired: false,
         daysRemaining: 6
-      },
-      priceAnalysis: {
-        currentPrice: recipe.saleTotalPrice,
-        originalPrice: recipe.regularTotalPrice,
-        lowestObserved: recipe.effectiveNetCost < 0 ? 0 : recipe.effectiveNetCost,
-        highestObserved: recipe.regularTotalPrice,
-        typicalHistoricalPrice: Number((recipe.regularTotalPrice * 0.9).toFixed(2)),
-        isRealDiscount: true,
-        historicalSaleFrequency: 'Frequent',
-        verdict: 'ALL_TIME_LOW',
-        verdictReason: `Legitimate stacked deal: regular retail $${recipe.regularTotalPrice.toFixed(2)} dropped to $${recipe.outOfPocketToday.toFixed(2)} at register, then receiving $${recipe.totalRewardsEarned.toFixed(2)} in ExtraBucks.`,
-        history: [
-          { date: '2026-07-01', price: recipe.regularTotalPrice, retailer: 'CVS Pharmacy' },
-          { date: '2026-08-30', price: recipe.effectiveNetCost < 0 ? 0 : recipe.effectiveNetCost, retailer: 'CVS Pharmacy', event: 'Weekly Ad + Digital Coupon Stack' }
-        ]
       },
       howToGetSteps: params.howToGetSteps || [
         'Open the CVS app and sign in with your free ExtraCare account.',
@@ -141,8 +135,8 @@ export function getCVSEcosystemDeals(): Deal[] {
         recipe.totalRewardsEarned > 0 ? `Your receipt will print $${recipe.totalRewardsEarned.toFixed(2)} in ExtraBucks immediately.` : '',
         recipe.totalCashbackRebates > 0 ? `Submit your receipt in the rebate app to claim $${recipe.totalCashbackRebates.toFixed(2)} cashback.` : ''
       ].filter(Boolean),
-      createdAt: new Date().toISOString(),
-      popularityCount: 880,
+      createdAt: '',
+      popularityCount: 0,
       tags: params.tags,
       isFeatured: params.isFeatured
     };

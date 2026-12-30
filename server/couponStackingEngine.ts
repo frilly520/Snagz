@@ -1,4 +1,5 @@
 import { Deal, DealSavingsRecipe, CouponComponent, RewardComponent, CashbackRebateComponent, StackingBreakdown } from '../src/types';
+import { validateAndPriceStack, StackCouponClass } from './stackMath';
 
 /**
  * Rules-Based Coupon Stacking & Deal Breakdown Engine
@@ -54,41 +55,68 @@ export function computeDealSavingsRecipe(input: RawDealInput): DealSavingsRecipe
     saleTotalPrice = Number((saleUnitPrice * qty).toFixed(2));
   }
 
-  // Validate and sum coupons
-  const coupons = (input.coupons || []).map(c => ({
-    ...c,
-    discountAmount: Number(c.discountAmount.toFixed(2))
-  }));
+  // Validate and price through the Stage 2 math core: coupon-class
+  // limits per unit, expiry, percent-on-remainder, threshold gating,
+  // PENDING rebates excluded, points converted (not 1:1 dollars), and
+  // checkout-today kept separate from delayed rewards/rebates.
+  const couponClass = (c: CouponComponent): StackCouponClass => {
+    switch (c.type) {
+      case 'MANUFACTURER': return 'MANUFACTURER';
+      case 'STORE_COUPON':
+      case 'STORE_CRT': return 'STORE';
+      case 'PERCENT_OFF': return 'PERCENT_OFF';
+      default:
+        // DIGITAL / APP_ONLY: classify by source/title wording.
+        return /manufactur/i.test(`${c.source} ${c.title}`) ? 'MANUFACTURER' : 'STORE';
+    }
+  };
 
-  const totalCouponsDiscount = Number(
-    coupons.reduce((acc, c) => acc + c.discountAmount, 0).toFixed(2)
-  );
+  const priced = validateAndPriceStack({
+    saleTotal: saleTotalPrice,
+    quantity: qty,
+    coupons: (input.coupons || []).map((c, i) => ({
+      id: c.id || `coupon-${i}`,
+      title: c.title,
+      couponClass: couponClass(c),
+      // PERCENT_OFF discountAmount is a percent (20 = 20%), not dollars.
+      amount: c.type === 'PERCENT_OFF' ? undefined : c.discountAmount,
+      percent: c.type === 'PERCENT_OFF' ? c.discountAmount : undefined,
+      expiresAt: c.expirationDate,
+    })),
+    rewards: [
+      ...(input.rewards || []).map(r => ({
+        name: r.name,
+        kind: r.type === 'POINTS' ? ('POINTS' as const) : ('STORE_REWARD' as const),
+        amount: r.amount,
+        threshold: input.transactionThreshold
+          ? { type: input.transactionThreshold.type, amount: input.transactionThreshold.thresholdAmount }
+          : undefined,
+      })),
+      ...(input.cashbackRebates || []).map(cb => ({
+        name: `${cb.provider} rebate`,
+        kind: 'RECEIPT_REBATE' as const,
+        amount: cb.amount,
+        status: cb.verificationStatus,
+      })),
+    ],
+  });
 
-  // Out of Pocket at the register today (Cannot be negative at checkout)
-  const outOfPocketToday = Number(Math.max(0, saleTotalPrice - totalCouponsDiscount).toFixed(2));
+  const acceptedById = new Map(priced.acceptedCoupons.map(c => [c.id, c]));
+  const coupons = (input.coupons || [])
+    .map((c, i) => ({ c, accepted: acceptedById.get(c.id || `coupon-${i}`) }))
+    .filter(x => x.accepted)
+    .map(x => ({ ...x.c, discountAmount: x.accepted!.appliedAmount }));
+  const totalCouponsDiscount = priced.totalCouponsDiscount;
+  const outOfPocketToday = priced.checkoutToday;
 
-  // Rewards earned (ExtraBucks, Walgreens Cash, Target Gift Cards, etc.)
-  const rewardsEarned = (input.rewards || []).map(r => ({
-    ...r,
-    amount: Number(r.amount.toFixed(2))
-  }));
+  const rewardsEarned = priced.delayedStoreRewards > 0 ? (input.rewards || []) : [];
+  const totalRewardsEarned = priced.delayedStoreRewards;
 
-  const totalRewardsEarned = Number(
-    rewardsEarned.reduce((acc, r) => acc + r.amount, 0).toFixed(2)
-  );
+  const cashbackRebates = (input.cashbackRebates || [])
+    .filter(cb => cb.verificationStatus !== 'PENDING');
+  const totalCashbackRebates = priced.delayedReceiptRebates;
 
-  // Cashback / Rebates (Ibotta, Fetch, Rakuten)
-  const cashbackRebates = (input.cashbackRebates || []).map(cb => ({
-    ...cb,
-    amount: Number(cb.amount.toFixed(2))
-  }));
-
-  const totalCashbackRebates = Number(
-    cashbackRebates.reduce((acc, cb) => acc + cb.amount, 0).toFixed(2)
-  );
-
-  // Effective Net Cost = Out of Pocket - Future Rewards - Cashback/Rebates
-  const effectiveNetCost = Number((outOfPocketToday - totalRewardsEarned - totalCashbackRebates).toFixed(2));
+  const effectiveNetCost = priced.trueNetCost;
   const effectiveNetPerUnit = Number((effectiveNetCost / qty).toFixed(2));
 
   const isMoneyMaker = effectiveNetCost < 0;
@@ -102,9 +130,15 @@ export function computeDealSavingsRecipe(input: RawDealInput): DealSavingsRecipe
       thresholdAmount: input.transactionThreshold.thresholdAmount,
       currentProgress: input.transactionThreshold.type === 'SPEND' ? saleTotalPrice : qty,
       optimalQuantity: qty,
-      savingsExplanation: input.transactionThreshold.type === 'SPEND'
-        ? `Reach $${input.transactionThreshold.thresholdAmount} qualifying spend before coupons to trigger $${totalRewardsEarned} in rewards.`
-        : `Buy exactly ${input.transactionThreshold.thresholdAmount} qualifying items to receive maximum reward.`
+      savingsExplanation: (() => {
+        const met = input.transactionThreshold!.type === 'SPEND'
+          ? saleTotalPrice >= input.transactionThreshold!.thresholdAmount
+          : qty >= input.transactionThreshold!.thresholdAmount;
+        if (met) return `Threshold met before coupons; $${totalRewardsEarned.toFixed(2)} in rewards is included in the net cost.`;
+        return input.transactionThreshold!.type === 'SPEND'
+          ? `Threshold NOT met: $${saleTotalPrice.toFixed(2)} qualifying spend is under the $${input.transactionThreshold!.thresholdAmount} required, so no threshold reward is included. Add $${(input.transactionThreshold!.thresholdAmount - saleTotalPrice).toFixed(2)} more qualifying product (pre-coupon) to trigger it.`
+          : `Threshold NOT met: ${qty} item(s) is under the ${input.transactionThreshold!.thresholdAmount} required, so no threshold reward is included.`;
+      })()
     };
   }
 
@@ -123,14 +157,16 @@ export function computeDealSavingsRecipe(input: RawDealInput): DealSavingsRecipe
         instructions: `Pay $${outOfPocketToday.toFixed(2)} at the register. Your receipt will print $${totalRewardsEarned.toFixed(2)} in ExtraBucks immediately.`
       },
       transaction2: {
-        title: 'Transaction 2: Roll into Next Item (e.g. Shampoo or Groceries)',
-        items: 'Second transaction items (valued at $' + (totalRewardsEarned + 1).toFixed(2) + '+)',
-        retailPrice: Number((totalRewardsEarned + 2).toFixed(2)),
+        // Illustrative roll only: items totaling exactly the rewards
+        // earned. No specific second deal or extra coupon is assumed.
+        title: 'Transaction 2: Roll the ExtraBucks (example)',
+        items: `Items totaling exactly $${totalRewardsEarned.toFixed(2)} (example amount)`,
+        retailPrice: totalRewardsEarned,
         rollRewardUsed: totalRewardsEarned,
-        additionalCoupons: 1.00,
-        finalPayToday: 1.00,
-        netEffectiveBoth: Number((outOfPocketToday - totalRewardsEarned + 1.00).toFixed(2)),
-        instructions: `Scan the $${totalRewardsEarned.toFixed(2)} ExtraBucks earned from Transaction 1 to pay for Transaction 2, reducing your out-of-pocket to near $0!`
+        additionalCoupons: 0,
+        finalPayToday: 0,
+        netEffectiveBoth: outOfPocketToday,
+        instructions: `If your second transaction totals exactly $${totalRewardsEarned.toFixed(2)}, the ExtraBucks from Transaction 1 cover it and you pay $0 more. Picking pricier items means paying the difference.`
       }
     };
   }
@@ -154,6 +190,11 @@ export function computeDealSavingsRecipe(input: RawDealInput): DealSavingsRecipe
     totalCashbackRebates,
     effectiveNetCost,
     effectiveNetPerUnit,
+    checkoutToday: priced.checkoutToday,
+    delayedValue: priced.delayedValue,
+    trueNetCost: priced.trueNetCost,
+    rejectedComponents: [...priced.rejectedCoupons, ...priced.rejectedRewards],
+    stackWarnings: priced.warnings,
     isMoneyMaker,
     moneyMakerAmount,
     transactionScenario,
@@ -197,8 +238,8 @@ export function convertRecipeToStackingBreakdown(recipe: DealSavingsRecipe): Sta
     components.push({
       title: r.name,
       type: 'rebate',
-      discountAmount: r.amount,
-      description: `Store reward earned (${r.timing.replace(/_/g, ' ')})`,
+      discountAmount: r.type === 'POINTS' ? Number((r.amount / 1000).toFixed(2)) : r.amount,
+      description: `Store reward earned (${r.timing.replace(/_/g, ' ')})${r.type === 'POINTS' ? ` — ${r.amount} points at 1000 pts = $1` : ''}`,
       permitted: true,
       confidence: 99
     });

@@ -397,7 +397,12 @@ export const PromoCodesView: React.FC<PromoCodesViewProps> = ({ onNotify }) => {
               <article
                 key={promo.id}
                 id={`promo-card-${promo.id}`}
-                onClick={() => setSelectedPromoForDetails(promo)}
+                onClick={() => {
+                  if (!expired) {
+                    void copyToClipboard(promo.code);
+                    window.open(promo.storeUrl, '_blank', 'noopener,noreferrer');
+                  }
+                }}
                 className={`snagz-card group flex flex-col justify-between rounded-2xl p-5 sm:p-6 cursor-pointer relative ${
                   expired ? 'opacity-65 hover:opacity-90 border-rose-500/25' : 'hover:-translate-y-0.5'
                 }`}
@@ -503,6 +508,12 @@ export const PromoCodesView: React.FC<PromoCodesViewProps> = ({ onNotify }) => {
                   <p className="text-sm text-slate-200 line-clamp-2 leading-relaxed mb-2">
                     {promo.description}
                   </p>
+                  {promo.restrictions && (
+                    <div className="flex items-start gap-1.5 text-xs text-amber-200/90 mb-2">
+                      <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                      <span>{promo.restrictions}</span>
+                    </div>
+                  )}
 
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-2">
                     {promo.minPurchase && (
@@ -556,7 +567,7 @@ export const PromoCodesView: React.FC<PromoCodesViewProps> = ({ onNotify }) => {
                       href={promo.storeUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={(e) => e.stopPropagation()}
+                      onClick={(e) => { e.stopPropagation(); void copyToClipboard(promo.code); }}
                       className="min-h-[44px] py-2.5 px-3.5 rounded-xl bg-[#182238] hover:bg-[#22304f] border border-[#2c3d61] text-slate-100 hover:text-white text-sm font-bold transition-all active:scale-[0.98] flex items-center gap-1.5 shrink-0"
                       title={`Shop ${promo.storeName}`}
                     >
@@ -593,7 +604,13 @@ export const PromoCodesView: React.FC<PromoCodesViewProps> = ({ onNotify }) => {
                         <span>Expired</span>
                       </button>
                     </div>
-                    <span className="text-slate-400 font-medium">Terms →</span>
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); setSelectedPromoForDetails(promo); }}
+                      className="text-slate-400 hover:text-white font-medium"
+                    >
+                      Terms →
+                    </button>
                   </div>
                 </div>
               </article>

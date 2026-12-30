@@ -1,4 +1,4 @@
-import { parseRssFeed } from './xmlParser';
+import { parseRssFeed, observedAtFromRssItem } from './xmlParser';
 import { CollectorResult } from './types';
 import {
   COLLECTOR_USER_AGENT,
@@ -67,10 +67,11 @@ export async function fetchHip2SaveDeals(): Promise<CollectorResult> {
         freeClassification: currentPrice === 0 ? '$0_FREE' : 'NOT_FREE',
         source: 'Hip2Save RSS',
         sourceUrl: item.link,
-        dateCollected: new Date().toISOString(),
+        dateCollected: observedAtFromRssItem(item), // RSS pubDate; '' = unknown, TTL-expires
+          observedAt: observedAtFromRssItem(item),
         expirationDate,
         isExpired: false,
-        verificationStatus: 'SOURCE_VERIFIED',
+        verificationStatus: 'COMMUNITY_REPORTED', // RSS/blog report, not checkout-verified
         tags: [store?.name || 'Online Deal', 'Hip2Save', 'Weekly Ad Matchup']
       });
     }

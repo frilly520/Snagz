@@ -14,7 +14,6 @@ import {
 import { Deal, SupportedCurrency } from '../types';
 import {
   copyToClipboard,
-  formatDealShareText,
   formatExpirationShort,
   getDealMerchantUrl,
   getDisplayDescription,
@@ -24,6 +23,9 @@ import {
   isDealExpiredNow,
   isNetVerified
 } from '../utils/seo';
+import { priceDeal, formatPayEarn, truthScore } from './dealTruth';
+import { ShareDealCard } from './money/ShareDealCard';
+import { PriceHistory } from './money/PriceHistory';
 
 interface DealDetailsModalProps {
   deal: Deal | null;
@@ -43,7 +45,7 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
   onNotify
 }) => {
   const [copiedCode, setCopiedCode] = useState(false);
-  const [copiedShare, setCopiedShare] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [userVoted, setUserVoted] = useState<'works' | 'doesnt_work' | null>(null);
   const [showReport, setShowReport] = useState(false);
   const [reportComment, setReportComment] = useState('');
@@ -52,7 +54,7 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
   // Reset per-deal modal state whenever the selected deal changes
   useEffect(() => {
     setCopiedCode(false);
-    setCopiedShare(false);
+    setShareOpen(false);
     setUserVoted(null);
     setShowReport(false);
     setReportComment('');
@@ -79,6 +81,8 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
   };
 
   const expired = isDealExpiredNow(deal);
+  const pricing = priceDeal(deal);
+  const truth = truthScore(deal);
   const merchantUrl = getDealMerchantUrl(deal);
   const expiryText = formatExpirationShort(
     deal.expiration?.expirationDate,
@@ -117,13 +121,7 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
     setTimeout(() => setCopiedCode(false), 2400);
   };
 
-  const handleShare = async () => {
-    const text = formatDealShareText(deal, symbol);
-    await copyToClipboard(text);
-    setCopiedShare(true);
-    onNotify?.('Formatted deal summary & link copied');
-    setTimeout(() => setCopiedShare(false), 2400);
-  };
+  const handleShare = () => setShareOpen(true);
 
   const handleVoteAction = (type: 'works' | 'doesnt_work') => {
     if (userVoted) return;
@@ -203,15 +201,11 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
             <button
               type="button"
               onClick={handleShare}
-              title="Copy formatted deal summary & link"
-              className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 ${
-                copiedShare
-                  ? 'bg-sky-500/20 text-sky-200 border-sky-400/50'
-                  : 'bg-[#182238] text-slate-200 hover:text-white border-[#293857]'
-              }`}
+              title="Share this deal (link + QR card)"
+              className="min-h-[40px] px-3 rounded-xl border text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 bg-[#182238] text-slate-200 hover:text-white border-[#293857]"
             >
-              {copiedShare ? <Check className="w-4 h-4 text-sky-300" /> : <Share2 className="w-4 h-4" />}
-              <span>{copiedShare ? 'Copied!' : 'Share'}</span>
+              <Share2 className="w-4 h-4" />
+              <span>Share</span>
             </button>
             <button
               id="btn-close-deal-details"
@@ -279,6 +273,52 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
           </div>
         </div>
 
+        {/* Truth score: evidence only — zero evidence = Unverified, no number */}
+        <div className="mb-5 p-4 rounded-xl bg-[#0e1424] border border-[#263452]">
+          <div className="flex items-center justify-between gap-3 mb-2">
+            <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 text-sky-400" />
+              <span>Truth Score</span>
+            </h4>
+            <span className={`text-sm font-black ${truth.score === null ? 'text-amber-300' : 'text-sky-300'}`}>
+              {truth.score === null ? 'Unverified' : `${truth.score}/100 — ${truth.label}`}
+            </span>
+          </div>
+          <ul className="space-y-1 text-xs">
+            {truth.evidence.map((e) => (
+              <li key={e.label} className={e.present ? 'text-slate-300' : 'text-slate-500'}>
+                {e.present ? '✓' : '✗'} {e.label}
+                {e.present && e.points > 0 ? ` (+${e.points})` : ''}
+              </li>
+            ))}
+          </ul>
+          <div className="mt-3 pt-3 border-t border-[#1e283e] text-sm font-bold text-white">
+            {formatPayEarn(pricing)}
+          </div>
+          {pricing.restrictions.length > 0 && (
+            <div className="mt-2">
+              <div className="text-xs font-bold uppercase tracking-wider text-amber-300 mb-1">Restrictions &amp; exclusions</div>
+              <ul className="space-y-1 text-xs text-amber-200/90">
+                {pricing.restrictions.map((r) => (
+                  <li key={r} className="flex items-start gap-1.5">
+                    <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-px" />
+                    <span>{r}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+          {pricing.portalWarning && (
+            <div className="mt-3 p-2.5 rounded-lg bg-amber-950/50 border border-amber-500/40 text-xs text-amber-200 flex gap-1.5">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{pricing.portalWarning}</span>
+            </div>
+          )}
+          {pricing.warnings.filter((w) => w !== pricing.portalWarning).map((w) => (
+            <div key={w} className="mt-2 text-xs text-slate-400">{w}</div>
+          ))}
+        </div>
+
         {/* Copy & Shop Promo Code Box if Code Exists */}
         {deal.code && (
           <div className="mb-5 p-4 rounded-xl bg-[#0b101d] border border-dashed border-blue-400/50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -304,6 +344,8 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
             </button>
           </div>
         )}
+
+        <PriceHistory deal={deal} currency={currency} />
 
         {/* How to Get This Price */}
         <div className="mb-5">
@@ -451,6 +493,9 @@ export const DealDetailsModal: React.FC<DealDetailsModalProps> = ({
           </form>
         )}
       </div>
+      {shareOpen && (
+        <ShareDealCard deal={deal} currency={currency} onClose={() => setShareOpen(false)} onNotify={onNotify} />
+      )}
     </div>
   );
 };

@@ -1,136 +1,153 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  ShoppingBag, 
-  Store as StoreIcon, 
-  MapPin, 
-  Clock, 
-  TrendingDown, 
-  Sparkles, 
-  Plus, 
-  Trash2, 
-  CheckCircle2, 
-  ArrowRight, 
-  Split, 
-  Navigation, 
-  DollarSign,
-  Layers,
+import React, { useEffect, useMemo, useState } from 'react';
+import {
+  ShoppingBag,
+  Plus,
+  Trash2,
   Copy,
   Check,
-  RefreshCw
+  AlertCircle,
+  Store as StoreIcon,
 } from 'lucide-react';
 import { api } from '../services/api';
-import { ShoppingTripPlan, ShoppingTripItem } from '../types';
+import type { Deal } from '../types';
+import {
+  buildTripPlan,
+  optimizeBasket,
+  priceDeal,
+  formatPayEarn,
+  money,
+} from './dealTruth';
+import { getDisplayTitle } from '../utils/seo';
 
 interface ShoppingTripViewProps {
   onBackToDeals?: () => void;
+  /** Saved deals for the one-trip plan (from App/SavedAndLists). */
+  savedDeals?: Deal[];
+  /** Full live deal set for the basket optimizer. */
+  allDeals?: Deal[];
+  onSelectDeal?: (deal: Deal) => void;
 }
 
-export const ShoppingTripView: React.FC<ShoppingTripViewProps> = ({ onBackToDeals }) => {
-  const [items, setItems] = useState<string[]>([
-    'Milk',
-    'Eggs',
-    'Chicken Breast',
-    'Breakfast Cereal',
-    'Toothpaste'
-  ]);
+/**
+ * One-trip plan + basket optimizer, computed client-side from the live
+ * deal data already loaded. No server endpoint is used: the old
+ * /api/shopping-trip/optimize plan carried prices/distances that were
+ * not tied to a live deal, so it is not trusted here. Items with no
+ * live priced deal are reported as unmatched — price unknown, never
+ * invented. Checkout-today is always split from delayed earn-back.
+ */
+export const ShoppingTripView: React.FC<ShoppingTripViewProps> = ({
+  onBackToDeals,
+  savedDeals = [],
+  allDeals,
+  onSelectDeal,
+}) => {
+  const [items, setItems] = useState<string[]>([]);
   const [newItemInput, setNewItemInput] = useState('');
-  const [optimizationMode, setOptimizationMode] = useState<'MAXIMUM_SAVINGS' | 'MINIMUM_TRAVEL'>('MAXIMUM_SAVINGS');
-  const [plan, setPlan] = useState<ShoppingTripPlan | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [fetchedDeals, setFetchedDeals] = useState<Deal[]>([]);
   const [copiedPlan, setCopiedPlan] = useState(false);
 
-  // Suggestions for fast addition
-  const quickSuggestions = [
-    'Laundry Detergent',
-    'Coffee Beans',
-    'Paper Towels',
-    'Diapers',
-    'Olive Oil',
-    'Greek Yogurt'
-  ];
+  useEffect(() => {
+    if (allDeals && allDeals.length > 0) return;
+    let cancelled = false;
+    api
+      .getDeals()
+      .then((res) => {
+        if (!cancelled) setFetchedDeals(res.deals || []);
+      })
+      .catch(() => {
+        if (!cancelled) setFetchedDeals([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [allDeals]);
+
+  const deals = allDeals && allDeals.length > 0 ? allDeals : fetchedDeals;
+  const trip = useMemo(() => buildTripPlan(savedDeals), [savedDeals]);
+  const basket = useMemo(
+    () => (items.length > 0 ? optimizeBasket(items, deals) : null),
+    [items, deals]
+  );
+
+  const quickSuggestions = ['Toothpaste', 'Laundry Detergent', 'Paper Towels', 'Cereal', 'Diapers', 'Coffee'];
 
   const handleAddItem = (name: string) => {
-    if (!name.trim()) return;
-    if (!items.includes(name.trim())) {
-      setItems([...items, name.trim()]);
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    if (!items.some((i) => i.toLowerCase() === trimmed.toLowerCase())) {
+      setItems([...items, trimmed]);
     }
     setNewItemInput('');
   };
 
-  const handleRemoveItem = (index: number) => {
-    const updated = [...items];
-    updated.splice(index, 1);
-    setItems(updated);
-  };
-
-  const runOptimization = async () => {
-    if (items.length === 0) return;
-    setLoading(true);
+  const handleCopyPlan = async () => {
+    const lines: string[] = ['SNAGZ one-trip plan (saved deals, soonest-expiring store first):'];
+    for (const [idx, group] of trip.stores.entries()) {
+      lines.push(
+        `${idx + 1}. ${group.storeName} — pay ${money(group.checkoutToday)} today` +
+          (group.delayedValue > 0
+            ? `, earn ${money(group.delayedValue)} back (net ${money(group.trueNet)})`
+            : '')
+      );
+      for (const deal of group.deals) {
+        lines.push(`   - ${getDisplayTitle(deal)}: ${formatPayEarn(priceDeal(deal))}${deal.code ? ` (code ${deal.code})` : ''}`);
+      }
+    }
+    lines.push(
+      `Total: pay ${money(trip.checkoutToday)} today` +
+        (trip.delayedValue > 0 ? `, earn ${money(trip.delayedValue)} back (net ${money(trip.trueNet)})` : '')
+    );
+    if (trip.unknownPriceCount > 0) {
+      lines.push(`${trip.unknownPriceCount} saved deal(s) have no price in the data and are not in the total.`);
+    }
     try {
-      const res = await api.optimizeShoppingTrip({
-        items,
-        mode: optimizationMode
-      });
-      setPlan(res);
-    } catch (err) {
-      console.error('Optimization error:', err);
-    } finally {
-      setLoading(false);
+      await navigator.clipboard.writeText(lines.join('\n'));
+      setCopiedPlan(true);
+      setTimeout(() => setCopiedPlan(false), 2000);
+    } catch {
+      /* clipboard unavailable — plan stays on screen */
     }
   };
 
-  useEffect(() => {
-    runOptimization();
-  }, [items, optimizationMode]);
-
-  const handleCopyPlan = () => {
-    if (!plan) return;
-    const text = `🛒 SNAGZ Smart Shopping Plan:\n\n` +
-      `Option 1: Single Store (${plan.oneStoreOption.storeName}) - Total: $${plan.oneStoreOption.totalPrice.toFixed(2)} (Save $${plan.oneStoreOption.estimatedSavings.toFixed(2)})\n\n` +
-      `Option 2: Multi-Store Split - Total: $${plan.multiStoreOption.totalPrice.toFixed(2)} (Save $${plan.multiStoreOption.estimatedSavings.toFixed(2)})\n` +
-      `Additional savings: $${plan.multiStoreOption.additionalSavingsVsOneStore.toFixed(2)} for ${plan.multiStoreOption.additionalDistanceMiles} extra miles.`;
-    navigator.clipboard.writeText(text);
-    setCopiedPlan(true);
-    setTimeout(() => setCopiedPlan(false), 2000);
-  };
+  const splitLine = (checkout: number, delayed: number, net: number) =>
+    delayed > 0
+      ? `Pay ${money(checkout)} today, earn ${money(delayed)} back (net ${money(net)})`
+      : `Pay ${money(checkout)} today`;
 
   return (
-    <div id="shopping-trip-view" className="w-full max-w-6xl mx-auto px-4 py-6">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-5 border-b border-[#1f2638]">
+    <div id="shopping-trip-view" className="w-full max-w-6xl mx-auto px-4 py-6 space-y-8">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-[#1f2638]">
         <div>
           <div className="flex items-center gap-2 mb-1">
             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-500/20 text-blue-300 border border-blue-500/30 flex items-center gap-1">
               <ShoppingBag className="w-3.5 h-3.5" />
-              <span>Multi-Store Cart Optimizer</span>
+              <span>One-Trip Plan &amp; Basket Optimizer</span>
             </span>
-            <span className="text-xs text-slate-400">Smart Trip Routing</span>
           </div>
-          <h1 className="text-xl sm:text-2xl font-bold text-white">
-            Shopping Trip & Cart Optimization
-          </h1>
+          <h1 className="text-xl sm:text-2xl font-bold text-white">Shopping Trip</h1>
           <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-2xl">
-            Compare single-store shopping versus splitting your basket across optimal nearby merchants to maximize savings.
+            Saved deals grouped by store into one ordered trip, plus a basket
+            optimizer ranked by true net cost. Checkout today is always split
+            from delayed earn-back; items with no live deal are never priced.
           </p>
         </div>
-
         <div className="flex items-center gap-2">
-          {plan && (
+          {trip.stores.length > 0 && (
             <button
-              id="btn-copy-shopping-plan"
               type="button"
               onClick={handleCopyPlan}
-              className="px-3 py-1.5 rounded-lg bg-[#141926] border border-[#222b3e] hover:bg-[#1a2133] text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-[#141926] border border-[#222b3e] hover:bg-[#1a2133] text-slate-200 text-xs font-semibold flex items-center gap-1.5"
             >
               {copiedPlan ? <Check className="w-3.5 h-3.5 text-blue-400" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copiedPlan ? 'Plan Copied!' : 'Copy Plan'}</span>
+              <span>{copiedPlan ? 'Plan Copied!' : 'Copy Trip Plan'}</span>
             </button>
           )}
           {onBackToDeals && (
             <button
               type="button"
               onClick={onBackToDeals}
-              className="px-3 py-1.5 rounded-lg bg-[#141926] hover:bg-[#1a2133] border border-[#222b3e] text-slate-200 text-xs font-semibold transition-colors"
+              className="px-3 py-1.5 rounded-lg bg-[#141926] hover:bg-[#1a2133] border border-[#222b3e] text-slate-200 text-xs font-semibold"
             >
               Back to Deals
             </button>
@@ -138,23 +155,109 @@ export const ShoppingTripView: React.FC<ShoppingTripViewProps> = ({ onBackToDeal
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Basket Items Manager */}
-        <div className="lg:col-span-5 space-y-4">
-          <div className="p-5 rounded-xl bg-[#121624] border border-[#222b3e]">
-            <h2 className="text-sm font-bold text-white mb-3 flex items-center justify-between">
-              <span>Your Shopping List ({items.length})</span>
-              <button
-                type="button"
-                onClick={() => setItems([])}
-                className="text-xs text-slate-500 hover:text-rose-400 font-normal transition-colors"
-              >
-                Clear all
-              </button>
-            </h2>
+      {/* ONE-TRIP PLAN FROM SAVED DEALS */}
+      <section>
+        <h2 className="text-base font-bold text-white mb-3 flex items-center gap-2">
+          <StoreIcon className="w-4 h-4 text-blue-400" />
+          One trip from your saved deals
+        </h2>
+        {savedDeals.length === 0 ? (
+          <div className="p-8 text-center rounded-xl bg-[#121624] border border-[#222b3e] text-sm text-slate-400">
+            No saved deals yet. Tap the heart on any deal and it will be grouped
+            here by store, soonest-expiring store first.
+          </div>
+        ) : trip.stores.length === 0 ? (
+          <div className="p-8 text-center rounded-xl bg-[#121624] border border-[#222b3e] text-sm text-amber-200">
+            All {trip.expiredExcluded.length} saved deal(s) have expired, so there
+            is no live trip to plan. Expired deals are never shown as live.
+          </div>
+        ) : (
+          <div className="space-y-3">
+            <div className="p-4 rounded-xl bg-blue-950/40 border border-blue-500/40 text-sm">
+              <span className="font-extrabold text-white">
+                {trip.stores.length} stop{trip.stores.length === 1 ? '' : 's'} —{' '}
+                {splitLine(trip.checkoutToday, trip.delayedValue, trip.trueNet)}
+              </span>
+              {trip.unknownPriceCount > 0 && (
+                <span className="block text-xs text-amber-200 mt-1">
+                  {trip.unknownPriceCount} saved deal(s) have no price in the data
+                  and are excluded from the total (insufficient data).
+                </span>
+              )}
+              {trip.expiredExcluded.length > 0 && (
+                <span className="block text-xs text-rose-300 mt-1">
+                  {trip.expiredExcluded.length} expired saved deal(s) excluded from this trip.
+                </span>
+              )}
+            </div>
+            {trip.stores.map((group, idx) => (
+              <div key={group.storeName} className="p-4 rounded-xl bg-[#121624] border border-[#222b3e]">
+                <div className="flex items-center justify-between gap-3 mb-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="w-6 h-6 rounded-full bg-blue-500/20 text-blue-300 font-bold text-xs flex items-center justify-center">
+                      {idx + 1}
+                    </span>
+                    <span className="font-bold text-white">{group.storeName}</span>
+                    <span className="text-xs text-slate-500">
+                      {group.deals.length} deal{group.deals.length === 1 ? '' : 's'}
+                      {group.earliestExpiry ? ` · earliest expiry ${group.earliestExpiry}` : ' · no expiry dates on file'}
+                    </span>
+                  </div>
+                  <span className="text-xs font-mono font-bold text-blue-300">
+                    {splitLine(group.checkoutToday, group.delayedValue, group.trueNet)}
+                  </span>
+                </div>
+                <ul className="space-y-1.5 pl-8">
+                  {group.deals.map((deal) => {
+                    const pricing = priceDeal(deal);
+                    return (
+                      <li key={deal.id} className="text-xs text-slate-300 flex items-start justify-between gap-3 flex-wrap">
+                        <span>
+                          {onSelectDeal ? (
+                            <button type="button" onClick={() => onSelectDeal(deal)} className="font-semibold text-slate-100 hover:text-blue-300 text-left">
+                              {getDisplayTitle(deal)}
+                            </button>
+                          ) : (
+                            <span className="font-semibold text-slate-100">{getDisplayTitle(deal)}</span>
+                          )}
+                          {deal.code && <span className="ml-2 font-mono text-blue-300">{deal.code}</span>}
+                          {pricing.restrictions[0] && (
+                            <span className="block text-amber-200/80">⚠ {pricing.restrictions[0]}</span>
+                          )}
+                          {pricing.portalWarning && (
+                            <span className="block text-amber-200">⚠ {pricing.portalWarning}</span>
+                          )}
+                        </span>
+                        <span className="font-mono text-slate-200">{formatPayEarn(pricing)}</span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
-            {/* Input to Add Item */}
-            <form 
+      {/* BASKET OPTIMIZER */}
+      <section>
+        <h2 className="text-base font-bold text-white mb-1">Basket optimizer</h2>
+        <p className="text-xs text-slate-400 mb-3">
+          Add items; Snagz picks the best live deal per item by true net cost
+          (checkout today minus delayed earn-back), and compares it with the
+          best single-store combo. No live deal = unmatched, never priced.
+        </p>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 p-5 rounded-xl bg-[#121624] border border-[#222b3e] h-fit">
+            <h3 className="text-sm font-bold text-white mb-3 flex items-center justify-between">
+              <span>Your basket ({items.length})</span>
+              {items.length > 0 && (
+                <button type="button" onClick={() => setItems([])} className="text-xs text-slate-500 hover:text-rose-400 font-normal">
+                  Clear all
+                </button>
+              )}
+            </h3>
+            <form
               onSubmit={(e) => {
                 e.preventDefault();
                 handleAddItem(newItemInput);
@@ -162,207 +265,117 @@ export const ShoppingTripView: React.FC<ShoppingTripViewProps> = ({ onBackToDeal
               className="flex items-center gap-2 mb-4"
             >
               <input
-                id="input-add-shopping-item"
                 type="text"
                 value={newItemInput}
                 onChange={(e) => setNewItemInput(e.target.value)}
-                placeholder="Add item (e.g. Milk, Tide Pods)..."
+                placeholder="Add item (e.g. Colgate toothpaste)..."
                 className="flex-1 px-3 py-2 rounded-lg bg-[#0d101a] border border-[#222b3e] text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
               />
-              <button
-                id="btn-submit-add-item"
-                type="submit"
-                className="p-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shrink-0 transition-colors"
-              >
+              <button type="submit" className="p-2 rounded-lg bg-blue-600 hover:bg-blue-500 text-white shrink-0" aria-label="Add item">
                 <Plus className="w-4 h-4" />
               </button>
             </form>
-
-            {/* Quick Suggestions Chips */}
-            <div className="mb-4">
-              <span className="text-[10px] uppercase font-mono text-slate-500 block mb-1.5">Quick Add:</span>
-              <div className="flex flex-wrap gap-1.5">
-                {quickSuggestions.map((sug) => (
-                  <button
-                    key={sug}
-                    type="button"
-                    onClick={() => handleAddItem(sug)}
-                    className="px-2.5 py-1 rounded-md bg-[#141926] hover:bg-[#1a2133] border border-[#222b3e] text-[11px] text-slate-300 transition-colors"
-                  >
-                    + {sug}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            {/* Item List */}
-            <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1">
-              {items.map((item, idx) => (
-                <div 
-                  key={idx}
-                  className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0d101a] border border-[#222b3e] text-xs text-slate-200"
+            <div className="mb-4 flex flex-wrap gap-1.5">
+              {quickSuggestions.map((sug) => (
+                <button
+                  key={sug}
+                  type="button"
+                  onClick={() => handleAddItem(sug)}
+                  className="px-2.5 py-1 rounded-md bg-[#141926] hover:bg-[#1a2133] border border-[#222b3e] text-[11px] text-slate-300"
                 >
+                  + {sug}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-1.5">
+              {items.map((item, idx) => (
+                <div key={`${item}-${idx}`} className="flex items-center justify-between px-3 py-2 rounded-lg bg-[#0d101a] border border-[#222b3e] text-xs text-slate-200">
                   <span className="font-medium">{item}</span>
                   <button
                     type="button"
-                    onClick={() => handleRemoveItem(idx)}
-                    className="p-1 text-slate-500 hover:text-rose-400 transition-colors"
+                    onClick={() => setItems(items.filter((_, i) => i !== idx))}
+                    className="p-1 text-slate-500 hover:text-rose-400"
+                    aria-label={`Remove ${item}`}
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
               ))}
               {items.length === 0 && (
-                <p className="text-center text-xs text-slate-500 py-6">
-                  Your shopping list is empty. Add items above to compute the optimal multi-store savings!
+                <p className="text-center text-xs text-slate-500 py-4">
+                  Basket is empty — add an item to see the best live stack for it.
                 </p>
               )}
             </div>
           </div>
 
-          {/* Mode Switcher */}
-          <div className="p-4 rounded-xl bg-[#121624] border border-[#222b3e]">
-            <h3 className="text-xs font-bold text-slate-300 mb-2">Trip Preference</h3>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => setOptimizationMode('MAXIMUM_SAVINGS')}
-                className={`p-2.5 rounded-lg border text-xs font-semibold flex flex-col items-center gap-1 transition-colors ${
-                  optimizationMode === 'MAXIMUM_SAVINGS'
-                    ? 'bg-blue-500/20 border-blue-500 text-blue-300'
-                    : 'bg-[#141926] border-[#222b3e] text-slate-400 hover:text-white'
-                }`}
-              >
-                <DollarSign className="w-4 h-4 text-blue-400" />
-                <span>Maximum Savings</span>
-                <span className="text-[10px] font-normal text-slate-500">Split to save most</span>
-              </button>
+          <div className="lg:col-span-7 space-y-4">
+            {!basket ? (
+              <div className="p-8 text-center rounded-xl bg-[#121624] border border-[#222b3e] text-sm text-slate-400">
+                {deals.length === 0
+                  ? 'No live deals loaded yet — insufficient data to optimize a basket.'
+                  : `Optimizing against ${deals.length} live deals. Add an item to start.`}
+              </div>
+            ) : (
+              <>
+                <div className="p-4 rounded-xl bg-blue-950/40 border border-blue-500/40">
+                  <div className="text-xs font-bold uppercase tracking-wider text-blue-300 mb-1">
+                    Best combo (true-net ranked)
+                  </div>
+                  <div className="text-lg font-extrabold text-white">
+                    {basket.picks.length > 0
+                      ? splitLine(basket.checkoutToday, basket.delayedValue, basket.trueNet)
+                      : 'No matched items'}
+                  </div>
+                  {basket.singleStore && (
+                    <div className="text-xs text-slate-300 mt-2">
+                      Best single store: <strong className="text-white">{basket.singleStore.storeName}</strong>{' '}
+                      covers {basket.singleStore.picks.length} of {items.length} item(s) —{' '}
+                      {splitLine(basket.singleStore.checkoutToday, basket.singleStore.delayedValue, basket.singleStore.trueNet)}
+                      {basket.singleStore.missing.length > 0 &&
+                        ` (missing: ${basket.singleStore.missing.join(', ')})`}
+                      .
+                    </div>
+                  )}
+                </div>
 
-              <button
-                type="button"
-                onClick={() => setOptimizationMode('MINIMUM_TRAVEL')}
-                className={`p-2.5 rounded-lg border text-xs font-semibold flex flex-col items-center gap-1 transition-colors ${
-                  optimizationMode === 'MINIMUM_TRAVEL'
-                    ? 'bg-blue-500/20 border-blue-500 text-blue-300'
-                    : 'bg-[#141926] border-[#222b3e] text-slate-400 hover:text-white'
-                }`}
-              >
-                <Navigation className="w-4 h-4 text-blue-400" />
-                <span>Minimum Travel</span>
-                <span className="text-[10px] font-normal text-slate-500">Single convenient stop</span>
-              </button>
-            </div>
+                {basket.picks.map((pick) => (
+                  <div key={`${pick.item}-${pick.deal.id}`} className="p-4 rounded-xl bg-[#121624] border border-[#222b3e] text-xs">
+                    <div className="flex items-center justify-between gap-3 flex-wrap">
+                      <span className="font-bold text-white text-sm">{pick.item}</span>
+                      <span className="font-mono font-bold text-blue-300">{formatPayEarn(pick.pricing)}</span>
+                    </div>
+                    <div className="text-slate-300 mt-1">
+                      {getDisplayTitle(pick.deal)} at {pick.deal.storeName}
+                      {pick.deal.code && <span className="ml-2 font-mono text-blue-300">{pick.deal.code}</span>}
+                      {pick.deal.expiration?.expirationDate
+                        ? ` · ends ${pick.deal.expiration.expirationDate}`
+                        : ' · no expiry date on file'}
+                    </div>
+                    {pick.pricing.restrictions.slice(0, 2).map((r) => (
+                      <div key={r} className="text-amber-200/80 mt-1 flex gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                        <span>{r}</span>
+                      </div>
+                    ))}
+                    {pick.pricing.portalWarning && (
+                      <div className="text-amber-200 mt-1">⚠ {pick.pricing.portalWarning}</div>
+                    )}
+                  </div>
+                ))}
+
+                {basket.unmatched.length > 0 && (
+                  <div className="p-4 rounded-xl bg-amber-950/40 border border-amber-500/40 text-xs text-amber-200">
+                    <strong>Insufficient data:</strong> no live priced deal found for{' '}
+                    {basket.unmatched.join(', ')}. Those items are not in the totals —
+                    Snagz won't invent a price for them.
+                  </div>
+                )}
+              </>
+            )}
           </div>
         </div>
-
-        {/* Right Column: Comparative Plans */}
-        <div className="lg:col-span-7 space-y-4">
-          {loading ? (
-            <div className="p-12 text-center bg-[#121624] border border-[#222b3e] rounded-xl">
-              <RefreshCw className="w-6 h-6 animate-spin text-blue-400 mx-auto mb-3" />
-              <p className="text-sm font-semibold text-white">Analyzing store feeds and coupon combinations...</p>
-            </div>
-          ) : plan ? (
-            <div className="space-y-4">
-              {/* Comparison Summary Banner */}
-              <div className="p-4 sm:p-5 rounded-xl bg-[#121624] border border-[#222b3e]">
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-xs font-bold text-slate-300 uppercase tracking-wider">
-                    Basket Optimization Result
-                  </h3>
-                  <span className="text-xs text-blue-400 font-mono font-bold">
-                    +${plan.multiStoreOption.additionalSavingsVsOneStore.toFixed(2)} Extra Savings Split
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 text-center">
-                  <div className="p-3 bg-[#0d101a] rounded-lg border border-[#222b3e]">
-                    <span className="text-[11px] text-slate-400 block">Single-Store Total</span>
-                    <span className="text-lg font-bold text-white font-mono">
-                      ${plan.oneStoreOption.totalPrice.toFixed(2)}
-                    </span>
-                    <span className="text-[10px] text-slate-500 block mt-0.5">
-                      {plan.oneStoreOption.distanceMiles} miles travel
-                    </span>
-                  </div>
-
-                  <div className="p-3 bg-blue-950/40 rounded-lg border border-blue-500/30">
-                    <span className="text-[11px] text-blue-300 block">Optimal Split Total</span>
-                    <span className="text-lg font-bold text-blue-400 font-mono">
-                      ${plan.multiStoreOption.totalPrice.toFixed(2)}
-                    </span>
-                    <span className="text-[10px] text-blue-300 block mt-0.5 font-semibold">
-                      Save ${plan.multiStoreOption.estimatedSavings.toFixed(2)} total
-                    </span>
-                  </div>
-                </div>
-              </div>
-
-              {/* OPTION 1: Multi-Store Split Plan */}
-              <div className="p-5 rounded-xl bg-[#121624] border border-blue-500/50">
-                <div className="flex items-center justify-between mb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-600 text-white uppercase tracking-wider">
-                      Recommended
-                    </span>
-                    <h3 className="text-sm font-bold text-white">Multi-Store Split Trip</h3>
-                  </div>
-                  <span className="text-xs font-mono text-slate-400">
-                    {plan.multiStoreOption.stores.length} Stops • ~{plan.multiStoreOption.estimatedTravelTimeMin} mins
-                  </span>
-                </div>
-
-                <div className="space-y-3">
-                  {plan.multiStoreOption.stores.map((store, sIdx) => (
-                    <div key={sIdx} className="p-3.5 rounded-lg bg-[#0d101a] border border-[#222b3e] text-xs">
-                      <div className="flex items-center justify-between mb-2">
-                        <div className="flex items-center gap-2">
-                          <span className="w-5 h-5 rounded-full bg-blue-500/20 text-blue-400 font-bold text-[10px] flex items-center justify-center">
-                            {sIdx + 1}
-                          </span>
-                          <span className="font-bold text-white">{store.storeName}</span>
-                          <span className="text-slate-500 text-[11px]">({store.itemCount} items)</span>
-                        </div>
-                        <span className="font-mono font-bold text-blue-400">${store.totalPrice.toFixed(2)}</span>
-                      </div>
-
-                      <div className="space-y-1.5 pl-7 border-l border-[#222b3e] my-2">
-                        {store.items.map((item, iIdx) => (
-                          <div key={iIdx} className="flex items-center justify-between text-slate-300">
-                            <span>{item.itemName}</span>
-                            <div className="flex items-center gap-2">
-                              {item.couponTitle && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-blue-950 text-blue-300 border border-blue-500/30 font-mono">
-                                  {item.dealCode || 'Coupon'}
-                                </span>
-                              )}
-                              <span className="font-mono text-white">${item.price.toFixed(2)}</span>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* OPTION 2: Single Store Option */}
-              <div className="p-4 rounded-xl bg-[#121624] border border-[#222b3e] text-xs">
-                <div className="flex items-center justify-between mb-2">
-                  <h4 className="font-bold text-slate-300">Single-Store Direct Trip</h4>
-                  <span className="font-mono font-bold text-white">${plan.oneStoreOption.totalPrice.toFixed(2)}</span>
-                </div>
-                <p className="text-slate-400 mb-2">
-                  Buy all {plan.oneStoreOption.itemCount} items at {plan.oneStoreOption.storeName} in a single trip ({plan.oneStoreOption.distanceMiles} miles).
-                </p>
-                <div className="text-[11px] text-slate-500">
-                  Trade-off: Pay ${plan.multiStoreOption.additionalSavingsVsOneStore.toFixed(2)} more for the convenience of 1 store stop.
-                </div>
-              </div>
-            </div>
-          ) : null}
-        </div>
-      </div>
+      </section>
     </div>
   );
 };

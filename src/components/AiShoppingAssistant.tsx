@@ -7,9 +7,13 @@ import {
   Zap,
   Volume2,
   VolumeX,
-  Brain
+  Brain,
+  Mic,
+  MicOff
 } from 'lucide-react';
 import { api } from '../services/api';
+import type { Deal } from '../types';
+import { localZigAnswer } from './dealTruth';
 import { 
   ZigAvatar, 
   ZigChatHeaderTitle, 
@@ -27,14 +31,17 @@ interface AiShoppingAssistantProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectDealId?: (dealId: string) => void;
+  /** Live deals already loaded — used for the honest offline answer. */
+  deals?: Deal[];
 }
 
-const ZIG_WELCOME_MESSAGE = `“Hey, I’m ZIG. Give me a store, a product, or a budget and I’ll hunt down the best deal I can find.”\n\nI don't invent fake codes or estimate without evidence—I run real numbers through the SNAGZ calculation engine, stack manufacturer coupons with store rewards, and calculate your exact out-of-pocket register price.`;
+const ZIG_WELCOME_MESSAGE = `“Hey, I’m ZIG. Give me a store, a product, or a budget and I’ll hunt down the best deal I can find.”\n\nI don't invent fake codes or prices. I rank the live deals Snagz actually has by true net cost, split checkout-today from delayed earn-back, and say "insufficient data" when the data isn't there. If the live AI endpoint is down, I answer from the deals already loaded and label it offline/local.`;
 
 export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
   isOpen,
   onClose,
-  onSelectDealId
+  onSelectDealId,
+  deals: providedDeals
 }) => {
   const [messages, setMessages] = useState<Message[]>([
     {
@@ -46,7 +53,18 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
   const [inputText, setInputText] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [speakingIdx, setSpeakingIdx] = useState<number | null>(null);
+  const [isListening, setIsListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const recognitionRef = useRef<any>(null);
+
+  const speechOutSupported =
+    typeof window !== 'undefined' && 'speechSynthesis' in window;
+  const SpeechRecognitionCtor =
+    typeof window !== 'undefined'
+      ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition
+      : undefined;
+  const speechInSupported = Boolean(SpeechRecognitionCtor);
 
   // Strip markdown/formatting so the spoken text sounds clean.
   const stripMarkdownForSpeech = (text: string): string => {
@@ -176,9 +194,67 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
     if (!isOpen) {
       window.speechSynthesis?.cancel();
       setSpeakingIdx(null);
+      try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
+      setIsListening(false);
     }
   }, [isOpen]);
-  useEffect(() => () => window.speechSynthesis?.cancel(), []);
+  useEffect(
+    () => () => {
+      window.speechSynthesis?.cancel();
+      try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
+    },
+    []
+  );
+
+  const toggleListening = () => {
+    if (!speechInSupported) {
+      setVoiceNote('Voice input is not supported in this browser — type your question instead.');
+      return;
+    }
+    if (isListening) {
+      try { recognitionRef.current?.stop(); } catch { /* already stopped */ }
+      setIsListening(false);
+      return;
+    }
+    setVoiceNote(null);
+    const recognition = new SpeechRecognitionCtor();
+    recognition.lang = 'en-US';
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognition.onresult = (event: any) => {
+      let interim = '';
+      let finalText = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0]?.transcript || '';
+        if (event.results[i].isFinal) finalText += transcript;
+        else interim += transcript;
+      }
+      if (interim) setInputText(interim);
+      if (finalText.trim()) {
+        setInputText(finalText.trim());
+        setIsListening(false);
+        void handleSend(finalText.trim());
+      }
+    };
+    recognition.onerror = (event: any) => {
+      setIsListening(false);
+      setVoiceNote(
+        event?.error === 'not-allowed' || event?.error === 'service-not-allowed'
+          ? 'Microphone permission was denied — allow the mic for this site, or type instead.'
+          : event?.error === 'no-speech'
+            ? "I didn't hear anything — tap the mic and try again, or type instead."
+            : 'Voice input hit a snag — type your question instead.'
+      );
+    };
+    recognition.onend = () => setIsListening(false);
+    recognitionRef.current = recognition;
+    try {
+      recognition.start();
+      setIsListening(true);
+    } catch {
+      setVoiceNote('Voice input could not start — type your question instead.');
+    }
+  };
 
   const samplePrompts = [
     "🏪 What's the best deal at CVS?",
@@ -217,19 +293,36 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
     setIsLoading(true);
 
     try {
-      const response = await api.askAssistant(textToSend);
+      const history = messages
+        .slice(-8)
+        .map((m) => ({ role: m.role, content: m.content }));
+      const response = await api.askAssistant(textToSend, history);
+      if (!response?.reply || !response.reply.trim()) {
+        throw new Error('Empty reply from AI endpoint');
+      }
       const botMsg: Message = {
         role: 'assistant',
         content: response.reply,
         time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
       };
       setMessages(prev => [...prev, botMsg]);
-    } catch (err: any) {
+    } catch {
+      // AI endpoint failed: answer honestly from local deal data only.
+      // localZigAnswer never invents a deal, price, or code.
+      let localDeals = providedDeals || [];
+      if (localDeals.length === 0) {
+        try {
+          const res = await api.getDeals();
+          localDeals = res.deals || [];
+        } catch {
+          localDeals = [];
+        }
+      }
       setMessages(prev => [
         ...prev,
         {
           role: 'assistant',
-          content: "⚡ ZIG Alert: I had trouble scanning the live server feed right now. Check your connection or try again in a moment!",
+          content: localZigAnswer(textToSend, localDeals),
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
         }
       ]);
@@ -319,8 +412,15 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
                     <span>ZIG</span>
                     <button
                       type="button"
+                      disabled={!speechOutSupported}
                       onClick={() => toggleSpeak(idx, m.content)}
-                      title={speakingIdx === idx ? 'Stop reading aloud' : 'Read aloud'}
+                      title={
+                        !speechOutSupported
+                          ? 'Read-aloud is not supported in this browser'
+                          : speakingIdx === idx
+                            ? 'Stop reading aloud'
+                            : 'Read aloud'
+                      }
                       aria-label={speakingIdx === idx ? 'Stop reading aloud' : 'Read ZIG response aloud'}
                       className={`ml-auto p-1 rounded-md transition-colors flex items-center gap-1 ${
                         speakingIdx === idx
@@ -380,6 +480,17 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
           ))}
         </div>
 
+        {(voiceNote || !speechInSupported || !speechOutSupported) && (
+          <div className="px-3 py-1.5 bg-[#0d101a] border-t border-[#222b3e] text-[11px] text-slate-400">
+            {voiceNote ||
+              (!speechInSupported && !speechOutSupported
+                ? 'Voice in/out is not supported in this browser — typing works fine.'
+                : !speechInSupported
+                  ? 'Voice input is not supported in this browser — type instead. Read-aloud still works.'
+                  : 'Read-aloud is not supported in this browser. Voice input still works.')}
+          </div>
+        )}
+
         {/* Input Form */}
         <form 
           onSubmit={(e) => {
@@ -407,6 +518,28 @@ export const AiShoppingAssistant: React.FC<AiShoppingAssistantProps> = ({
               </button>
             )}
           </div>
+
+          <button
+            type="button"
+            onClick={toggleListening}
+            aria-label={isListening ? 'Stop voice input' : 'Ask ZIG by voice'}
+            title={
+              speechInSupported
+                ? isListening
+                  ? 'Listening… tap to stop'
+                  : 'Ask by voice'
+                : 'Voice input is not supported in this browser — type instead'
+            }
+            className={`p-2 rounded-lg border transition-all flex items-center justify-center shrink-0 ${
+              isListening
+                ? 'bg-rose-500/20 border-rose-400/60 text-rose-300 animate-pulse'
+                : speechInSupported
+                  ? 'bg-[#141926] hover:bg-[#1a2133] border-[#222b3e] text-slate-300 hover:text-white'
+                  : 'bg-[#141926] border-[#222b3e] text-slate-600'
+            }`}
+          >
+            {speechInSupported ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+          </button>
 
           <button
             id="btn-send-zig-chat"

@@ -4,11 +4,14 @@ import type { IScannerControls } from '@zxing/browser';
 import { api } from '../services/api';
 import type { Deal } from '../types';
 import { getDisplayNetPrice, getDealNetPrice, hasLiveExpiry, formatExpirationShort } from '../utils/seo';
+import { verdictForDeal, formatPayEarn } from './dealTruth';
 
 interface BarcodeScannerModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSelectDeal?: (dealId: string) => void;
+  /** Live deals already loaded by the app; falls back to /api/deals. */
+  deals?: Deal[];
 }
 
 type CameraStatus = 'idle' | 'starting' | 'scanning' | 'error';
@@ -99,8 +102,14 @@ function isStrongNameMatch(deal: Deal, tokens: string[]): { deal: Deal; score: n
 export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
   isOpen,
   onClose,
-  onSelectDeal
+  onSelectDeal,
+  deals: providedDeals
 }) => {
+  const loadDeals = async (): Promise<Deal[]> => {
+    if (providedDeals && providedDeals.length > 0) return providedDeals;
+    const { deals } = await api.getDeals();
+    return deals || [];
+  };
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
@@ -299,8 +308,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
 
     // 1) Exact barcode / UPC match against the live deal data.
     try {
-      const { deals } = await api.getDeals();
-      const exact = (deals || []).filter((d) => dealMatchesUpc(d, digits));
+      const deals = await loadDeals();
+      const exact = deals.filter((d) => dealMatchesUpc(d, digits));
       if (exact.length > 0) {
         setMatchedDeals(exact);
         setMatchKind('barcode');
@@ -323,8 +332,8 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
       const tokens = name.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((t) => t.length > 2 && !STOPWORDS.has(t));
       if (tokens.length > 0) {
         try {
-          const { deals } = await api.getDeals();
-          const scored = (deals || [])
+          const deals = await loadDeals();
+          const scored = deals
             .map((d) => isStrongNameMatch(d, tokens))
             .filter((s): s is { deal: Deal; score: number } => s !== null)
             .sort((a, b) => b.score - a.score)
@@ -530,8 +539,32 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
               const net = getDisplayNetPrice(deal);
               const rawNet = getDealNetPrice(deal);
               const expiry = formatExpirationShort(deal.expiration?.expirationDate, undefined);
+              const verdict = verdictForDeal(deal, matchKind === 'barcode' ? 'barcode' : 'name');
+              const verdictStyle =
+                verdict.verdict === 'GOOD_DEAL'
+                  ? 'bg-sky-500/15 border-sky-400/40 text-sky-200'
+                  : verdict.verdict === 'FAIR'
+                    ? 'bg-[#1a243b] border-[#2d3e61] text-slate-200'
+                    : verdict.verdict === 'SKIP'
+                      ? 'bg-rose-500/15 border-rose-500/40 text-rose-200'
+                      : 'bg-amber-500/15 border-amber-400/40 text-amber-200';
               return (
                 <div key={deal.id} className="p-4 rounded-xl bg-blue-950/40 border border-blue-500/40 text-xs">
+                  <div className={`mb-2 p-2.5 rounded-lg border ${verdictStyle}`}>
+                    <div className="font-extrabold text-sm">{verdict.headline}</div>
+                    <div className="mt-0.5">{verdict.reason}</div>
+                    <div className="mt-1 font-semibold">{formatPayEarn(verdict.pricing)}</div>
+                    <div className="mt-0.5 opacity-80">
+                      Evidence: {verdict.truth.label}
+                      {verdict.truth.score !== null ? ` (${verdict.truth.score}/100)` : ''}
+                    </div>
+                    {verdict.pricing.restrictions.slice(0, 2).map((r) => (
+                      <div key={r} className="mt-0.5">⚠ {r}</div>
+                    ))}
+                    {verdict.pricing.portalWarning && (
+                      <div className="mt-0.5">⚠ {verdict.pricing.portalWarning}</div>
+                    )}
+                  </div>
                   <h4 className="font-bold text-white text-sm mb-1">{deal.title}</h4>
                   <div className="text-neutral-400 mb-2">
                     {deal.storeName}
@@ -583,6 +616,7 @@ export const BarcodeScannerModal: React.FC<BarcodeScannerModalProps> = ({
         {/* No match — clear answer + name search instead of a fake product */}
         {lookupState === 'done' && matchedDeals.length === 0 && scannedCode && (
           <div className="mb-4 p-4 rounded-xl bg-[#0b0e17] border border-[#222b3e] text-xs">
+            <div className="font-bold text-amber-200 text-sm mb-1">Verdict: insufficient data</div>
             <div className="font-bold text-white text-sm mb-1">No Snagz deal found for this product</div>
             <p className="text-neutral-400 mb-3">
               UPC {scannedCode}{productName ? ` (${productName})` : ''} has no live deal on Snagz right now.

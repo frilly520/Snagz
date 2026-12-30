@@ -150,7 +150,9 @@ export interface Store {
   couponCount: number;
   dealCount: number;
   popularDiscountText: string;
-  verifiedScore: number;
+  verifiedScore: number | null; // null = INSUFFICIENT_DATA, no evidence-backed score
+  verifiedScoreEvidence?: 'EVIDENCE' | 'INSUFFICIENT_DATA';
+  cashbackRateNote?: string;
   isFollowed?: boolean;
   loyaltyProgramName?: string;
   loyaltyProgramPerk?: string;
@@ -169,7 +171,9 @@ export interface VerificationInfo {
   lastSuccessful: string;
   method: 'automated_checkout_probe' | 'official_api_feed' | 'community_consensus' | 'ai_synthesized_audit';
   source: string;
-  confidenceScore: number; // 0-100 (Independent Data Confidence)
+  confidenceScore: number | null; // null = INSUFFICIENT_DATA (no trust evidence)
+  observedAt?: string; // real source observation time, never re-stamped
+  evidence?: Record<string, any>;
   userConfirmations: number;
   userFailureReports: number;
   lastUserConfirmedAgo?: string;
@@ -182,7 +186,7 @@ export interface ExpirationInfo {
   startDate?: string;
   expirationDate?: string;
   expirationSource: 'retailer_terms' | 'affiliate_feed' | 'ai_extracted' | 'unknown';
-  expirationConfidence: number; // 0-100
+  expirationConfidence: number | null; // null = INSUFFICIENT_DATA
   label: 'Expires today' | 'Expires tomorrow' | 'Expires in 3 days' | string;
   isExpiringSoon: boolean;
   isExpired: boolean;
@@ -228,6 +232,7 @@ export interface CouponComponent {
   discountAmount: number;
   code?: string;
   clipRequired: boolean;
+  clipUrl?: string; // only when source data carries a real coupon URL
   source: string; // e.g. "CVS App Send to Card", "Manufacturer Digital", "Circular Coupon"
   expirationDate?: string;
   restrictions?: string; // e.g. "Limit 1 per household", "Requires 2 items"
@@ -318,6 +323,14 @@ export interface DealSavingsRecipe {
   // Effective Net Cost (Out of pocket - Rewards - Rebates)
   effectiveNetCost: number;
   effectiveNetPerUnit: number;
+
+  // Stage 2 math-core split: checkout today vs delayed value vs true net.
+  // effectiveNetCost === trueNetCost; outOfPocketToday === checkoutToday.
+  checkoutToday?: number;
+  delayedValue?: number;
+  trueNetCost?: number;
+  rejectedComponents?: { title: string; reason: string }[];
+  stackWarnings?: string[];
   
   // Money Maker Detection
   isMoneyMaker: boolean; // True if effectiveNetCost < 0
@@ -357,8 +370,8 @@ export interface CompetingOffer {
   shippingCost: number;
   effectivePrice: number;
   totalSavings: number;
-  dealScore: number;
-  dataConfidence: number;
+  dealScore: number | null;
+  dataConfidence: number | null;
   code?: string;
   targetUrl: string;
   rank: number;
@@ -379,8 +392,8 @@ export interface BestDealEvaluation {
   whyBestDealExplanation: string;
   whyBestDealBullets: string[];
   historicalRecordNote: string;
-  independentDealScore: number; // Deal score (0-100)
-  independentDataConfidence: number; // Data confidence (0-100)
+  independentDealScore: number | null;
+  independentDataConfidence: number | null;
   competingOffers: CompetingOffer[];
   affiliateCommissionBiased: false; // Explicit guarantee
 }
@@ -455,16 +468,34 @@ export interface Deal {
   savingsRecipe?: DealSavingsRecipe;
   
   // Deal Score vs Data Confidence (Separate independent metrics)
-  dealScore: number; // 0-100 (Measures how good the deal is)
-  dealScoreLabel: 'Outstanding Deal' | 'Excellent Deal' | 'Great Deal' | 'Good Value' | 'Average' | 'Low Value';
-  dataConfidence: number; // 0-100 (Measures verification recency & accuracy)
+  dealScore: number | null; // discount depth from real prices only; null = INSUFFICIENT_DATA
+  dealScoreLabel: 'Outstanding Deal' | 'Excellent Deal' | 'Great Deal' | 'Good Value' | 'Average' | 'Low Value' | 'Insufficient data';
+  dataConfidence: number | null; // null = INSUFFICIENT_DATA (no trust evidence)
   scoreFactors?: {
-    discountDepth: number;
-    reliability: number;
-    priceHistoryAdvantage: number;
-    stackPotential: number;
-    communityTrust: number;
+    discountDepth: number | null;
+    reliability: number | null;
+    priceHistoryAdvantage: number | null;
+    stackPotential: number | null;
+    communityTrust: number | null;
   };
+  scoreEvidence?: Record<string, 'EVIDENCE' | 'INSUFFICIENT_DATA'>;
+  evidence?: Record<string, any>;
+  // Honesty-layer payload (src/utils/dealHonesty.ts)
+  priceLabel?: string; // "Pay $X, earn $Y back (net $Z)" / "FREE — $0 at checkout"
+  checkoutToday?: number | null;
+  earnBack?: number | null;
+  netCost?: number | null;
+  observedAt?: string;
+  ttlHours?: number;
+  outboundLinks?: { url: string; kind: string; label: string; isAffiliateLink: boolean; affiliateNetwork?: string }[];
+  clipLink?: { url: string; kind: string; label: string; isAffiliateLink: boolean; affiliateNetwork?: string };
+  promoPortal?: {
+    promoCode: string | null;
+    portalCashback: { provider: string; amount: number | null; percent: number | null } | null;
+    codeVoidsCashbackRisk: boolean;
+    warnings: string[];
+  };
+  stackWarnings?: string[];
   
   // Best Deal Intelligence
   bestDealEvaluation?: BestDealEvaluation;
@@ -847,7 +878,7 @@ export interface PennyVerificationEvent {
   verifiedPrice: number;
   method: 'POS_RECEIPT_SCAN' | 'COMMUNITY_REPORT' | 'RETAILER_AD_SYSTEM' | 'PRICE_AUDIT' | 'USER_SUBMISSION';
   sourceName: string;
-  confidenceScore: number;
+  confidenceScore: number | null; // null = insufficient data
   notes?: string;
 }
 
@@ -876,7 +907,7 @@ export interface PennyItem {
   currentPrice: number;         // Always 0.01 for active penny items
   expectedPennyPrice: number;   // 0.01
   status: PennyStatus;
-  confidence: number;           // 0 - 100 percentage
+  confidence: number | null;    // null = insufficient data (no evidence-backed score)
   category: PennyCategory;
   seasonalInfo?: string;        // e.g. "Yellow Dot Apparel", "Purple Square Home"
   availability: PennyAvailability;
@@ -997,6 +1028,10 @@ export interface PromoCode {
   verificationSource: 'OFFICIAL_PROMOTION_PAGE' | 'RETAILER_DIRECT_API' | 'PARTNER_AFFILIATE_FEED' | 'AUTOMATED_CHECKOUT_VALIDATION' | 'COMMUNITY_SUBMISSION';
   verificationEvidence?: string;
   isStaffPick?: boolean;
+  observedAt?: string;
+  checkoutTestedAt?: string;
+  portalWarning?: string;
+  expirationLabel?: string;
 }
 
 // -------------------------------------------------------------
@@ -1025,7 +1060,12 @@ export interface PriceFinderListing {
   couponDiscount: number;
   rebateDiscount: number;
   cashbackPercentage?: number;
+  // Checkout total incl. shipping/fees, minus coupon only (never rebates).
+  // Null when shipping is unknown — unknown shipping is not $0 shipping.
   estimatedTotal: number | null;
+  checkoutTotal?: number | null;
+  delayedRebate?: number;
+  trueNetTotal?: number | null;
   stockStatus: PriceFinderStockStatus | null;
   lastChecked: string;
   lastCheckedTimestamp: number;

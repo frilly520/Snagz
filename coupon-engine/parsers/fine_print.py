@@ -174,6 +174,13 @@ def merge_into_deal(deal, text: str, title: str = ""):
         deal.promo_code = r.promo_code
     if deal.est_shelf_price is None and r.shelf_price is not None:
         deal.est_shelf_price = r.shelf_price
+    if getattr(deal, "limit", None) is None and r.limit is not None:
+        deal.limit = r.limit
+    if r.exclusions and not getattr(deal, "exclusions", None):
+        deal.exclusions = list(r.exclusions)
+    if r.bogo and not getattr(deal, "bogo", False):
+        deal.bogo = True
+        deal.bogo_percent = r.bogo_percent
     if text and not deal.fine_print:
         deal.fine_print = text[:2000]
     return deal

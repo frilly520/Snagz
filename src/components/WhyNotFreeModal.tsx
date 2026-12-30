@@ -12,6 +12,7 @@ import {
   Info 
 } from 'lucide-react';
 import { Deal, WhyNotFreeAnalysis } from '../types';
+import { priceDeal, formatPayEarn } from './dealTruth';
 
 interface WhyNotFreeModalProps {
   deal: Deal | null;
@@ -26,18 +27,32 @@ export const WhyNotFreeModal: React.FC<WhyNotFreeModalProps> = ({
 }) => {
   if (!isOpen || !deal) return null;
 
-  const analysis: WhyNotFreeAnalysis = deal.whyNotFree || {
-    isActuallyFree: deal.freeClassification === '$0_FREE',
+  const pricing = priceDeal(deal);
+  // Actually-free is decided by checkout-today math, not the label:
+  // FREE only when checkout is truly $0 on a live dated offer.
+  const baseAnalysis: WhyNotFreeAnalysis = deal.whyNotFree || {
+    isActuallyFree: pricing.isFreeCheckout,
     classification: deal.freeClassification,
-    headline: deal.freeClassification === '$0_FREE' 
-      ? 'VERIFIED 100% $0 FREE — Zero spend or purchase required' 
-      : 'CONDITIONAL OFFER — Requires qualifying purchase or subscription',
+    headline: pricing.isFreeCheckout
+      ? 'FREE — $0.00 at checkout today, no register payment'
+      : `NOT FREE AT CHECKOUT — ${formatPayEarn(pricing)}`,
     requirements: [
       deal.freeRequirementNote || 'Requires meeting terms of promotional offer'
     ],
     creditCardRequired: deal.freeClassification === 'FREE_TRIAL',
     autoRenews: deal.freeClassification === 'FREE_TRIAL',
     explanation: deal.description
+  };
+  const analysis: WhyNotFreeAnalysis = {
+    ...baseAnalysis,
+    isActuallyFree: pricing.isFreeCheckout,
+    headline: pricing.isFreeCheckout
+      ? baseAnalysis.headline
+      : `NOT FREE AT CHECKOUT — ${formatPayEarn(pricing)}`,
+    requirements:
+      pricing.restrictions.length > 0
+        ? pricing.restrictions
+        : baseAnalysis.requirements,
   };
 
   return (

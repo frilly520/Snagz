@@ -6,11 +6,12 @@ import { priceFinderService } from './priceFinderService';
 import { translateSearchIntent, askDealAssistant, analyzeReceipt } from './ai';
 import { runIngestionPipeline } from './pipeline';
 import { testConnection } from './dbClient';
-import { metricsRepository } from './repositories';
+import { metricsRepository, observationRepository } from './repositories';
 import { liveCouponService } from './liveCouponService';
 import { feedManager } from './collectors/feedManager';
 import { isExpiredDeal } from './seo';
 import { isDeadPromoCode } from './deadDeal';
+import { sanitizeDeal, sanitizeDeals, dealMoney, AFFILIATE_DISCLOSURE } from '../src/utils/dealHonesty';
 import { Deal, StackingBreakdown, UserList, DealAlert, ProductWatchlistItem, UserReport, SavingsLogItem } from '../src/types';
 
 dotenv.config();
@@ -69,7 +70,8 @@ const healthHandler = async (req: express.Request, res: express.Response) => {
     deployment: process.env.VERCEL ? 'Vercel Serverless Function' : 'Node.js Container / Dev Server',
     environment: process.env.NODE_ENV || 'development',
     time: new Date().toISOString(),
-    totalDeals: db.deals.length,
+    totalDeals: db.getLiveCounts().total,
+    cvsDealCount: db.getLiveCounts().cvs,
     totalStores: db.stores.length,
     pennyItemsCount: pennyHealth?.currentItemCount || 0,
     aiConfigured: !!process.env.GEMINI_API_KEY,
@@ -113,7 +115,7 @@ app.post('/api/live-deals/scan', async (req, res) => {
     const result = await liveCouponService.fetchLiveDeals(searchQuery);
 
     if (result.deals && result.deals.length > 0) {
-      result.deals = result.deals.filter((d: any) => !isExpiredDeal(d));
+      result.deals = sanitizeDeals(result.deals as any[]);
       const existingIds = new Set(db.deals.map(d => d.id));
       const freshDeals = result.deals.filter(d => !existingIds.has(d.id));
       db.deals = [...freshDeals, ...db.deals];
@@ -141,7 +143,7 @@ app.get('/api/live-deals', async (req, res) => {
     const result = await liveCouponService.fetchLiveDeals(searchQuery);
 
     if (result.deals && result.deals.length > 0) {
-      result.deals = result.deals.filter((d: any) => !isExpiredDeal(d));
+      result.deals = sanitizeDeals(result.deals as any[]);
       const existingIds = new Set(db.deals.map(d => d.id));
       const freshDeals = result.deals.filter(d => !existingIds.has(d.id));
       db.deals = [...freshDeals, ...db.deals];
@@ -252,10 +254,10 @@ app.post('/api/penny/:id/feedback', async (req, res) => {
 
 // Helper: Convert PennyItem to first-class Deal representation with 1¢ badge and breakdown
 function pennyItemToDeal(p: any): Deal {
-  return {
+  return sanitizeDeal({
     id: `deal-penny-${p.id}`,
     title: `[1¢ PENNY FIND] ${p.productName} (${p.brand})`,
-    description: `${p.status === 'CONFIRMED_PENNY' ? 'Verified Confirmed 1¢' : 'Active 1¢ Clearance'}: Reported and verified ringing up at $0.01 at ${p.retailerName}. UPC: ${p.upc}. ${p.seasonalInfo ? `Markdown identifier: ${p.seasonalInfo}.` : ''} ${p.sourceEvidence}`,
+    description: `${p.status === 'CONFIRMED_PENNY' ? 'Reported 1¢ penny' : 'Reported 1¢ clearance'}: Reported ringing up at $0.01 at ${p.retailerName} (last verified ${String(p.lastVerifiedTimestamp || '').slice(0, 10) || 'date not on file'}; scan to confirm). UPC: ${p.upc}. ${p.seasonalInfo ? `Markdown identifier: ${p.seasonalInfo}.` : ''} ${p.sourceEvidence}`,
     storeId: p.retailerId,
     storeName: p.retailerName,
     storeLogo: p.retailerLogo,
@@ -279,30 +281,30 @@ function pennyItemToDeal(p: any): Deal {
     outOfPocketPrice: 0.01,
     estimatedSavingsDollar: Number((p.previousPrice - 0.01).toFixed(2)),
     estimatedSavingsPercent: 99.9,
-    dealScore: p.confidence,
-    dealScoreLabel: 'Outstanding Deal',
-    dataConfidence: p.confidence,
+    dealScore: null,
+    dealScoreLabel: 'Insufficient data',
+    dataConfidence: null,
     upc: p.upc,
     productName: p.productName,
     productImage: p.productImage,
     isFeatured: p.status === 'CONFIRMED_PENNY',
     isPennyDeal: true,
     verification: {
-      status: p.status === 'CONFIRMED_PENNY' ? 'VERIFIED_ACTIVE' : (p.status === 'NO_LONGER_ACTIVE' ? 'EXPIRED' : 'ACTIVE'),
+      status: p.status === 'NO_LONGER_ACTIVE' ? 'EXPIRED' : 'ACTIVE',
       lastChecked: p.lastVerifiedTimestamp,
       lastSuccessful: p.lastVerifiedTimestamp,
       method: 'community_consensus',
-      confidenceScore: p.confidence,
+      confidenceScore: null,
       source: p.source,
       userConfirmations: p.userFeedbackStats?.rangUpPennyCount || 0,
       userFailureReports: p.userFeedbackStats?.didntWorkCount || 0
     },
     expiration: {
-      label: 'Active while inventory lasts',
+      label: 'No expiry on file — penny report pulled after TTL without re-verification',
       isExpiringSoon: false,
       isExpired: p.status === 'NO_LONGER_ACTIVE',
-      expirationSource: 'retailer_terms',
-      expirationConfidence: p.confidence
+      expirationSource: 'unknown',
+      expirationConfidence: null
     },
     savingsRecipe: {
       whatToBuy: `1x ${p.productName} (UPC: ${p.upc})`,
@@ -340,9 +342,9 @@ function pennyItemToDeal(p: any): Deal {
       ]
     },
     tags: ['1¢ Penny Find', 'Dollar General', 'Penny List', p.brand, p.category],
-    createdAt: p.lastVerifiedTimestamp || new Date().toISOString(),
-    popularityCount: 450 + (p.userFeedbackStats?.rangUpPennyCount || 0) * 10
-  };
+    createdAt: p.lastVerifiedTimestamp || '',
+    popularityCount: 0
+  } as Deal);
 }
 
 // GET /api/deals
@@ -372,17 +374,32 @@ app.get('/api/deals', async (req, res) => {
       zip
     } = req.query as Record<string, string>;
 
-    let results = db.deals.filter(d => d && d.id && d.expiration && d.verification);
-
-    // Dead deals are pulled always (user rule Dec 10, 2026) — no
-    // expiring_soon/expiringOnly exception. That exception served 59
-    // dead deals in the expiring-soon list. Same rule as the SEO pages
-    // (server/deadDeal.ts): flag, EXPIRED status, or past date.
-    results = results.filter(d => !isExpiredDeal(d));
+    // Canonical live set (db.getLiveDeals): dead/TTL-expired pulled,
+    // CVS ecosystem merged, duplicates collapsed, sanitized. Counts in
+    // this response, /api/stores, /api/categories and SEO all derive
+    // from this same set, so CVS counts agree everywhere.
+    const counts = db.getLiveCounts();
+    let results = db.getLiveDeals();
+    const view = (req.query as Record<string, string>).view;
+    if (view === 'homepage') {
+      // Homepage = category/store click targets only, no item dump.
+      return res.json({
+        view: 'homepage',
+        count: counts.total,
+        totalLiveDeals: counts.total,
+        cvsDealCount: counts.cvs,
+        categoryCounts: counts.byCategory,
+        storeCounts: counts.byStoreId,
+        categories: Object.entries(counts.byCategory).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count),
+        stores: db.getLiveStores().filter(st => st.dealCount > 0).map(st => ({ id: st.id, name: st.name, slug: st.slug, dealCount: st.dealCount })),
+        deals: []
+      });
+    }
 
     // Free filtering
     if (freeOnly === 'true') {
-      results = results.filter(d => d.freeClassification !== 'NOT_FREE');
+      // FREE = checkout today is truly $0.
+      results = results.filter(d => dealMoney(d).isTrulyFree);
     }
     if (freeType && freeType !== 'ALL') {
       results = results.filter(d => d.freeClassification === freeType);
@@ -449,18 +466,18 @@ app.get('/api/deals', async (req, res) => {
     // Score filtering
     if (minScore) {
       const min = parseFloat(minScore);
-      if (!isNaN(min)) results = results.filter(d => d.dealScore >= min);
+      if (!isNaN(min)) results = results.filter(d => d.dealScore !== null && d.dealScore >= min);
     }
 
     // Data Confidence filtering
     if (minConfidence) {
       const minC = parseFloat(minConfidence);
-      if (!isNaN(minC)) results = results.filter(d => d.dataConfidence >= minC);
+      if (!isNaN(minC)) results = results.filter(d => d.dataConfidence !== null && d.dataConfidence >= minC);
     }
 
     // Expiring soon only
     if (expiringOnly === 'true') {
-      results = results.filter(d => d.expiration.isExpiringSoon || d.verification.status === 'EXPIRING_SOON');
+      results = results.filter(d => d.expiration.isExpiringSoon);
     }
 
     // Featured
@@ -493,9 +510,9 @@ app.get('/api/deals', async (req, res) => {
 
       // If query matches penny terms, inject matching penny deals from pennyService
       if (query.includes('penny') || query.includes('1 cent') || query.includes('0.01') || query.includes('dollar general') || query.includes('cleaning') || query.includes('hoodie') || query.includes('skillet')) {
-        const pennyRes = pennyService.getPennyItemsSync ? pennyService.getPennyItemsSync({ q: query }) : null;
+        const pennyRes = pennyService.getPennyItemsSync ? pennyService.getPennyItemsSync({ q: query, activeOnly: true }) : null;
         if (pennyRes && pennyRes.items) {
-          const pennyDeals = pennyRes.items.map(p => pennyItemToDeal(p));
+          const pennyDeals = sanitizeDeals(pennyRes.items.map(p => pennyItemToDeal(p)) as any[]) as Deal[];
           results = [...pennyDeals, ...results];
         }
       }
@@ -543,29 +560,26 @@ app.get('/api/deals', async (req, res) => {
       case 'best_deal':
       default:
         // If a store was specifically searched, prioritize that retailer's circulars and deals
-        if (matchedRetailer) {
-          results.sort((a, b) => {
+        results.sort((a, b) => {
+          if (matchedRetailer) {
             const aIsStore = a.storeId === matchedRetailer.id || a.storeName.toLowerCase().includes(matchedRetailer.name.toLowerCase());
             const bIsStore = b.storeId === matchedRetailer.id || b.storeName.toLowerCase().includes(matchedRetailer.name.toLowerCase());
             if (aIsStore && !bIsStore) return -1;
             if (!aIsStore && bIsStore) return 1;
-            const aScore = (a.dealScore * 0.7) + (a.dataConfidence * 0.3);
-            const bScore = (b.dealScore * 0.7) + (b.dataConfidence * 0.3);
-            return bScore - aScore;
-          });
-        } else {
-          // Rank by composite value (Deal score 70% + Data confidence 30%)
-          results.sort((a, b) => {
-            const aScore = (a.dealScore * 0.7) + (a.dataConfidence * 0.3);
-            const bScore = (b.dealScore * 0.7) + (b.dataConfidence * 0.3);
-            return bScore - aScore;
-          });
-        }
+          }
+          const ma = dealMoney(a); const mb = dealMoney(b);
+          return (ma.net ?? 9999) - (mb.net ?? 9999) || (ma.checkoutToday ?? 9999) - (mb.checkoutToday ?? 9999);
+        });
         break;
     }
 
     res.json({
       count: results.length,
+      totalLiveDeals: counts.total,
+      cvsDealCount: counts.cvs,
+      storeCounts: counts.byStoreId,
+      categoryCounts: counts.byCategory,
+      affiliateDisclosure: AFFILIATE_DISCLOSURE,
       matchedRetailer: matchedRetailer ? {
         id: matchedRetailer.id,
         name: matchedRetailer.name,
@@ -593,27 +607,31 @@ app.get('/api/best-deal', (req, res) => {
       return res.status(404).json({ error: 'No matching deals available for best deal calculation' });
     }
 
+    const money = dealMoney(best);
     res.json({
       bestDeal: best,
-      evaluation: best.bestDealEvaluation || {
+      evaluation: {
         isRankOne: true,
         productTarget: best.productName || best.title,
-        regularPrice: best.originalPrice || best.currentPrice || 100,
-        currentPrice: best.currentPrice || 100,
-        couponDiscount: best.stacking?.components.find(c => c.type === 'store_coupon')?.discountAmount || (best.estimatedSavingsDollar || 0),
-        cashbackDiscount: best.stacking?.components.find(c => c.type === 'cashback')?.discountAmount || 0,
-        shippingCost: 0,
-        estimatedEffectivePrice: best.estimatedFinalPrice || best.currentPrice || 100,
-        estimatedTotalSavings: best.estimatedSavingsDollar || 0,
-        savingsPercentage: best.estimatedSavingsPercent || 0,
-        whyBestDealExplanation: `Why this deal ranks #1: Verified lowest net effective price ($${best.estimatedFinalPrice || best.currentPrice}) with ${best.verification.confidenceScore}% confidence score. Zero affiliate bias.`,
+        regularPrice: best.originalPrice ?? null,
+        currentPrice: best.currentPrice ?? null,
+        couponDiscount: best.stacking?.components.find(c => c.type === 'store_coupon')?.discountAmount ?? null,
+        cashbackDiscount: best.stacking?.components.find(c => c.type === 'cashback')?.discountAmount ?? null,
+        shippingCost: null, // unknown stays unknown, never $0
+        estimatedEffectivePrice: money.net,
+        checkoutToday: money.checkoutToday,
+        earnBack: money.earnBack,
+        priceLabel: money.label,
+        estimatedTotalSavings: best.estimatedSavingsDollar ?? null,
+        savingsPercentage: best.estimatedSavingsPercent ?? null,
+        whyBestDealExplanation: `Lowest true net cost in the live set: ${money.label}. Ranked by net cost, then checkout today. Zero affiliate bias.`,
         whyBestDealBullets: [
-          `Verified discount: ${best.discountDisplay}`,
-          `Confidence score: ${best.dataConfidence}% (${best.verification.userConfirmations} user confirmations)`,
-          `Channel: ${best.geoAvailabilityText}`,
-          `Expires: ${best.expiration.label}`
+          money.label,
+          best.dataConfidence === null ? 'Data confidence: insufficient data (no trust evidence on file)' : `Data confidence: ${best.dataConfidence}%`,
+          best.expiration.label,
+          ...(best.stackWarnings || [])
         ],
-        historicalRecordNote: best.priceAnalysis?.lowestIn12MonthsClaim || 'Verified market competitive pricing',
+        historicalRecordNote: 'Price history: insufficient data',
         independentDealScore: best.dealScore,
         independentDataConfidence: best.dataConfidence,
         affiliateCommissionBiased: false,
@@ -678,10 +696,10 @@ app.post('/api/savings-tracker/confirm', (req, res) => {
 
     // Update deal verification confirmations
     if (deal) {
-      deal.verification.userConfirmations += 1;
-      deal.verification.lastUserConfirmedAgo = 'Just now';
-      deal.verification.lastChecked = new Date().toISOString();
-      deal.verification.confidenceScore = Math.min(100, deal.verification.confidenceScore + 1);
+      // A user confirmation is evidence; it does not re-stamp the
+      // source observation or invent a confidence score.
+      deal.evidence = { ...(deal.evidence || {}), userConfirmations: (deal.evidence?.userConfirmations || 0) + 1 };
+      deal.verification.userConfirmations = deal.evidence.userConfirmations;
     }
 
     res.json({
@@ -754,10 +772,37 @@ app.post('/api/deals/compare', (req, res) => {
   }
 });
 
+// GET /api/price-history?dealId=<id> — real observed points only.
+// Returns provenance-carrying observations from price_observations;
+// empty array = insufficient data (client renders that state, never
+// fabricated history). The in-memory DB stub returns no rows until a
+// real database is configured.
+app.get('/api/price-history', async (req, res) => {
+  try {
+    const dealId = String(req.query.dealId || '');
+    if (!dealId) return res.status(400).json({ error: 'dealId required', observations: [] });
+    const deal: any = db.getLiveDeals().find((d: any) => d.id === dealId);
+    const productId = deal?.productId || dealId;
+    const rows = await observationRepository.getHistoryForProduct(productId, 50);
+    const observations = (rows || [])
+      .filter((r: any) => r && r.observed_at && typeof r.observed_price === 'number' && r.source)
+      .map((r: any) => ({
+        observed_at: r.observed_at,
+        observed_price: r.observed_price,
+        retailer_id: r.retailer_id,
+        source: r.source,
+      }));
+    res.json({ dealId, observations });
+  } catch (err: any) {
+    console.error('[SNAGZ API ERROR] /api/price-history:', err);
+    res.json({ dealId: String(req.query.dealId || ''), observations: [] });
+  }
+});
+
 // GET /api/deals/:id
 app.get('/api/deals/:id', (req, res) => {
-  const deal = db.deals.find(d => d.id === req.params.id);
-  if (!deal || isExpiredDeal(deal)) {
+  const deal = db.getLiveDeals().find(d => d.id === req.params.id);
+  if (!deal) {
     return res.status(404).json({ error: 'Deal not found' });
   }
   res.json(deal);
@@ -766,21 +811,20 @@ app.get('/api/deals/:id', (req, res) => {
 // POST /api/deals/:id/vote (Community verification confirmation)
 app.post('/api/deals/:id/vote', (req, res) => {
   const { voteType } = req.body; // 'works' | 'doesnt_work'
-  const deal = db.deals.find(d => d.id === req.params.id);
-  if (!deal || isExpiredDeal(deal)) {
+  const deal = db.getLiveDeals().find(d => d.id === req.params.id);
+  if (!deal) {
     return res.status(404).json({ error: 'Deal not found' });
   }
 
+  deal.evidence = { ...(deal.evidence || {}) };
   if (voteType === 'works') {
-    deal.verification.userConfirmations += 1;
-    deal.verification.lastUserConfirmedAgo = 'Just now';
-    deal.verification.lastChecked = new Date().toISOString();
-    deal.verification.confidenceScore = Math.min(100, deal.verification.confidenceScore + 1);
+    deal.evidence.userConfirmations = (deal.evidence.userConfirmations || 0) + 1;
+    deal.verification.userConfirmations = deal.evidence.userConfirmations;
   } else {
-    deal.verification.userFailureReports += 1;
+    deal.evidence.userFailureReports = (deal.evidence.userFailureReports || 0) + 1;
+    deal.verification.userFailureReports = deal.evidence.userFailureReports;
     if (deal.verification.userFailureReports >= 3) {
       deal.verification.status = 'POSSIBLY_EXPIRED';
-      deal.verification.confidenceScore = Math.max(40, deal.verification.confidenceScore - 15);
     }
   }
 
@@ -796,8 +840,8 @@ app.post('/api/deals/:id/vote', (req, res) => {
 // POST /api/deals/:id/report (Detailed multi-type issue report)
 app.post('/api/deals/:id/report', (req, res) => {
   const { reportType, comment, savedAmountReported } = req.body;
-  const deal = db.deals.find(d => d.id === req.params.id);
-  if (!deal || isExpiredDeal(deal)) {
+  const deal = db.getLiveDeals().find(d => d.id === req.params.id);
+  if (!deal) {
     return res.status(404).json({ error: 'Deal not found' });
   }
 
@@ -815,10 +859,13 @@ app.post('/api/deals/:id/report', (req, res) => {
   };
 
   db.reports.unshift(newReport);
+  deal.evidence = { ...(deal.evidence || {}) };
   if (reportType === 'works') {
-    deal.verification.userConfirmations += 1;
+    deal.evidence.userConfirmations = (deal.evidence.userConfirmations || 0) + 1;
+    deal.verification.userConfirmations = deal.evidence.userConfirmations;
   } else {
-    deal.verification.userFailureReports += 1;
+    deal.evidence.userFailureReports = (deal.evidence.userFailureReports || 0) + 1;
+    deal.verification.userFailureReports = deal.evidence.userFailureReports;
   }
 
   res.json({ success: true, report: newReport });
@@ -827,60 +874,35 @@ app.post('/api/deals/:id/report', (req, res) => {
 // GET /api/stores
 app.get('/api/stores', (req, res) => {
   const { category, retailerCategory, hasWeeklyAd, q } = req.query as Record<string, string>;
-  let stores = db.stores.map(s => {
-    const storeDeals = db.deals.filter(d => (d.storeId === s.id || d.storeDomain === s.domain) && !isExpiredDeal(d));
-    return {
-      ...s,
-      isFollowed: db.followedStoreIds.has(s.id),
-      dealCount: storeDeals.length,
-      couponCount: storeDeals.filter(d => d.code || d.dealType === 'DIGITAL_COUPON').length,
-      hasActiveWeeklyAd: storeDeals.some(d => d.isWeeklyAdDeal || d.weeklyAdInfo) || !!s.weeklyAdUrl
-    };
-  });
-
+  const live = db.getLiveDeals();
+  let stores = db.getLiveStores().map(s => ({
+    ...s,
+    isFollowed: db.followedStoreIds.has(s.id),
+    hasActiveWeeklyAd: live.some(d => d.storeId === s.id && (d.isWeeklyAdDeal || d.weeklyAdInfo))
+  }));
   if (retailerCategory && retailerCategory !== 'ALL' && retailerCategory !== 'All') {
     stores = stores.filter(s => s.retailerCategory === retailerCategory);
   }
-
   if (category && category !== 'ALL' && category !== 'All') {
     stores = stores.filter(s => s.category.toLowerCase().includes(category.toLowerCase()));
   }
-
-  if (hasWeeklyAd === 'true') {
-    stores = stores.filter(s => s.hasActiveWeeklyAd);
-  }
-
+  if (hasWeeklyAd === 'true') stores = stores.filter(s => s.hasActiveWeeklyAd);
   if (q && q.trim()) {
     const query = q.toLowerCase().trim();
-    stores = stores.filter(s => 
-      s.name.toLowerCase().includes(query) ||
-      s.category.toLowerCase().includes(query) ||
-      (s.popularDiscountText && s.popularDiscountText.toLowerCase().includes(query))
-    );
+    stores = stores.filter(s => s.name.toLowerCase().includes(query) || s.category.toLowerCase().includes(query));
   }
-
   res.json(stores);
 });
 
-// GET /api/stores/:id
 app.get('/api/stores/:id', (req, res) => {
-  const store = db.stores.find(s => s.id === req.params.id || s.slug === req.params.id);
-  if (!store) {
-    return res.status(404).json({ error: 'Store not found' });
-  }
-  const storeDeals = db.deals.filter(d => (d.storeId === store.id || d.storeDomain === store.domain) && !isExpiredDeal(d));
-  const storeLocations = db.locations.filter(l => l.storeId === store.id);
-  const storeLoyalty = db.loyaltyPrograms.find(p => p.storeId === store.id);
-
+  const store = db.getLiveStores().find(s => s.id === req.params.id || s.slug === req.params.id);
+  if (!store) return res.status(404).json({ error: 'Store not found' });
+  const storeDeals = db.getLiveDeals().filter(d => d.storeId === store.id || d.storeDomain === store.domain);
   res.json({
-    store: {
-      ...store,
-      isFollowed: db.followedStoreIds.has(store.id),
-      dealCount: storeDeals.length
-    },
+    store: { ...store, isFollowed: db.followedStoreIds.has(store.id), dealCount: storeDeals.length },
     deals: storeDeals,
-    locations: storeLocations,
-    loyaltyProgram: storeLoyalty
+    locations: db.locations.filter(l => l.storeId === store.id),
+    loyaltyProgram: db.loyaltyPrograms.find(p => p.storeId === store.id)
   });
 });
 
@@ -916,20 +938,12 @@ app.post('/api/stores/:id/follow', (req, res) => {
 
 // GET /api/categories
 app.get('/api/categories', (req, res) => {
-  const categoryCounts: Record<string, number> = {};
-  for (const deal of db.deals) {
-    if (isExpiredDeal(deal)) continue;
-    categoryCounts[deal.category] = (categoryCounts[deal.category] || 0) + 1;
-  }
-  const categories = Object.keys(categoryCounts).map(name => ({
-    name,
-    count: categoryCounts[name]
-  }));
-  res.json(categories);
+  const counts = db.getLiveCounts();
+  res.json(Object.entries(counts.byCategory).map(([name, count]) => ({ name, count })).sort((a, b) => b.count - a.count));
 });
 
 // -------------------------------------------------------------
-// VERIFIED PROMO CODES API
+// PROMO CODES API (unverified unless checkout-tested; see dealHonesty)
 // -------------------------------------------------------------
 app.get('/api/promo-codes', async (req, res) => {
   // Stale-While-Revalidate: trigger feedManager.ensureFreshData() if last ingestion > 30 mins
@@ -938,9 +952,9 @@ app.get('/api/promo-codes', async (req, res) => {
   const q = (req.query.q as string || '').toLowerCase().trim();
   const store = (req.query.store as string || '').toLowerCase().trim();
   const filter = (req.query.filter as string || 'All').trim();
-  const verifiedOnly = req.query.verifiedOnly !== 'false'; // default to verified
+  const verifiedOnly = req.query.verifiedOnly === 'true'; // default: show all live, honestly labeled
 
-  let results = db.promoCodes.filter(p => !isDeadPromoCode(p));
+  let results = db.getLivePromoCodes();
 
   // Store filter
   if (store && store !== 'all') {
@@ -989,7 +1003,7 @@ app.get('/api/promo-codes', async (req, res) => {
   }
 
   // Extract unique store names for filtering
-  const stores = Array.from(new Set(db.promoCodes.map(p => p.storeName))).sort();
+  const stores = Array.from(new Set(results.map(p => p.storeName))).sort();
 
   res.json({
     count: results.length,
@@ -999,7 +1013,7 @@ app.get('/api/promo-codes', async (req, res) => {
 });
 
 app.get('/api/promo-codes/:id', (req, res) => {
-  const promo = db.promoCodes.find(p => p.id === req.params.id);
+  const promo = db.getLivePromoCodes().find(p => p.id === req.params.id);
   if (!promo || isDeadPromoCode(promo)) {
     return res.status(404).json({ error: 'Promo code not found' });
   }
@@ -1214,11 +1228,11 @@ app.post('/api/extension/match', (req, res) => {
       storeFound: false,
       deals: [],
       bestStack: null,
-      message: 'No verified coupons found for this site yet.'
+      message: 'No live coupons found for this site yet.'
     });
   }
 
-  const storeDeals = db.deals.filter(d => d.storeId === matchedStore.id && !isExpiredDeal(d));
+  const storeDeals = db.getLiveDeals().filter(d => d.storeId === matchedStore.id);
   const bestCodeDeal = storeDeals.find(d => d.code);
 
   res.json({
@@ -1228,7 +1242,7 @@ app.post('/api/extension/match', (req, res) => {
     deals: storeDeals,
     recommendedCode: bestCodeDeal?.code || null,
     cashbackRate: matchedStore.cashbackRate || 0,
-    message: `${storeDeals.length} active promotions verified for ${matchedStore.name}.`
+    message: `${storeDeals.length} live promotions for ${matchedStore.name} (verification status on each deal).`
   });
 });
 
@@ -1287,7 +1301,7 @@ app.delete('/api/user/lists/:id', (req, res) => {
 
 // Saved / Favorites
 app.get('/api/user/saved', (req, res) => {
-  const savedDeals = db.deals.filter(d => db.savedDealIds.has(d.id) && !isExpiredDeal(d));
+  const savedDeals = db.getLiveDeals().filter(d => db.savedDealIds.has(d.id));
   res.json({
     savedDealIds: Array.from(db.savedDealIds),
     deals: savedDeals
@@ -1363,14 +1377,14 @@ app.post('/api/user/watchlist', (req, res) => {
   const newItem: ProductWatchlistItem = {
     id: `watch-${Date.now()}`,
     productName: productName || 'Tracked Product',
-    targetPrice: parseFloat(targetPrice) || 50,
-    currentBestPrice: parseFloat(currentBestPrice) || 60,
-    bestStore: bestStore || 'Online Retailer',
+    targetPrice: parseFloat(targetPrice) || 0,
+    currentBestPrice: parseFloat(currentBestPrice) || 0,
+    bestStore: bestStore || '',
     imageUrl,
-    activeCouponsCount: 2,
-    cashbackRate: 3.0,
-    lowest12MonthPrice: parseFloat(currentBestPrice) || 60,
-    lastChecked: new Date().toISOString(),
+    activeCouponsCount: 0,
+    cashbackRate: 0,
+    lowest12MonthPrice: 0, // insufficient data — no history on file
+    lastChecked: '', // not checked yet; no manufactured freshness
     dealId
   };
   db.watchlist.unshift(newItem);
@@ -1445,7 +1459,7 @@ const handlePipelineTrigger = async (req: express.Request, res: express.Response
     const summary = await feedManager.runIngestion();
     res.json({
       success: true,
-      message: 'Automated free deals & coupons collection completed',
+      message: 'Automated deals & coupons collection completed',
       summary
     });
   } catch (err: any) {
@@ -1465,8 +1479,9 @@ app.get('/api/admin/pipeline/status', async (req, res) => {
     schedulerIntervalMinutes: 30,
     lastRun: feedManager.getLastRunSummary(),
     database: dbStatus,
-    inMemoryDealsCount: db.deals.length,
-    inMemoryCouponsCount: db.promoCodes.length
+    inMemoryDealsCount: db.getLiveCounts().total,
+    cvsDealCount: db.getLiveCounts().cvs,
+    inMemoryCouponsCount: db.getLivePromoCodes().length
   });
 });
 
@@ -1476,15 +1491,17 @@ app.post('/api/admin/deals/:id/moderate', (req, res) => {
   if (!deal) return res.status(404).json({ error: 'Deal not found' });
 
   if (action === 'reject') {
-    deal.verification.status = 'INVALID';
+    deal.verification.status = 'INVALID'; // dead: pulled from every serving path
   } else if (action === 'approve') {
-    deal.verification.status = 'VERIFIED_ACTIVE';
-    deal.verification.confidenceScore = 100;
+    // Approval is evidence, not a freshness re-stamp: observed time and
+    // scores stay as the data supports them.
+    (deal as any).evidence = { ...((deal as any).evidence || {}), adminApprovedAt: new Date().toISOString() };
+    if (deal.verification.status === 'UNVERIFIED') deal.verification.status = 'ACTIVE';
   }
-  if (status) deal.verification.status = status;
-  if (score) deal.dealScore = score;
+  if (status && status !== 'VERIFIED_ACTIVE') deal.verification.status = status;
+  void score; // scores are computed from prices/evidence, not set by hand
 
-  res.json({ success: true, deal });
+  res.json({ success: true, deal: sanitizeDeal(deal as any) });
 });
 
 // RetailerAPI product lookup (server-side; API key never reaches the browser)
@@ -1530,6 +1547,31 @@ app.get('/api/retailerapi/lookup', async (req, res) => {
       error: err?.name === 'AbortError' ? 'RetailerAPI request timed out.' : 'Unable to reach RetailerAPI.'
     });
   }
+});
+
+
+// -------------------------------------------------------------
+// OUTBOUND CLICK BEACON (affiliate honesty / measurement)
+// Lightweight, no PII: counts outbound clicks by deal + link kind so
+// affiliate vs merchant traffic is measurable. Client hook:
+// src/services/outboundClick.ts (trackOutboundClick /
+// installOutboundClickBeacon) — UI slices wire it on outbound anchors.
+// -------------------------------------------------------------
+const outboundClickCounts = new Map<string, number>();
+app.post('/api/outbound-click', (req, res) => {
+  const { dealId, url, kind, isAffiliateLink } = req.body || {};
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || url.length > 2048) {
+    return res.status(400).json({ error: 'Valid outbound url required' });
+  }
+  const key = `${String(dealId || 'unknown').slice(0, 120)}|${String(kind || 'merchant').slice(0, 32)}|${isAffiliateLink ? 'affiliate' : 'plain'}`;
+  const count = (outboundClickCounts.get(key) || 0) + 1;
+  outboundClickCounts.set(key, count);
+  if (outboundClickCounts.size > 5000) outboundClickCounts.clear();
+  res.status(202).json({ ok: true, count });
+});
+app.get('/api/admin/outbound-clicks', (req, res) => {
+  res.json({ total: [...outboundClickCounts.values()].reduce((a, b) => a + b, 0),
+    byDealKind: Object.fromEntries(outboundClickCounts) });
 });
 
 // Catch-all for unmatched API routes to ensure JSON 404 instead of falling through to SPA HTML

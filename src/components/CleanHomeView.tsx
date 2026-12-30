@@ -12,9 +12,9 @@ import {
 } from 'lucide-react';
 import { Deal, Store, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
-import { LiveCouponRadar } from './LiveCouponRadar';
 import { DealCardSkeleton } from './DealCardSkeleton';
-import { getDisplayNetPrice, getDealNetPrice, hasLiveExpiry, isVerifiedFree } from '../utils/seo';
+import { isDealExpiredNow } from '../utils/seo';
+import { countDealsForStore, priceDeal, rankByTrueNet } from './dealTruth';
 import { getStoreLogoPath } from '../utils/storeLogos';
 
 // How many cards the homepage shows per section before the "see all" link.
@@ -39,6 +39,7 @@ interface CleanHomeViewProps {
   onSelectStore: (storeName: string) => void;
   onDealsUpdated?: (freshDeals: Deal[]) => void;
   onQuickDealSearch?: (query: string) => void;
+  onSelectCategory?: (category: string) => void;
   onNotify?: (message: string) => void;
 }
 
@@ -91,10 +92,14 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
   onSelectStore,
   onDealsUpdated,
   onQuickDealSearch,
+  onSelectCategory,
   onNotify
 }) => {
   const [instantQuery, setInstantQuery] = useState('');
   const [quickPriceQuery, setQuickPriceQuery] = useState('');
+  // Homepage is category-click only: no deal items render until the
+  // shopper picks a category (or searches / picks a store).
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
 
   // Instant search matches across the FULL deal set (not a capped feed):
   // the caller passes the unfiltered list as `deals`, so the count below is
@@ -114,37 +119,55 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
 
   const shownInstantMatches = instantMatches.slice(0, HOMEPAGE_SECTION_SHOWN);
 
-  // Freebies first: verified $0.00 deals only — a $0 net counts only with a
-  // real future expiry behind it (isVerifiedFree). Sorted by store then
-  // title so one source (e.g. PC game giveaways) doesn't fill the whole row.
-  const freebies = useMemo(() => {
-    return deals
-      .filter((d) => isVerifiedFree(d))
-      .sort((a, b) =>
-        a.storeName.localeCompare(b.storeName) || a.title.localeCompare(b.title)
-      );
-  }, [deals]);
+  // Live (non-expired) deals only — dead deals never shown as live.
+  const liveDeals = useMemo(
+    () => deals.filter((d) => !isDealExpiredNow(d)),
+    [deals]
+  );
 
-  const shownFreebies = freebies.slice(0, HOMEPAGE_SECTION_SHOWN);
+  // Category cards with counts from the SAME deals array the grid below
+  // renders, so a count can never disagree with its list. "Freebies" is
+  // a category too: truly $0.00 at checkout today, nothing else.
+  const FREE_CATEGORY = 'Freebies — $0.00 checkout';
+  const categories = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const d of liveDeals) {
+      const cat = (d.category || 'Other').trim() || 'Other';
+      counts.set(cat, (counts.get(cat) || 0) + 1);
+    }
+    const list = [...counts.entries()]
+      .map(([name, count]) => ({ name, count }))
+      .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
+    const freeCount = liveDeals.filter((d) => priceDeal(d).isFreeCheckout).length;
+    return [{ name: FREE_CATEGORY, count: freeCount }, ...list];
+  }, [liveDeals]);
 
-  // Then the best verified deals, cheapest first: a dated offer with a real
-  // net price above $0 (freebies already have their own section above, so
-  // they are excluded here instead of shown twice).
-  const bestVerified = useMemo(() => {
-    return deals
-      .filter((d) => {
-        if (!hasLiveExpiry(d)) return false;
-        const net = getDisplayNetPrice(d);
-        return net !== undefined && net > 0;
-      })
-      .sort((a, b) => {
-        const aNet = getDealNetPrice(a) ?? Infinity;
-        const bNet = getDealNetPrice(b) ?? Infinity;
-        return aNet - bNet || a.title.localeCompare(b.title);
-      });
-  }, [deals]);
+  const categoryDeals = useMemo(() => {
+    if (!selectedCategory) return [];
+    const pool =
+      selectedCategory === FREE_CATEGORY
+        ? liveDeals.filter((d) => priceDeal(d).isFreeCheckout)
+        : liveDeals.filter(
+            (d) => ((d.category || 'Other').trim() || 'Other') === selectedCategory
+          );
+    const priced: { deal: Deal; pricing: ReturnType<typeof priceDeal> }[] =
+      pool.map((deal) => ({ deal, pricing: priceDeal(deal) }));
+    const withPrice = priced.filter(
+      (x) => x.pricing.trueNet !== undefined && x.pricing.checkoutToday !== undefined
+    );
+    const withoutPrice = priced.filter(
+      (x) => x.pricing.trueNet === undefined || x.pricing.checkoutToday === undefined
+    );
+    return [
+      ...rankByTrueNet(withPrice, (x) => ({
+        trueNetCost: x.pricing.trueNet as number,
+        checkoutToday: x.pricing.checkoutToday as number,
+      })),
+      ...withoutPrice,
+    ].map((x) => x.deal);
+  }, [liveDeals, selectedCategory]);
 
-  const shownBestVerified = bestVerified.slice(0, HOMEPAGE_SECTION_SHOWN);
+  const shownCategoryDeals = categoryDeals.slice(0, 12);
 
   // While the first load is still in flight the sections show skeletons,
   // not empty states — and the headers must not claim "no deals" before
@@ -162,11 +185,11 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
           s.name.toLowerCase().includes(lower) ||
           lower.includes(s.name.toLowerCase())
       );
-      const liveCount = deals.filter(
-        (d) =>
-          (matched && d.storeId === matched.id) ||
-          d.storeName.toLowerCase().includes(lower.split(' ')[0])
-      ).length;
+      // Same predicate as StoreDirectory and the store page
+      // (countDealsForStore over the same deals array) — CVS and every
+      // other store show one identical count everywhere. No name-guessing:
+      // an unmatched featured store shows no count rather than a wrong one.
+      const liveCount = matched ? countDealsForStore(deals, matched) : 0;
 
       return {
         name: matched?.name || name,
@@ -344,137 +367,138 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
         </section>
       )}
 
-      {/* 2a. FREEBIES FIRST — verified $0.00 deals only. Category content
-          (PC games, etc.) never gets its own section on the front page: a
-          free game shows up here only because it is $0.00, and only up to
-          the cap, with the true total in the header. */}
+      {/* 2a. CATEGORIES — click a category, then items appear.
+          Nothing is dumped on the homepage before a selection. */}
       <section>
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 pb-3 border-b border-[#1d263b]">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
-              <Gift className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                Freebies — $0.00
-              </h2>
-              <p className="text-sm text-slate-400 mt-0.5">
-                {loadingSections
-                  ? 'Loading verified $0.00 deals…'
-                  : freebies.length === 0
-                    ? 'No verified $0.00 deals right now — check back when the next weekly ads land.'
-                    : freebies.length > shownFreebies.length
-                      ? `Showing ${shownFreebies.length} of ${freebies.length} verified $0.00 deals`
-                      : `${freebies.length} verified $0.00 ${freebies.length === 1 ? 'deal' : 'deals'} — actually free, no purchase needed`}
-              </p>
-            </div>
+        <div className="flex items-center gap-3 mb-5 pb-3 border-b border-[#1d263b]">
+          <div className="p-2.5 rounded-xl bg-blue-500/15 text-blue-300 border border-blue-400/30">
+            <Tag className="w-5 h-5" />
           </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigateTab('free')}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#141b2d] hover:bg-[#1c2640] border border-[#24314e] text-sm font-bold text-blue-300 hover:text-white flex items-center gap-1.5 transition-all self-start sm:self-auto group"
-          >
-            <span>See all free offers</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-          </button>
-        </div>
-
-        {loadingSections ? (
-          <DealCardSkeleton count={4} columns={2} />
-        ) : freebies.length === 0 ? (
-          <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
-            <Gift className="w-10 h-10 text-slate-500 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-white mb-1">No verified $0.00 deals right now</h3>
-            <p className="text-sm text-slate-400 max-w-md mx-auto">
-              Free game giveaways and $0 stacks show up here the moment they are verified — check back soon.
+          <div>
+            <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+              Browse by Category
+            </h2>
+            <p className="text-sm text-slate-400 mt-0.5">
+              {loadingSections
+                ? 'Loading categories…'
+                : 'Pick a category to see its live deals, cheapest true net first.'}
             </p>
           </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-            {shownFreebies.map((deal) => (
-              <CouponCard
-                key={deal.id}
-                deal={deal}
-                isSaved={savedDealIds.has(deal.id)}
-                currency={currency}
-                onToggleSave={onToggleSaveDeal}
-                onOpenDetails={onOpenDetails}
-                onOpenAddToList={onOpenAddToList}
-                onVote={onVote}
-                onTriggerConfirmation={onTriggerConfirmation}
-                onHideDeal={onHideDeal}
-                onReportDeal={onReportDeal}
-                onNotify={onNotify}
-              />
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* 2b. BEST VERIFIED DEALS — cheapest first. Dated offers only, ranked
-          by net cost; $0.00 deals live in the freebies section above, so
-          this list starts at the cheapest deal that still costs money. */}
-      <section>
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 pb-3 border-b border-[#1d263b]">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-amber-500/15 text-amber-300 border border-amber-400/30">
-              <TrendingDown className="w-5 h-5" />
-            </div>
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight">
-                Best Verified Deals — Cheapest First
-              </h2>
-              <p className="text-sm text-slate-400 mt-0.5">
-                {loadingSections
-                  ? 'Loading verified deals…'
-                  : bestVerified.length === 0
-                    ? 'No dated verified deals right now.'
-                    : bestVerified.length > shownBestVerified.length
-                      ? `Showing ${shownBestVerified.length} of ${bestVerified.length} verified deals, ranked by net cost`
-                      : `${bestVerified.length} verified deals, ranked by net cost`}
-              </p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => onNavigateTab('deals')}
-            className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#141b2d] hover:bg-[#1c2640] border border-[#24314e] text-sm font-bold text-blue-300 hover:text-white flex items-center gap-1.5 transition-all self-start sm:self-auto group"
-          >
-            <span>Browse All {deals.length > 0 ? `${deals.length} ` : ''}Deals</span>
-            <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-          </button>
         </div>
 
         {loadingSections ? (
           <DealCardSkeleton count={4} columns={2} />
-        ) : bestVerified.length === 0 ? (
+        ) : categories.length <= 1 && liveDeals.length === 0 ? (
           <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
             <Tag className="w-10 h-10 text-slate-500 mx-auto mb-3" />
-            <h3 className="text-lg font-bold text-white mb-1">No verified deals right now</h3>
+            <h3 className="text-lg font-bold text-white mb-1">No live deals right now</h3>
             <p className="text-sm text-slate-400 max-w-md mx-auto">
-              Check back when the next weekly ads land.
+              Categories appear here when live, dated deals are in the feed.
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
-            {shownBestVerified.map((deal) => (
-              <CouponCard
-                key={deal.id}
-                deal={deal}
-                isSaved={savedDealIds.has(deal.id)}
-                currency={currency}
-                onToggleSave={onToggleSaveDeal}
-                onOpenDetails={onOpenDetails}
-                onOpenAddToList={onOpenAddToList}
-                onVote={onVote}
-                onTriggerConfirmation={onTriggerConfirmation}
-                onHideDeal={onHideDeal}
-                onReportDeal={onReportDeal}
-                onNotify={onNotify}
-              />
-            ))}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
+            {categories.map((cat) => {
+              const active = selectedCategory === cat.name;
+              return (
+                <button
+                  key={cat.name}
+                  type="button"
+                  onClick={() => setSelectedCategory(active ? null : cat.name)}
+                  className={`snagz-card p-4 rounded-2xl text-left active:scale-[0.98] border ${
+                    active ? 'border-blue-400/60 bg-blue-950/40' : 'border-transparent'
+                  }`}
+                  aria-pressed={active}
+                >
+                  <div className="text-sm sm:text-base font-bold text-white leading-snug">
+                    {cat.name}
+                  </div>
+                  <div className="text-xs text-slate-400 font-medium mt-1">
+                    {cat.count} live {cat.count === 1 ? 'deal' : 'deals'}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {selectedCategory && !loadingSections && (
+          <div className="mt-8">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 pb-3 border-b border-[#1d263b]">
+              <div>
+                <h3 className="text-lg sm:text-xl font-black text-white tracking-tight">
+                  {selectedCategory}
+                </h3>
+                <p className="text-sm text-slate-400 mt-0.5">
+                  {categoryDeals.length === 0
+                    ? 'No live deals in this category right now.'
+                    : categoryDeals.length > shownCategoryDeals.length
+                      ? `Showing ${shownCategoryDeals.length} of ${categoryDeals.length} live deals, cheapest true net first`
+                      : `${categoryDeals.length} live ${categoryDeals.length === 1 ? 'deal' : 'deals'}, cheapest true net first`}
+                </p>
+              </div>
+              <div className="flex items-center gap-2 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCategory(null)}
+                  className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#141b2d] hover:bg-[#1c2640] border border-[#24314e] text-sm font-bold text-slate-200"
+                >
+                  Clear category
+                </button>
+                {selectedCategory !== FREE_CATEGORY && onSelectCategory && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectCategory(selectedCategory)}
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#141b2d] hover:bg-[#1c2640] border border-[#24314e] text-sm font-bold text-blue-300 hover:text-white flex items-center gap-1.5"
+                  >
+                    <span>See all in Deals</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+                {selectedCategory === FREE_CATEGORY && (
+                  <button
+                    type="button"
+                    onClick={() => onNavigateTab('free')}
+                    className="min-h-[40px] px-3.5 py-2 rounded-xl bg-[#141b2d] hover:bg-[#1c2640] border border-[#24314e] text-sm font-bold text-blue-300 hover:text-white flex items-center gap-1.5"
+                  >
+                    <span>See all free offers</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                )}
+              </div>
+            </div>
+            {categoryDeals.length === 0 ? (
+              <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
+                <Gift className="w-10 h-10 text-slate-500 mx-auto mb-3" />
+                <h3 className="text-lg font-bold text-white mb-1">
+                  Nothing live here right now
+                </h3>
+                <p className="text-sm text-slate-400 max-w-md mx-auto">
+                  {selectedCategory === FREE_CATEGORY
+                    ? 'No verified $0.00-at-checkout deals right now. A deal that pays today and earns back later is not listed as free.'
+                    : 'Check another category, or come back when the next weekly ads land.'}
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+                {shownCategoryDeals.map((deal) => (
+                  <CouponCard
+                    key={deal.id}
+                    deal={deal}
+                    isSaved={savedDealIds.has(deal.id)}
+                    currency={currency}
+                    onToggleSave={onToggleSaveDeal}
+                    onOpenDetails={onOpenDetails}
+                    onOpenAddToList={onOpenAddToList}
+                    onVote={onVote}
+                    onTriggerConfirmation={onTriggerConfirmation}
+                    onHideDeal={onHideDeal}
+                    onReportDeal={onReportDeal}
+                    onNotify={onNotify}
+                  />
+                ))}
+              </div>
+            )}
           </div>
         )}
       </section>
@@ -545,11 +569,6 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
             </button>
           ))}
         </div>
-      </section>
-
-      {/* 4. LIVE COUPON RADAR */}
-      <section>
-        <LiveCouponRadar onDealsUpdated={onDealsUpdated || (() => {})} />
       </section>
 
       {/* 5. UNIVERSAL PRICE FINDER ENTRY */}

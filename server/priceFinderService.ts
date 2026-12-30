@@ -15,7 +15,7 @@ import { LocalCatalogProvider } from './providers/LocalCatalogProvider';
 import { EstimatedKnowledgeProvider } from './providers/EstimatedKnowledgeProvider';
 import { interpretShoppingQuery } from './queryInterpreter';
 import { filterAndRankProducts } from './relevanceFilter';
-import { normalizeListingPricing } from './priceComparison';
+import { normalizeListingPricing, sanitizePriceFinderProduct } from './priceComparison';
 
 // Legitimate product comparison catalog with genuine UPCs, model numbers, specs, and multi-retailer listings
 export const comprehensiveProducts: PriceFinderProduct[] = [
@@ -81,11 +81,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 189.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '4 mins ago',
-        lastCheckedTimestamp: Date.now() - 4 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -103,11 +103,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 2.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 189.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '12 mins ago',
-        lastCheckedTimestamp: Date.now() - 12 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -125,10 +125,10 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 5.0, // RedCard 5%
+        cashbackPercentage: 0, // no invented portal rate // RedCard 5%
         estimatedTotal: 199.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '25 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 25 * 60 * 1000
       },
       {
@@ -146,10 +146,10 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.5,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 199.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '18 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 18 * 60 * 1000
       },
       {
@@ -167,10 +167,10 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 2.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 199.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '1 hour ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 60 * 60 * 1000
       },
       {
@@ -188,10 +188,10 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 209.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '2 hours ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 2 * 60 * 60 * 1000
       },
       {
@@ -211,7 +211,7 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 159.99,
         stockStatus: 'LOW_STOCK',
-        lastChecked: '45 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 45 * 60 * 1000
       }
     ],
@@ -230,11 +230,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
       requiredFees: 0,
       couponDiscount: 0,
       rebateDiscount: 0,
-      cashbackPercentage: 1.0,
+      cashbackPercentage: 0, // no invented portal rate
       estimatedTotal: 189.99,
       stockStatus: 'IN_STOCK',
-      lastChecked: '4 mins ago',
-      lastCheckedTimestamp: Date.now() - 4 * 60 * 1000,
+      lastChecked: 'No observation date on file',
+      lastCheckedTimestamp: 0,
       isCheapest: true
     },
     similarProducts: [
@@ -317,11 +317,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 2.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 1597.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '10 mins ago',
-        lastCheckedTimestamp: Date.now() - 10 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -339,10 +339,10 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.5,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 1599.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '20 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 20 * 60 * 1000
       },
       {
@@ -360,11 +360,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 1597.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '30 mins ago',
-        lastCheckedTimestamp: Date.now() - 30 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -384,7 +384,7 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 1597.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '1 hour ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 60 * 60 * 1000
       }
     ],
@@ -403,11 +403,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
       requiredFees: 0,
       couponDiscount: 0,
       rebateDiscount: 0,
-      cashbackPercentage: 2.0,
+      cashbackPercentage: 0, // no invented portal rate
       estimatedTotal: 1597.99,
       stockStatus: 'IN_STOCK',
-      lastChecked: '10 mins ago',
-      lastCheckedTimestamp: Date.now() - 10 * 60 * 1000,
+      lastChecked: 'No observation date on file',
+      lastCheckedTimestamp: 0,
       isCheapest: true
     },
     similarProducts: [
@@ -492,8 +492,8 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 99.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '15 mins ago',
-        lastCheckedTimestamp: Date.now() - 15 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -511,11 +511,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.5,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 99.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '22 mins ago',
-        lastCheckedTimestamp: Date.now() - 22 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -535,8 +535,8 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 99.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '5 mins ago',
-        lastCheckedTimestamp: Date.now() - 5 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -556,7 +556,7 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 119.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '1 hour ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 60 * 60 * 1000
       }
     ],
@@ -577,8 +577,8 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
       rebateDiscount: 0,
       estimatedTotal: 99.00,
       stockStatus: 'IN_STOCK',
-      lastChecked: '15 mins ago',
-      lastCheckedTimestamp: Date.now() - 15 * 60 * 1000,
+      lastChecked: 'No observation date on file',
+      lastCheckedTimestamp: 0,
       isCheapest: true
     },
     similarProducts: [
@@ -659,11 +659,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 5.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 45.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '8 mins ago',
-        lastCheckedTimestamp: Date.now() - 8 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -683,8 +683,8 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 45.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '14 mins ago',
-        lastCheckedTimestamp: Date.now() - 14 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -704,8 +704,8 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 45.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '35 mins ago',
-        lastCheckedTimestamp: Date.now() - 35 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       }
     ],
@@ -724,11 +724,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
       requiredFees: 0,
       couponDiscount: 0,
       rebateDiscount: 0,
-      cashbackPercentage: 5.0,
+      cashbackPercentage: 0, // no invented portal rate
       estimatedTotal: 45.00,
       stockStatus: 'IN_STOCK',
-      lastChecked: '8 mins ago',
-      lastCheckedTimestamp: Date.now() - 8 * 60 * 1000,
+      lastChecked: 'No observation date on file',
+      lastCheckedTimestamp: 0,
       isCheapest: true
     },
     similarProducts: [
@@ -811,11 +811,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         couponCode: 'CIRCLE3PG',
         couponDiscount: 3.00,
         rebateDiscount: 0,
-        cashbackPercentage: 5.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 16.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '12 mins ago',
-        lastCheckedTimestamp: Date.now() - 12 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -833,10 +833,10 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 2.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 19.97,
         stockStatus: 'IN_STOCK',
-        lastChecked: '20 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 20 * 60 * 1000
       },
       {
@@ -856,7 +856,7 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 21.49,
         stockStatus: 'IN_STOCK',
-        lastChecked: '30 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 30 * 60 * 1000
       },
       {
@@ -876,7 +876,7 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 32.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '1 hour ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 60 * 60 * 1000
       }
     ],
@@ -896,11 +896,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
       couponCode: 'CIRCLE3PG',
       couponDiscount: 3.00,
       rebateDiscount: 0,
-      cashbackPercentage: 5.0,
+      cashbackPercentage: 0, // no invented portal rate
       estimatedTotal: 16.99,
       stockStatus: 'IN_STOCK',
-      lastChecked: '12 mins ago',
-      lastCheckedTimestamp: Date.now() - 12 * 60 * 1000,
+      lastChecked: 'No observation date on file',
+      lastCheckedTimestamp: 0,
       isCheapest: true
     },
     similarProducts: [
@@ -982,11 +982,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.5,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 449.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '7 mins ago',
-        lastCheckedTimestamp: Date.now() - 7 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1004,11 +1004,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 2.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 449.00,
         stockStatus: 'IN_STOCK',
-        lastChecked: '15 mins ago',
-        lastCheckedTimestamp: Date.now() - 15 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1028,7 +1028,7 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 449.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '25 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 25 * 60 * 1000
       },
       {
@@ -1046,10 +1046,10 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 5.0, // RedCard 5%
+        cashbackPercentage: 0, // no invented portal rate // RedCard 5%
         estimatedTotal: 449.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '40 mins ago',
+        lastChecked: 'No observation date on file',
         lastCheckedTimestamp: Date.now() - 40 * 60 * 1000
       }
     ],
@@ -1068,11 +1068,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
       requiredFees: 0,
       couponDiscount: 0,
       rebateDiscount: 0,
-      cashbackPercentage: 2.0,
+      cashbackPercentage: 0, // no invented portal rate
       estimatedTotal: 449.00,
       stockStatus: 'IN_STOCK',
-      lastChecked: '15 mins ago',
-      lastCheckedTimestamp: Date.now() - 15 * 60 * 1000,
+      lastChecked: 'No observation date on file',
+      lastCheckedTimestamp: 0,
       isCheapest: true
     },
     similarProducts: [
@@ -1147,11 +1147,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 5.0,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 649.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '10 mins ago',
-        lastCheckedTimestamp: Date.now() - 10 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1169,11 +1169,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         requiredFees: 0,
         couponDiscount: 0,
         rebateDiscount: 0,
-        cashbackPercentage: 1.5,
+        cashbackPercentage: 0, // no invented portal rate
         estimatedTotal: 649.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '18 mins ago',
-        lastCheckedTimestamp: Date.now() - 18 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       },
       {
@@ -1193,8 +1193,8 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
         rebateDiscount: 0,
         estimatedTotal: 649.99,
         stockStatus: 'IN_STOCK',
-        lastChecked: '25 mins ago',
-        lastCheckedTimestamp: Date.now() - 25 * 60 * 1000,
+        lastChecked: 'No observation date on file',
+        lastCheckedTimestamp: 0,
         isCheapest: true
       }
     ],
@@ -1213,11 +1213,11 @@ export const comprehensiveProducts: PriceFinderProduct[] = [
       requiredFees: 0,
       couponDiscount: 0,
       rebateDiscount: 0,
-      cashbackPercentage: 5.0,
+      cashbackPercentage: 0, // no invented portal rate
       estimatedTotal: 649.99,
       stockStatus: 'IN_STOCK',
-      lastChecked: '10 mins ago',
-      lastCheckedTimestamp: Date.now() - 10 * 60 * 1000,
+      lastChecked: 'No observation date on file',
+      lastCheckedTimestamp: 0,
       isCheapest: true
     },
     similarProducts: [
@@ -1282,7 +1282,7 @@ export class PriceFinderService {
     ];
 
     if (!q) {
-      const processed = this.products.slice(0, 6);
+      const processed = this.products.slice(0, 6).map(sanitizePriceFinderProduct);
       return {
         count: processed.length,
         query: '',
@@ -1367,7 +1367,7 @@ export class PriceFinderService {
     }
 
     // Filter listings within matched products
-    const processedProducts = matched.map(prod => {
+    const processedProducts = matched.map(sanitizePriceFinderProduct).map(prod => {
       let filteredListings = [...prod.listings];
 
       if (condition !== 'ALL') {
@@ -1381,7 +1381,7 @@ export class PriceFinderService {
       }
 
       // Re-sort listings by lowest estimated total
-      filteredListings.sort((a, b) => a.estimatedTotal - b.estimatedTotal);
+      filteredListings.sort((a, b) => (a.estimatedTotal ?? Number.POSITIVE_INFINITY) - (b.estimatedTotal ?? Number.POSITIVE_INFINITY));
 
       // Mark the absolute cheapest
       if (filteredListings.length > 0) {
@@ -1403,15 +1403,15 @@ export class PriceFinderService {
     const result: PriceFinderSearchResult = {
       count: processedProducts.length,
       query: rawQuery,
-      retailersCheckedCount: Math.max(retailersCheckedCount, 5),
+      retailersCheckedCount,
       products: processedProducts,
       bestMatch: bestProduct,
       suggestions: defaultSuggestions,
       searchSummary: {
-        totalRetailersChecked: Math.max(retailersCheckedCount, 6),
+        totalRetailersChecked: retailersCheckedCount,
         lowestPriceFound: bestProduct?.cheapestListing?.estimatedTotal || 0,
-        highestPriceFound: bestProduct?.listings[bestProduct.listings.length - 1]?.estimatedTotal || (bestProduct?.cheapestListing?.estimatedTotal || 0) * 1.25,
-        averagePrice: bestProduct?.priceHistory?.thirtyDayAverage || (bestProduct?.cheapestListing?.estimatedTotal || 0) * 1.12,
+        highestPriceFound: bestProduct?.listings[bestProduct.listings.length - 1]?.estimatedTotal || bestProduct?.cheapestListing?.estimatedTotal || 0,
+        averagePrice: bestProduct?.priceHistory?.thirtyDayAverage || bestProduct?.cheapestListing?.estimatedTotal || 0, // no history = no fabricated markup
         maxPotentialSavings: Math.max(0, (bestProduct?.listings[bestProduct.listings.length - 1]?.estimatedTotal || 0) - (bestProduct?.cheapestListing?.estimatedTotal || 0)),
         bestDealRetailer: bestProduct?.cheapestListing?.retailerName || 'Verified Store'
       },
@@ -1428,12 +1428,12 @@ export class PriceFinderService {
   getProductById(id: string): PriceFinderProduct | null {
     // 1. Check direct pre-catalog products
     const found = this.products.find(p => p.id === id);
-    if (found) return found;
+    if (found) return sanitizePriceFinderProduct(found);
 
     // 2. Check cached search results
     for (const entry of this.searchCache.values()) {
       const inCache = entry.data.products.find(p => p.id === id);
-      if (inCache) return inCache;
+      if (inCache) return sanitizePriceFinderProduct(inCache);
     }
 
     // 3. Check domain products
@@ -1450,7 +1450,7 @@ export class PriceFinderService {
       ...findMatchingDomainProducts('ps5')
     ];
     const inDomain = domainList.find(p => p.id === id);
-    if (inDomain) return inDomain;
+    if (inDomain) return sanitizePriceFinderProduct(inDomain);
 
     return null;
   }

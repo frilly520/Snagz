@@ -1,4 +1,4 @@
-import { parseRssFeed } from './xmlParser';
+import { parseRssFeed, observedAtFromRssItem } from './xmlParser';
 import { CollectorResult, RawDiscoveredDeal, RawDiscoveredCoupon } from './types';
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
@@ -192,7 +192,8 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
               description: `Community reported code for: ${title}`,
               source: 'Slickdeals Public RSS Feed',
               sourceUrl: item.link,
-              dateCollected: new Date().toISOString(),
+              dateCollected: observedAtFromRssItem(item), // RSS pubDate; '' = unknown, TTL-expires
+          observedAt: observedAtFromRssItem(item),
               expirationDate: null,
               verificationStatus: 'UNVERIFIED' // Never labeled as verified unless tested at checkout
             });
@@ -200,7 +201,7 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
         }
 
         // Calculate discount percentage
-        let discountDisplay = currentPrice > 0 ? `$${currentPrice.toFixed(2)}` : 'Special Offer';
+        let discountDisplay = currentPrice > 0 ? `$${currentPrice.toFixed(2)}` : 'Price at source';
         if (originalPrice && originalPrice > currentPrice) {
           const pct = Math.round(((originalPrice - currentPrice) / originalPrice) * 100);
           discountDisplay = `${pct}% OFF ($${currentPrice.toFixed(2)})`;
@@ -219,11 +220,9 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
           storeId: storeInfo.id,
           storeDomain: storeInfo.domain,
           storeLogo: storeInfo.logo,
-          // A genuinely free item prices at $0.00 so the display rule (net
-          // exactly $0.00) keeps it in Freebies. Anything else with no
-          // parsed price keeps the $0.01 placeholder so it never reads
-          // as free.
-          currentPrice: isFree ? 0 : (currentPrice || 0.01),
+          // No parsed price = unknown price (0 + NOT_FREE reads as
+          // unknown in dealMoney), never an invented $0.01 placeholder.
+          currentPrice: isFree ? 0 : currentPrice,
           // Never invent a list price: only the source's own regular/MSRP
           // price (when the feed shows two prices) may be used.
           originalPrice: originalPrice || undefined,
@@ -236,8 +235,9 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
           freeClassification,
           source: 'Slickdeals Public RSS Feed',
           sourceUrl: item.link,
-          dateCollected: new Date().toISOString(),
-          expirationDate: isExpired ? new Date().toISOString() : expirationDate,
+          dateCollected: observedAtFromRssItem(item), // RSS pubDate; '' = unknown, TTL-expires
+          observedAt: observedAtFromRssItem(item),
+          expirationDate, // isExpired flag carries it; no invented expiry date
           isExpired,
           verificationStatus: 'COMMUNITY_REPORTED',
           tags: [storeInfo.name, 'Public Feed', couponCode ? 'Promo Code' : 'Markdown']

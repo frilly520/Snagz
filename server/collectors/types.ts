@@ -18,7 +18,10 @@ export interface RawDiscoveredDeal {
   freeClassification?: FreeClassification;
   source: string;
   sourceUrl: string;
+  /** When the source published/observed it (RSS pubDate / API fetch).
+   * '' = unknown; dateless deals then expire by TTL instead of living. */
   dateCollected: string;
+  observedAt?: string;
   expirationDate?: string | null;
   isExpired?: boolean;
   verificationStatus: 'COMMUNITY_REPORTED' | 'SOURCE_VERIFIED' | 'UNVERIFIED';
@@ -39,6 +42,7 @@ export interface RawDiscoveredCoupon {
   source: string;
   sourceUrl: string;
   dateCollected: string;
+  observedAt?: string;
   expirationDate?: string | null;
   verificationStatus: 'UNVERIFIED'; // Never label as verified unless tested at checkout
 }

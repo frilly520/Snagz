@@ -214,8 +214,8 @@ Output the results in the following JSON format:
           rebateDiscount: 0,
           estimatedTotal: itemPrice,
           stockStatus,
-          lastChecked: 'Just verified via Google Search grounding',
-          lastCheckedTimestamp: Date.now(),
+          lastChecked: 'No observation date on file',
+          lastCheckedTimestamp: 0,
           isCheapest: false
         };
 
@@ -258,8 +258,8 @@ Output the results in the following JSON format:
             rebateDiscount: 0,
             estimatedTotal: foundPrice,
             stockStatus: null,     // strictly null if not found
-            lastChecked: 'Just verified via Google Search grounding',
-            lastCheckedTimestamp: Date.now(),
+            lastChecked: 'No observation date on file',
+            lastCheckedTimestamp: 0,
             isCheapest: false
           };
           listings.push(normalizeListingPricing(listing));
@@ -281,7 +281,7 @@ Output the results in the following JSON format:
         if (a.estimatedTotal === null && b.estimatedTotal === null) return 0;
         if (a.estimatedTotal === null) return 1;
         if (b.estimatedTotal === null) return -1;
-        return a.estimatedTotal - b.estimatedTotal;
+        return (a.estimatedTotal ?? Number.POSITIVE_INFINITY) - (b.estimatedTotal ?? Number.POSITIVE_INFINITY);
       });
 
       if (uniqueListings.length > 0 && uniqueListings[0].estimatedTotal !== null) {

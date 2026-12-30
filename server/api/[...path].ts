@@ -90,7 +90,7 @@ export default async function handler(req: any, res: any) {
 
       if (subpath === 'promo-codes') {
         // Dead promo codes are pulled always (user rule Dec 10, 2026).
-        const liveCodes = (db.promoCodes || []).filter(p => !isDeadPromoCode(p));
+        const liveCodes = db.getLivePromoCodes();
         const stores = Array.from(new Set(liveCodes.map(p => p.storeName))).sort();
         const payload = {
           count: liveCodes.length,
@@ -104,7 +104,7 @@ export default async function handler(req: any, res: any) {
 
       if (subpath === 'admin/pipeline/trigger') {
         const summary = await feedManager.runIngestion();
-        const payload = { success: true, message: 'Automated free deals & coupons collection completed', summary };
+        const payload = { success: true, message: 'Automated deals & coupons collection completed', summary };
         if (typeof res.status === 'function') return res.status(200).json(payload);
         res.statusCode = 200;
         return res.end(JSON.stringify(payload));
@@ -115,8 +115,9 @@ export default async function handler(req: any, res: any) {
           status: 'active',
           schedulerIntervalMinutes: 30,
           lastRun: feedManager.getLastRunSummary(),
-          inMemoryDealsCount: db.deals.length,
-          inMemoryCouponsCount: db.promoCodes.length
+          inMemoryDealsCount: db.getLiveCounts().total,
+          cvsDealCount: db.getLiveCounts().cvs,
+          inMemoryCouponsCount: db.getLivePromoCodes().length
         };
         if (typeof res.status === 'function') return res.status(200).json(payload);
         res.statusCode = 200;
@@ -158,10 +159,10 @@ export default async function handler(req: any, res: any) {
 
       if (subpath.startsWith('deals/')) {
         const dealId = subpath.replace('deals/', '');
-        const deal = db.deals.find(d => d.id === dealId);
+        const deal = db.getLiveDeals().find(d => d.id === dealId);
         // Dead deals are pulled always — fall through to Express, which
         // 404s them, instead of serving the corpse here.
-        if (deal && !isDeadDeal(deal)) {
+        if (deal) {
           if (typeof res.status === 'function') return res.status(200).json(deal);
           res.statusCode = 200;
           return res.end(JSON.stringify(deal));
