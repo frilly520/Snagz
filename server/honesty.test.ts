@@ -426,3 +426,51 @@ test('dedupe key: near-duplicate variants collapse, sizes stay distinct', () => 
   const otherStore: any = { ...a, storeId: 'store-walgreens', storeName: 'Walgreens' };
   assert.notEqual(dealDedupeKey(a), dealDedupeKey(otherStore));
 });
+
+test('round2 title pricing: exact live mismatches both directions', () => {
+  assert.equal(titleStatedPrice('CVS Shopping Haul: Pay Only $5.62 for $52.92 Worth of Essentials'), 5.62);
+  assert.equal(titleStatedPrice('Junior Bacon Cheeseburger 1¢ with Purchase at Wendy’s'), 0.01);
+  assert.equal(titleStatedPrice('OLLY Body Scrub $2 Shipped at Amazon'), 2);
+  assert.equal(titleStatedPrice('Kraft Deluxe Mac & Cheese 3-Pack Only $4.70 Shipped on Amazon (Just $1.56 Per Box!)'), 4.7);
+  assert.equal(titleStatedPrice('Dollar General | $6 Off (2) Select Gift Cards In-Store'), null);
+  const cases: [string, number, number][] = [
+    ['CVS Shopping Haul: Pay Only $5.62 for $52.92 Worth of Essentials', 52.92, 5.62],
+    ['Junior Bacon Cheeseburger 1¢ with Purchase at Wendy’s', 1, 0.01],
+    ['OLLY Body Scrub $2 Shipped at Amazon', 4.34, 2],
+    ['Kraft Deluxe Mac & Cheese 3-Pack Only $4.70 Shipped on Amazon (Just $1.56 Per Box!)', 6.72, 4.7],
+  ];
+  for (const [title, bad, good] of cases) {
+    const d: any = sanitizeDeal(baseDeal({ title, currentPrice: bad, estimatedFinalPrice: bad, outOfPocketPrice: bad }), NOW);
+    assert.equal(d.checkoutToday, good, title);
+    assert.equal(d.priceCorrectedFromTitle, true, title);
+  }
+  // Discount mined as price / FREE title charged: unverified, never silent.
+  const dg: any = sanitizeDeal(baseDeal({ title: 'Dollar General | $6 Off (2) Select Gift Cards In-Store', currentPrice: 6, estimatedFinalPrice: 6 }), NOW);
+  assert.equal(dg.checkoutToday, null);
+  assert.match(dg.priceLabel, /\$6\.00 OFF — shelf price not in data/);
+  const tide: any = sanitizeDeal(baseDeal({ title: 'FREE Tide Jumbo To Go Stain Pen at Walmart', currentPrice: 5.97, estimatedFinalPrice: 5.97, outOfPocketPrice: 5.97 }), NOW);
+  assert.equal(tide.checkoutToday, null);
+  assert.match(tide.priceLabel, /FREE per title — checkout price not verified/);
+  assert.notEqual(tide.freeClassification, '$0_FREE');
+  // BOGO / $-off with no price: honest discount label, no invented price.
+  const bogo: any = sanitizeDeal(baseDeal({ title: 'BOGO 50% Mix & Match Vitamins', currentPrice: undefined, estimatedFinalPrice: undefined, originalPrice: undefined }), NOW);
+  assert.equal(bogo.checkoutToday, null);
+  assert.match(bogo.priceLabel, /BOGO 50% OFF — shelf price not in data/);
+  const save5: any = sanitizeDeal(baseDeal({ title: 'Save $5.00 off (2) Laundry', currentPrice: undefined, estimatedFinalPrice: undefined, originalPrice: undefined }), NOW);
+  assert.match(save5.priceLabel, /\$5\.00 OFF — shelf price not in data/);
+  // Earn-back renders when a recipe actually carries delayed value.
+  const earn: any = sanitizeDeal(baseDeal({ title: 'Shampoo at CVS', savingsRecipe: { outOfPocketToday: 6.98, delayedValue: 8, effectiveNetCost: -1.02, coupons: [] } }), NOW);
+  assert.equal(earn.earnBack, 8);
+  assert.match(earn.priceLabel, /Pay \$6\.98, earn \$8\.00 back/);
+});
+
+test('round2 dedupe: repeated size tokens, ANY filler, subset listings', () => {
+  const pop1: any = { storeId: 'store-cvs', storeName: 'CVS Pharmacy', currentPrice: 2.99, title: 'Well Market popcorn 5 oz. 5 oz. — CVS Pharmacy Weekly Ad' };
+  const pop2: any = { storeId: 'store-cvs', storeName: 'CVS Pharmacy', currentPrice: 2.99, title: 'Well Market popcorn 5 oz. — CVS Pharmacy Weekly Ad' };
+  assert.equal(dealDedupeKey(pop1), dealDedupeKey(pop2));
+  const g1: any = { storeId: 'store-cvs', storeName: 'CVS Pharmacy', currentPrice: 4.49, title: 'ANY Garnier Fructis shampoo/conditioner 11.3-13 oz. — CVS Pharmacy Weekly Ad' };
+  const g2: any = { storeId: 'store-cvs', storeName: 'CVS Pharmacy', currentPrice: 4.49, title: 'Garnier Fructis shampoo/conditioner 11.3-13 oz. — CVS Pharmacy Weekly Ad' };
+  assert.equal(dealDedupeKey(g1), dealDedupeKey(g2));
+  const big: any = { ...pop2, title: 'Well Market popcorn 10 oz. — CVS Pharmacy Weekly Ad' };
+  assert.notEqual(dealDedupeKey(pop2), dealDedupeKey(big));
+});

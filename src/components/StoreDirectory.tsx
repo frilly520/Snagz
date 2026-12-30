@@ -21,7 +21,7 @@ import {
 import { Store, Deal, RetailerCategory, SupportedCurrency } from '../types';
 import { CouponCard } from './CouponCard';
 import { getStoreLogoPath } from '../utils/storeLogos';
-import { countDealsForStore, dealBelongsToStore } from './dealTruth';
+import { countDealsForStore, dealBelongsToStore, matchesStoreDealType } from './dealTruth';
 
 interface StoreDirectoryProps {
   stores: Store[];
@@ -112,19 +112,6 @@ export const StoreDirectory: React.FC<StoreDirectoryProps> = ({
   // while the detail view was empty.
   const liveDealCount = (store: Store) => countDealsForStore(deals, store);
   
-  // One predicate for the deal-type sub-tabs, shared by the tab counts and
-  // the filtered grid below, so the counts and the list can never disagree.
-  const matchesStoreDealType = (d: Deal, type: string): boolean => {
-    if (type === 'ALL') return true;
-    // 'WEEKLY_AD_ITEM' / 'STORE_REWARDS' are not in the DealType union, but
-    // the live API data can carry them, so compare as plain strings.
-    if (type === 'WEEKLY_AD') return Boolean(d.isWeeklyAdDeal || d.weeklyAdInfo || (d.dealType as string) === 'WEEKLY_AD_ITEM');
-    if (type === 'DIGITAL_COUPON') return d.dealType === 'DIGITAL_COUPON' || Boolean(d.code);
-    if (type === 'REWARDS') return (d.dealType as string) === 'STORE_REWARDS' || Boolean(d.loyaltyRequired);
-    if (type === 'CLEARANCE') return d.dealType === 'CLEARANCE';
-    return true;
-  };
-
   const selectedStoreDeals = allStoreDeals.filter((d) => matchesStoreDealType(d, storeDealTypeFilter));
 
   // If a store profile is selected:
