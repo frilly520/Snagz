@@ -281,7 +281,7 @@ Output the results in the following JSON format:
         if (a.estimatedTotal === null && b.estimatedTotal === null) return 0;
         if (a.estimatedTotal === null) return 1;
         if (b.estimatedTotal === null) return -1;
-        return a.estimatedTotal - b.estimatedTotal;
+        return (a.estimatedTotal ?? Number.POSITIVE_INFINITY) - (b.estimatedTotal ?? Number.POSITIVE_INFINITY);
       });
 
       if (uniqueListings.length > 0 && uniqueListings[0].estimatedTotal !== null) {

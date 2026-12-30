@@ -338,7 +338,7 @@ const ADDITIONAL_BENCHMARK_PRODUCTS: any[] = [
 ];
 
 ADDITIONAL_BENCHMARK_PRODUCTS.forEach((p: any) => {
-  p.listings.sort((a: any, b: any) => a.estimatedTotal - b.estimatedTotal);
+  p.listings.sort((a: any, b: any) => (a.estimatedTotal ?? Number.POSITIVE_INFINITY) - (b.estimatedTotal ?? Number.POSITIVE_INFINITY));
   p.listings[0].isCheapest = true;
   p.cheapestListing = p.listings[0];
 });

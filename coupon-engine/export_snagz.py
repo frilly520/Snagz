@@ -247,9 +247,11 @@ def stack_to_snagz(stack: dict, now_iso: str) -> dict | None:
         "brand": stack.get("brand"), "category": stack.get("category"),
         "deal_type": "weekly_ad_sale", "zip_code": stack.get("zip_code"),
         "est_shelf_price": stack.get("total_shelf_price"),
-        "net_cost_est": max(stack.get("net_final_cost", 0), 0),
+        # estimatedFinalPrice is checkout-today, never net of delayed value
+        "net_cost_est": stack.get("out_of_pocket") or 0,
         "is_moneymaker": stack.get("is_moneymaker"),
-        "reward_earned": stack.get("total_rewards_earned"),
+        "reward_earned": stack.get("delayed_value")
+            or stack.get("total_rewards_earned"),
         "source_url": "",
     }
     out = deal_to_snagz(fake, now_iso)
@@ -259,8 +261,16 @@ def stack_to_snagz(stack: dict, now_iso: str) -> dict | None:
     qty = stack.get("qty") or 1
     shelf = stack.get("total_shelf_price") or 0
     oop = stack.get("out_of_pocket") or 0
-    rewards = stack.get("total_rewards_earned") or 0
-    net = stack.get("net_final_cost") or 0
+    rewards = stack.get("delayed_store_rewards")
+    if rewards is None:
+        rewards = stack.get("total_rewards_earned") or 0
+    rebates = stack.get("delayed_receipt_rebates") or 0
+    delayed = stack.get("delayed_value")
+    if delayed is None:
+        delayed = round(rewards + rebates, 2)
+    net = stack.get("true_net_cost")
+    if net is None:
+        net = stack.get("net_final_cost") or 0
     out["savingsRecipe"] = {
         "whatToBuy": stack.get("product") or out["title"],
         "quantityRequired": qty,
@@ -273,7 +283,10 @@ def stack_to_snagz(stack: dict, now_iso: str) -> dict | None:
         "rewardsEarned": [],
         "totalRewardsEarned": rewards,
         "cashbackRebates": [],
-        "totalCashbackRebates": 0,
+        "totalCashbackRebates": rebates,
+        "checkoutToday": oop,
+        "delayedValue": delayed,
+        "trueNetCost": net,
         "effectiveNetCost": net,
         "effectiveNetPerUnit": round(net / qty, 2) if qty else net,
         "isMoneyMaker": bool(stack.get("is_moneymaker")),
@@ -283,7 +296,7 @@ def stack_to_snagz(stack: dict, now_iso: str) -> dict | None:
         ],
     }
     if stack.get("is_moneymaker"):
-        out["savingsRecipe"]["moneyMakerAmount"] = round(rewards - oop, 2)
+        out["savingsRecipe"]["moneyMakerAmount"] = round(delayed - oop, 2)
     return out
 
 

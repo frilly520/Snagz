@@ -1381,7 +1381,7 @@ export class PriceFinderService {
       }
 
       // Re-sort listings by lowest estimated total
-      filteredListings.sort((a, b) => a.estimatedTotal - b.estimatedTotal);
+      filteredListings.sort((a, b) => (a.estimatedTotal ?? Number.POSITIVE_INFINITY) - (b.estimatedTotal ?? Number.POSITIVE_INFINITY));
 
       // Mark the absolute cheapest
       if (filteredListings.length > 0) {
@@ -1410,8 +1410,8 @@ export class PriceFinderService {
       searchSummary: {
         totalRetailersChecked: Math.max(retailersCheckedCount, 6),
         lowestPriceFound: bestProduct?.cheapestListing?.estimatedTotal || 0,
-        highestPriceFound: bestProduct?.listings[bestProduct.listings.length - 1]?.estimatedTotal || (bestProduct?.cheapestListing?.estimatedTotal || 0) * 1.25,
-        averagePrice: bestProduct?.priceHistory?.thirtyDayAverage || (bestProduct?.cheapestListing?.estimatedTotal || 0) * 1.12,
+        highestPriceFound: bestProduct?.listings[bestProduct.listings.length - 1]?.estimatedTotal || bestProduct?.cheapestListing?.estimatedTotal || 0,
+        averagePrice: bestProduct?.priceHistory?.thirtyDayAverage || bestProduct?.cheapestListing?.estimatedTotal || 0, // no history = no fabricated markup
         maxPotentialSavings: Math.max(0, (bestProduct?.listings[bestProduct.listings.length - 1]?.estimatedTotal || 0) - (bestProduct?.cheapestListing?.estimatedTotal || 0)),
         bestDealRetailer: bestProduct?.cheapestListing?.retailerName || 'Verified Store'
       },

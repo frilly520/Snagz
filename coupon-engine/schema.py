@@ -64,6 +64,12 @@ class CouponDeal(BaseModel):
     reward_earned: float = 0.0
     reward_type: Optional[str] = None
 
+    # Fine-print terms (parsed in parsers/fine_print.py, merged onto deal)
+    limit: Optional[int] = None
+    exclusions: List[str] = Field(default_factory=list)
+    bogo: bool = False
+    bogo_percent: float = 0.0
+
     est_shelf_price: Optional[float] = None
     net_cost_est: Optional[float] = None
     fine_print: str = ""
@@ -128,8 +134,16 @@ class StackedScenario(BaseModel):
     total_shelf_price: float = 0.0
     total_coupons_off: float = 0.0
     out_of_pocket: float = 0.0
-    total_rewards_earned: float = 0.0
-    net_final_cost: float = 0.0
+    # Stage 2 split: checkout today vs delayed value. Store rewards are
+    # spendable at that store later; receipt rebates (Ibotta/Fetch) are
+    # cash back from a third party and are NOT store currency.
+    checkout_today: float = 0.0
+    delayed_store_rewards: float = 0.0
+    delayed_receipt_rebates: float = 0.0
+    delayed_value: float = 0.0
+    true_net_cost: float = 0.0
+    total_rewards_earned: float = 0.0  # store rewards only (compat)
+    net_final_cost: float = 0.0        # == true_net_cost (compat)
     is_moneymaker: bool = False
     is_freebie: bool = False
 
@@ -138,9 +152,14 @@ class StackedScenario(BaseModel):
         if not self.stack_id:
             raw = f"{self.store}|{self.product}|{'|'.join(sorted(self.deal_ids))}|{self.qty}"
             self.stack_id = hashlib.sha256(raw.encode("utf-8")).hexdigest()[:24]
-        self.net_final_cost = round(self.out_of_pocket - self.total_rewards_earned, 2)
-        self.is_moneymaker = self.total_rewards_earned > self.out_of_pocket and self.total_rewards_earned > 0
-        self.is_freebie = self.out_of_pocket <= 0.0
+        self.checkout_today = round(self.out_of_pocket, 2)
+        self.delayed_value = round(
+            self.delayed_store_rewards + self.delayed_receipt_rebates, 2)
+        self.total_rewards_earned = round(self.delayed_store_rewards, 2)
+        self.true_net_cost = round(self.checkout_today - self.delayed_value, 2)
+        self.net_final_cost = self.true_net_cost
+        self.is_moneymaker = self.delayed_value > self.checkout_today and self.delayed_value > 0
+        self.is_freebie = self.checkout_today <= 0.0
         return self
 
 
@@ -152,7 +171,8 @@ class RollingStep(BaseModel):
     coupons_off: float = 0.0
     rewards_applied: float = 0.0   # rewards from earlier steps spent here
     cash_out_of_pocket: float = 0.0
-    rewards_earned: float = 0.0
+    rewards_earned: float = 0.0  # store rewards only; these can roll
+    receipt_rebates_earned: float = 0.0  # delayed cash back; never rolls
     reward_type: Optional[str] = None
 
 
@@ -165,7 +185,8 @@ class RollingTransactionPlan(BaseModel):
     steps: List[RollingStep] = Field(default_factory=list)
     total_shelf_price: float = 0.0
     total_cash_oop: float = 0.0
-    total_rewards_earned: float = 0.0
+    total_rewards_earned: float = 0.0  # store rewards only
+    total_receipt_rebates: float = 0.0
     total_value: float = 0.0       # shelf value obtained
     net_final_cost: float = 0.0    # cash OOP - leftover rewards
     summary: str = ""

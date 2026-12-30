@@ -318,6 +318,14 @@ export interface DealSavingsRecipe {
   // Effective Net Cost (Out of pocket - Rewards - Rebates)
   effectiveNetCost: number;
   effectiveNetPerUnit: number;
+
+  // Stage 2 math-core split: checkout today vs delayed value vs true net.
+  // effectiveNetCost === trueNetCost; outOfPocketToday === checkoutToday.
+  checkoutToday?: number;
+  delayedValue?: number;
+  trueNetCost?: number;
+  rejectedComponents?: { title: string; reason: string }[];
+  stackWarnings?: string[];
   
   // Money Maker Detection
   isMoneyMaker: boolean; // True if effectiveNetCost < 0
@@ -1025,7 +1033,12 @@ export interface PriceFinderListing {
   couponDiscount: number;
   rebateDiscount: number;
   cashbackPercentage?: number;
+  // Checkout total incl. shipping/fees, minus coupon only (never rebates).
+  // Null when shipping is unknown — unknown shipping is not $0 shipping.
   estimatedTotal: number | null;
+  checkoutTotal?: number | null;
+  delayedRebate?: number;
+  trueNetTotal?: number | null;
   stockStatus: PriceFinderStockStatus | null;
   lastChecked: string;
   lastCheckedTimestamp: number;

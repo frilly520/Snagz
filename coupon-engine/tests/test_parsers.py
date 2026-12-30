@@ -87,10 +87,16 @@ def test_stacker_moneymaker():
     stacks = build_stacks(deals)
     assert stacks, "expected at least one stack"
     top = stacks[0]
-    # shelf 6.00 - 2.00 coupon = 4.00 OOP; rewards 1.50 + 4.00 = 5.50 > OOP
-    assert top.out_of_pocket == 4.00, top
-    assert top.total_rewards_earned == 5.50, top
+    # shelf 6.00 - 2.00 coupon = 4.00 checkout today. Delayed value is
+    # 4.00 store ExtraBucks + 1.50 Ibotta receipt rebate = 5.50, kept
+    # separate: total_rewards_earned is store rewards only.
+    assert top.out_of_pocket == 4.00 and top.checkout_today == 4.00, top
+    assert top.delayed_store_rewards == 4.00, top
+    assert top.delayed_receipt_rebates == 1.50, top
+    assert top.total_rewards_earned == 4.00, top
+    assert top.delayed_value == 5.50 and top.true_net_cost == -1.50, top
     assert top.is_moneymaker and top.net_final_cost == -1.50, top
+    assert not top.is_freebie, top  # checkout today is $4, not free
     print(f"stacker moneymaker: OK (OOP ${top.out_of_pocket}, "
           f"rewards ${top.total_rewards_earned}, net ${top.net_final_cost})")
 
