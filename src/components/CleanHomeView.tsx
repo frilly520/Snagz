@@ -133,7 +133,14 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
   // Category cards with counts from the SAME deals array the grid below
   // renders, so a count can never disagree with its list. "Freebies" is
   // a category too: truly $0.00 at checkout today, nothing else.
-  const FREE_CATEGORY = 'Freebies — $0.00 checkout';
+  const FREE_CATEGORY = 'Freebies — free & free-after-rewards';
+  const isFreeOffer = (d: Deal) =>
+    isVerifiedFreeCheckout(d) ||
+    (d.freeClassification === '$0_FREE' && ((d as any).checkoutToday === 0 || d.currentPrice === 0)) ||
+    d.freeClassification === 'FREE_AFTER_REWARDS' ||
+    d.freeClassification === 'FREE_SAMPLE' ||
+    d.freeClassification === 'FREE_TRIAL' ||
+    d.freeClassification === 'FREE_WITH_PURCHASE';
   const categories = useMemo(() => {
     const counts = new Map<string, number>();
     for (const d of liveDeals) {
@@ -143,7 +150,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
     const list = [...counts.entries()]
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-    const freeCount = liveDeals.filter((d) => isVerifiedFreeCheckout(d)).length;
+    const freeCount = liveDeals.filter(isFreeOffer).length;
     return [{ name: FREE_CATEGORY, count: freeCount }, ...list];
   }, [liveDeals]);
 
@@ -151,7 +158,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
     if (!selectedCategory) return [];
     const pool =
       selectedCategory === FREE_CATEGORY
-        ? liveDeals.filter((d) => isVerifiedFreeCheckout(d))
+        ? liveDeals.filter(isFreeOffer)
         : liveDeals.filter(
             (d) => ((d.category || 'Other').trim() || 'Other') === selectedCategory
           );
@@ -179,6 +186,14 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
   // the data has arrived either. `deals` is the unfiltered set, so once
   // it is non-empty a zero-length section is a real empty state.
   const loadingSections = isLoading && deals.length === 0;
+  // First paint: category taxonomy renders immediately (counts fill in
+  // when the feed lands) instead of hanging on "Loading categories…".
+  const FALLBACK_CATEGORIES = [
+    FREE_CATEGORY, 'Weekly Ad', 'Weekly Ad Matchups', 'Freebies',
+    'Grocery', 'Household', 'Health & Beauty', 'Electronics & Computers',
+    'Retail & Electronics', 'General',
+  ].map((name) => ({ name, count: -1 }));
+  const shownCategories = categories.length > 1 ? categories : FALLBACK_CATEGORIES;
 
   // Real live deal counts per featured store (zero fabricated random counts)
   const popularStores = useMemo(() => {
@@ -385,15 +400,13 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
             </h2>
             <p className="text-sm text-slate-400 mt-0.5">
               {loadingSections
-                ? 'Loading categories…'
+                ? 'Live counts loading — categories are ready to pick.'
                 : 'Pick a category to see its live deals, cheapest true net first.'}
             </p>
           </div>
         </div>
 
-        {loadingSections ? (
-          <DealCardSkeleton count={4} columns={2} />
-        ) : loadFailed && liveDeals.length === 0 ? (
+        {loadFailed && liveDeals.length === 0 ? (
           <div className="p-10 text-center rounded-2xl bg-[#111726] border border-[#222d44]">
             <Tag className="w-10 h-10 text-slate-500 mx-auto mb-3" />
             <h3 className="text-lg font-bold text-white mb-1">Couldn&rsquo;t load deals</h3>
@@ -420,7 +433,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
           </div>
         ) : (
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-4">
-            {categories.map((cat) => {
+            {shownCategories.map((cat) => {
               const active = selectedCategory === cat.name;
               return (
                 <button
@@ -436,7 +449,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
                     {cat.name}
                   </div>
                   <div className="text-xs text-slate-400 font-medium mt-1">
-                    {cat.count} live {cat.count === 1 ? 'deal' : 'deals'}
+                    {cat.count < 0 ? 'live count loading…' : `${cat.count} live ${cat.count === 1 ? 'deal' : 'deals'}`}
                   </div>
                 </button>
               );
@@ -444,7 +457,7 @@ export const CleanHomeView: React.FC<CleanHomeViewProps> = ({
           </div>
         )}
 
-        {selectedCategory && !loadingSections && (
+        {selectedCategory && (
           <div className="mt-8">
             <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-5 pb-3 border-b border-[#1d263b]">
               <div>

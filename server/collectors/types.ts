@@ -16,6 +16,11 @@ export interface RawDiscoveredDeal {
   productImage?: string;
   couponCode?: string;
   freeClassification?: FreeClassification;
+  checkoutToday?: number;
+  earnBack?: number;
+  earnProvider?: string;
+  netCost?: number;
+  freeRequirementNote?: string;
   source: string;
   sourceUrl: string;
   /** When the source published/observed it (RSS pubDate / API fetch).

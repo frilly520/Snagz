@@ -37,6 +37,7 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
   const categories = [
     { id: 'ALL', label: 'All Free Offers' },
     { id: '$0_FREE', label: '$0 100% Free' },
+    { id: 'FREE_AFTER_REWARDS', label: 'Free After Rewards' },
     { id: 'FREE_WITH_PURCHASE', label: 'Free w/ Purchase' },
     { id: 'FREE_TRIAL', label: 'Free Trials' },
     { id: 'FREE_SAMPLE', label: 'Free Samples' },
@@ -61,7 +62,16 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
     // of its classification tag; counts can never disagree.
     if (isVerifiedFreeCheckout(d)) return true;
     if (d.freeClassification === 'NOT_FREE') return false;
-    if (d.freeClassification === '$0_FREE') return false; // claimed free, not verified $0
+    if (d.freeClassification === '$0_FREE') {
+      // $0 checkout per sanitized payload (source-classified freebie);
+      // dated-verified ones already returned true above.
+      return (d as any).checkoutToday === 0 || d.currentPrice === 0;
+    }
+    if (d.freeClassification === 'FREE_AFTER_REWARDS') {
+      const earn = (d as any).earnBack;
+      const net = (d as any).netCost;
+      return typeof earn === 'number' && earn > 0 && typeof net === 'number' && net <= 0.25;
+    }
     if (d.freeClassification === 'NEARLY_FREE') {
       const net = getDealNetPrice(d);
       return net !== undefined && net > 0 && net < 1;
@@ -87,7 +97,7 @@ export const FreeDealsHub: React.FC<FreeDealsHubProps> = ({
             Freebies, Samples &amp; $0 Promotions
           </h1>
           <p className="text-sm sm:text-base text-slate-300 mt-1.5 leading-relaxed">
-            Only the <strong className="text-white">$0 100% Free</strong> tab is truly $0 at checkout. Free-with-Purchase, Free Trials, samples and free-shipping offers cost money or require a commitment — they are labeled as what they are, and expired offers are pulled.
+            Only the <strong className="text-white">$0 100% Free</strong> tab is truly $0 at checkout. <strong className="text-white">Free After Rewards</strong> means pay today, earn it back in ExtraBucks/Register Rewards/rebates — pay/earn/net is on every card. Trials, samples and free-with-purchase are labeled as what they are, and expired offers are pulled.
           </p>
 
           <div className="flex flex-wrap items-center gap-4 mt-4 text-sm text-slate-300">

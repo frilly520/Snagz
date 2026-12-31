@@ -2,9 +2,12 @@ import { parseRssFeed, observedAtFromRssItem } from './xmlParser';
 import { CollectorResult, RawDiscoveredDeal } from './types';
 import {
   COLLECTOR_USER_AGENT,
+  classifyFreeOffer,
+  extractCentsPrice,
   extractExpiryDate,
   extractFirstPrice,
   fetchWithTimeout,
+  resolveProductUrl,
   stripHtml
 } from './matchupParser';
 
@@ -16,13 +19,18 @@ const STORE_FEEDS: { slug: string; storeId: string; storeName: string; domain: s
   { slug: 'cvs', storeId: 'store-cvs', storeName: 'CVS Pharmacy', domain: 'cvs.com', logo: 'https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?auto=format&fit=crop&w=120&h=120&q=80' },
   { slug: 'walgreens', storeId: 'store-walgreens', storeName: 'Walgreens', domain: 'walgreens.com', logo: 'https://images.unsplash.com/photo-1587854692152-cbe660dbde88?auto=format&fit=crop&w=120&h=120&q=80' },
   { slug: 'target', storeId: 'store-target', storeName: 'Target', domain: 'target.com', logo: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80' },
-  { slug: 'dollar-general', storeId: 'store-dollargeneral', storeName: 'Dollar General', domain: 'dollargeneral.com', logo: 'https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80' }
+  { slug: 'dollar-general', storeId: 'store-dollargeneral', storeName: 'Dollar General', domain: 'dollargeneral.com', logo: 'https://images.unsplash.com/photo-1534452203293-494d7ddbf7e0?auto=format&fit=crop&w=120&h=120&q=80' },
+  // Verified live Dec 31, 2026: walmart/family-dollar/kroger feeds return
+  // 25 fresh items each. (hy-vee/aldi/menards slugs 404; dollar-tree empty.)
+  { slug: 'walmart', storeId: 'store-walmart', storeName: 'Walmart', domain: 'walmart.com', logo: 'https://images.unsplash.com/photo-1580910051074-3eb694886505?auto=format&fit=crop&w=120&h=120&q=80' },
+  { slug: 'family-dollar', storeId: 'store-familydollar', storeName: 'Family Dollar', domain: 'familydollar.com', logo: '' },
+  { slug: 'kroger', storeId: 'store-kroger', storeName: 'Kroger', domain: 'kroger.com', logo: '' }
 ];
 
-const MAX_ARTICLES_PER_FEED = 6;
+const MAX_ARTICLES_PER_FEED = 10;
 const FETCH_TIMEOUT_MS = 8000;
 
-async function fetchArticleText(url: string): Promise<string | null> {
+async function fetchArticle(url: string): Promise<{ text: string; html: string } | null> {
   try {
     const res = await fetchWithTimeout(url, FETCH_TIMEOUT_MS, {
       'User-Agent': COLLECTOR_USER_AGENT,
@@ -32,8 +40,9 @@ async function fetchArticleText(url: string): Promise<string | null> {
     const html = await res.text();
     // Article body only: drop header/footer/nav noise before stripping.
     const bodyMatch = html.match(/<article[\s\S]*?<\/article>/i) || html.match(/<main[\s\S]*?<\/main>/i);
-    const text = stripHtml(bodyMatch ? bodyMatch[0] : html);
-    return text.length > 80 ? text : null;
+    const bodyHtml = bodyMatch ? bodyMatch[0] : html;
+    const text = stripHtml(bodyHtml);
+    return text.length > 80 ? { text, html: bodyHtml } : null;
   } catch {
     return null;
   }
@@ -60,17 +69,20 @@ export async function fetchSouthernSaversDeals(): Promise<CollectorResult> {
       }
       const items = parseRssFeed(await res.text());
 
-      // Only items with a price in the title are real deals; cap the
-      // (heavier) article fetches per feed.
-      const priced = items.filter((i) => extractFirstPrice(i.title) !== undefined).slice(0, MAX_ARTICLES_PER_FEED);
-      const articleTexts = await Promise.all(priced.map((i) => (i.link ? fetchArticleText(i.link) : Promise.resolve(null))));
+      // Priced items AND free/cents/free-after-rewards items are deals.
+      // (Skipping no-$ posts dropped every freebie — Dec 31, 2026 fix.)
+      const priced = items
+        .filter((i) => extractFirstPrice(i.title) !== undefined || extractCentsPrice(i.title) !== undefined || classifyFreeOffer(i.title, stripHtml(i.description || '')) !== null)
+        .slice(0, MAX_ARTICLES_PER_FEED);
+      const articles = await Promise.all(priced.map((i) => (i.link ? fetchArticle(i.link) : Promise.resolve(null))));
 
       priced.forEach((item, idx) => {
-        const currentPrice = extractFirstPrice(item.title);
-        if (currentPrice === undefined) return;
         const excerpt = stripHtml(item.description || '');
-        const articleText = articleTexts[idx];
+        const article = articles[idx];
+        const articleText = article?.text;
         const fullText = articleText || excerpt;
+        const verdict = classifyFreeOffer(item.title, fullText);
+        const currentPrice = verdict?.checkoutToday ?? extractFirstPrice(item.title) ?? extractCentsPrice(item.title) ?? 0;
         // Expiry only from a date the source itself prints — never invented.
         const expirationDate = extractExpiryDate(fullText) || extractExpiryDate(excerpt);
         const description = (articleText || excerpt).substring(0, 600);
@@ -83,12 +95,18 @@ export async function fetchSouthernSaversDeals(): Promise<CollectorResult> {
           storeDomain: feed.domain,
           storeLogo: feed.logo,
           currentPrice,
-          discountDisplay: `$${currentPrice.toFixed(2)} at ${feed.storeName}`,
-          dealType: 'sale',
-          category: 'Weekly Ad Matchups',
-          targetUrl: item.link,
+          discountDisplay: verdict ? verdict.note : `$${currentPrice.toFixed(2)} at ${feed.storeName}`,
+          dealType: verdict ? 'free_offer' : 'sale',
+          category: verdict ? 'Freebies' : 'Weekly Ad Matchups',
+          // Link rule: actual product/store offer, never the source post.
+          targetUrl: resolveProductUrl({ articleHtml: article?.html, storeDomain: feed.domain, storeName: feed.storeName, title: item.title }),
           productImage: item.thumbnailUrl || feed.logo,
-          freeClassification: currentPrice === 0 ? '$0_FREE' : 'NOT_FREE',
+          freeClassification: verdict?.classification || (currentPrice === 0 ? '$0_FREE' : 'NOT_FREE'),
+          checkoutToday: verdict?.checkoutToday,
+          earnBack: verdict?.earnBack,
+          earnProvider: verdict?.earnProvider,
+          netCost: verdict?.netCost,
+          freeRequirementNote: verdict?.note,
           source: 'Southern Savers Per-Store RSS',
           sourceUrl: item.link,
           dateCollected: observedAtFromRssItem(item), // RSS pubDate; '' = unknown, TTL-expires

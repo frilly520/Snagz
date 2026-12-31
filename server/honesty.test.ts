@@ -474,3 +474,69 @@ test('round2 dedupe: repeated size tokens, ANY filler, subset listings', () => {
   const big: any = { ...pop2, title: 'Well Market popcorn 10 oz. — CVS Pharmacy Weekly Ad' };
   assert.notEqual(dealDedupeKey(pop2), dealDedupeKey(big));
 });
+
+// --- Dec 31, 2026 freebies/all-sources round ---
+import { classifyFreeOffer, extractEarnBack, resolveProductUrl, isSourceSiteUrl } from './collectors/matchupParser';
+import { isSourceSiteLink } from '../src/utils/dealHonesty';
+
+test('FREE headline with no price classifies $0_FREE', () => {
+  const v = classifyFreeOffer('Starbucks FREE Protein Cold Foam January 1st–4th', 'Redeem in the app');
+  assert.equal(v?.classification, '$0_FREE');
+  assert.equal(v?.checkoutToday, 0);
+});
+
+test('free after ExtraBucks is FREE_AFTER_REWARDS with pay/earn/net, never FREE', () => {
+  const v = classifyFreeOffer(
+    'Colgate Toothpaste $3.99 at CVS',
+    'Pay $3.99, get $4 ExtraBucks. Free after ExtraBucks, final cost FREE.'
+  );
+  assert.equal(v?.classification, 'FREE_AFTER_REWARDS');
+  assert.equal(v?.earnBack, 4);
+  assert.ok((v?.netCost ?? 99) <= 0.25);
+});
+
+test('cents price is NEARLY_FREE', () => {
+  const v = classifyFreeOffer('Candy Bar 89¢ at Dollar General', '');
+  assert.equal(v?.classification, 'NEARLY_FREE');
+  assert.equal(v?.checkoutToday, 0.89);
+});
+
+test('sample kit and trial classify honestly', () => {
+  assert.equal(classifyFreeOffer('Score a FREE Wellness Sample Kit at Target', '')?.classification, 'FREE_SAMPLE');
+  assert.equal(classifyFreeOffer('Get 3 FREE Audiobooks with Audiobooks.com Trial!', '')?.classification, 'FREE_TRIAL');
+});
+
+test('earn-back extraction: register rewards / ibotta', () => {
+  assert.equal(extractEarnBack('Get $5 Register Rewards when you buy 2')?.amount, 5);
+  assert.equal(extractEarnBack('$1.50 Ibotta cash back offer')?.amount, 1.5);
+});
+
+test('link rule: destination is product/store, never source site', () => {
+  const url = resolveProductUrl({
+    articleHtml: '<a href="https://hip2save.com/other-post">more</a> <a href="https://www.target.com/p/wellness-kit/-/A-123">Shop now</a>',
+    storeDomain: 'target.com', storeName: 'Target', title: 'FREE Wellness Sample Kit at Target',
+  });
+  assert.ok(url.includes('target.com/p/'));
+  assert.equal(isSourceSiteUrl('https://hip2save.com/x'), true);
+  assert.equal(isSourceSiteLink('https://www.southernsavers.com/cvs-deal'), true);
+  const fallback = resolveProductUrl({ storeDomain: 'cvs.com', storeName: 'CVS Pharmacy', title: 'Colgate Toothpaste $3.99 at CVS' });
+  assert.ok(fallback.startsWith('https://www.cvs.com/search'));
+});
+
+test('sanitize replaces source-site targetUrl with retailer search', () => {
+  const d = sanitizeDeal(baseDeal({
+    title: 'Colgate Toothpaste at CVS', storeName: 'CVS Pharmacy', storeDomain: 'cvs.com',
+    targetUrl: 'https://hip2save.com/colgate-deal', directMerchantUrl: 'https://hip2save.com/colgate-deal',
+    currentPrice: 3.99, estimatedFinalPrice: 3.99,
+  }), NOW);
+  assert.ok(!isSourceSiteLink(d.targetUrl));
+  assert.ok(String(d.targetUrl).includes('cvs.com/search'));
+});
+
+test('dealMoney explicit pay/earn/net split', () => {
+  const m = dealMoney({ checkoutToday: 3.99, earnBack: 4, netCost: -0.01, currentPrice: 3.99, estimatedFinalPrice: -0.01, freeClassification: 'FREE_AFTER_REWARDS' });
+  assert.equal(m.checkoutToday, 3.99);
+  assert.equal(m.earnBack, 4);
+  assert.equal(m.isTrulyFree, false);
+  assert.match(m.label, /Pay \$3\.99, earn \$4\.00 back/);
+});

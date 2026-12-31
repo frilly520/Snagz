@@ -171,6 +171,24 @@ export function dealMoney(d: any): DealMoney {
   let checkout: number | null = null;
   let earn: number | null = null;
   let net: number | null = null;
+  // Explicit pay/earn/net from a matchup/freebie source (Dec 31, 2026):
+  // checkoutToday is what leaves your pocket today; earnBack arrives
+  // later; net = checkout - earn. Never collapse earn into checkout.
+  if (!r && typeof d?.checkoutToday === 'number' && Number.isFinite(d.checkoutToday)
+      && typeof d?.earnBack === 'number' && Number.isFinite(d.earnBack) && d.earnBack > 0) {
+    checkout = d.checkoutToday;
+    earn = d.earnBack;
+    net = typeof d.netCost === 'number' && Number.isFinite(d.netCost)
+      ? d.netCost
+      : Math.round((checkout - earn) * 100) / 100;
+    const isTrulyFreeX = checkout === 0;
+    return {
+      checkoutToday: checkout, earnBack: earn, net, isTrulyFree: isTrulyFreeX,
+      label: checkout === 0
+        ? `$0 at checkout, earn ${money2(earn)} back (net ${money2(net)})`
+        : `Pay ${money2(checkout)}, earn ${money2(earn)} back (net ${money2(net)})`,
+    };
+  }
   if (r && typeof r.outOfPocketToday === 'number' && Number.isFinite(r.outOfPocketToday)) {
     checkout = r.outOfPocketToday;
     earn =
@@ -287,11 +305,22 @@ export function cvsClipLink(d: any): OutboundLink | null {
  * first, then clip, merchant, source. URLs are passed through untouched —
  * affiliate tags/sub-IDs are never stripped.
  */
+const SOURCE_SITE_RE = /(^|\.)(hip2save|southernsavers|moneysavingmom|freestufffinder|thekrazycouponlady|krazycouponlady|dealnews|slickdeals|dontpayfull|couponfollow|retailmenot|gamerpower|cheapshark)\.(com|net)$/i;
+export function isSourceSiteLink(url: unknown): boolean {
+  if (typeof url !== 'string' || !/^https?:\/\//i.test(url)) return false;
+  try { return SOURCE_SITE_RE.test(new URL(url).hostname.toLowerCase()); } catch { return false; }
+}
+
 export function outboundLinksForDeal(d: any): OutboundLink[] {
   const links: OutboundLink[] = [];
   const seen = new Set<string>();
   const push = (url: unknown, kind: OutboundLink['kind'], label: string) => {
     if (typeof url !== 'string' || !/^https?:\/\//i.test(url) || seen.has(url)) return;
+    // Link rule (Dec 31, 2026): a deal click goes to the actual
+    // product/store offer, NEVER back to the editorial source site.
+    // Source links are attribution only and are not outbound destinations.
+    if (kind !== 'source' && isSourceSiteLink(url)) return;
+    if (kind === 'source') return;
     seen.add(url);
     const network = affiliateNetworkForUrl(url);
     links.push({ url, kind: network ? 'affiliate' : kind, label, isAffiliateLink: !!network, affiliateNetwork: network || undefined });
@@ -608,6 +637,36 @@ export function sanitizeDeal<T extends Record<string, any>>(input: T, now: numbe
   // --- FREE honesty ---
   if (d.freeClassification === '$0_FREE' && !money.isTrulyFree) {
     d.freeClassification = 'NOT_FREE';
+  }
+  if (d.freeClassification === 'NEARLY_FREE' && !(money.checkoutToday !== null && money.checkoutToday > 0 && money.checkoutToday < 1)) {
+    d.freeClassification = 'NOT_FREE';
+  }
+  // FREE_AFTER_REWARDS only when earn-back actually brings net to ~$0.
+  if (d.freeClassification === 'FREE_AFTER_REWARDS'
+      && !((money.earnBack ?? 0) > 0 && money.net !== null && money.net <= 0.25)) {
+    d.freeClassification = money.checkoutToday !== null && money.checkoutToday > 0 && money.checkoutToday < 1
+      ? 'NEARLY_FREE' : 'NOT_FREE';
+  }
+  // Link rule enforcement at serve time (covers snapshot/seed deals whose
+  // stored targetUrl is a source article): destination becomes the
+  // retailer's product search, or its homepage. Never the source site.
+  if (isSourceSiteLink(d.targetUrl) || isSourceSiteLink(d.directMerchantUrl)) {
+    const domain = String(d.storeDomain || '').toLowerCase().replace(/^www\./, '');
+    const q = encodeURIComponent(String(d.title || '').replace(/[^a-z0-9 ]/gi, ' ').replace(/\s+/g, ' ').trim().split(' ').slice(0, 8).join(' '));
+    const searchByDomain: Record<string, string> = {
+      'cvs.com': `https://www.cvs.com/search?searchTerm=${q}`,
+      'walgreens.com': `https://www.walgreens.com/store/c/search/product-search.jsp?Ntt=${q}`,
+      'target.com': `https://www.target.com/s?searchTerm=${q}`,
+      'walmart.com': `https://www.walmart.com/search?q=${q}`,
+      'dollargeneral.com': `https://www.dollargeneral.com/search.html?query=${q}`,
+      'amazon.com': `https://www.amazon.com/s?k=${q}`,
+      'kohls.com': `https://www.kohls.com/search.jsp?search=${q}`,
+      'macys.com': `https://www.macys.com/shop/featured/${q}`,
+    };
+    const dest = searchByDomain[domain]
+      || (domain && !SOURCE_SITE_RE.test(domain) ? `https://www.${domain}/` : `https://www.google.com/search?q=${encodeURIComponent(`${d.storeName || ''} ${d.title || ''}`.trim())}`);
+    d.targetUrl = dest;
+    d.directMerchantUrl = dest;
   }
   if (money.checkoutToday !== null && money.checkoutToday > 0 && (money.earnBack ?? 0) > 0) {
     d.freeRequirementNote = `${money.label} — not free at checkout; rewards/rebates arrive later.`;

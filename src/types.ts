@@ -9,6 +9,7 @@ export type VerificationStatus =
 
 export type FreeClassification =
   | '$0_FREE'
+  | 'FREE_AFTER_REWARDS'
   | 'FREE_WITH_PURCHASE'
   | 'FREE_TRIAL'
   | 'FREE_SHIPPING'

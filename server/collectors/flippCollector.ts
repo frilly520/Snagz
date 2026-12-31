@@ -1,4 +1,5 @@
 import { CollectorResult, RawDiscoveredDeal } from './types';
+import { retailerSearchUrl } from './matchupParser';
 
 const USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
 
@@ -82,7 +83,25 @@ const TARGET_MERCHANTS: TargetMerchant[] = [
     domain: 'target.com',
     logo: 'https://images.unsplash.com/photo-1578916171728-46686eac8d58?auto=format&fit=crop&w=120&h=120&q=80',
     weeklyAdUrl: 'https://www.target.com/weekly-ad'
-  }
+  },
+  // Every other merchant Flipp serves for ZIP 50021 (verified live
+  // Dec 31, 2026: 20 merchants incl. these; Walmart had no flyer that day).
+  { merchant: 'Hy-Vee', id: 'store-hyvee', name: 'Hy-Vee', domain: 'hy-vee.com', logo: '', weeklyAdUrl: 'https://www.hy-vee.com/deals' },
+  { merchant: 'ALDI', id: 'store-aldi', name: 'ALDI', domain: 'aldi.us', logo: '', weeklyAdUrl: 'https://www.aldi.us/en/weekly-specials/' },
+  { merchant: 'Family Dollar', id: 'store-familydollar', name: 'Family Dollar', domain: 'familydollar.com', logo: '', weeklyAdUrl: 'https://www.familydollar.com/deals' },
+  { merchant: 'Menards', id: 'store-menards', name: 'Menards', domain: 'menards.com', logo: '', weeklyAdUrl: 'https://www.menards.com/main/weekly-ad.html' },
+  { merchant: 'Home Depot', id: 'store-homedepot', name: 'The Home Depot', domain: 'homedepot.com', logo: '', weeklyAdUrl: 'https://www.homedepot.com/c/Savings_Center' },
+  { merchant: "Lowe's", id: 'store-lowes', name: "Lowe's", domain: 'lowes.com', logo: '', weeklyAdUrl: 'https://www.lowes.com/l/savings' },
+  { merchant: 'JCPenney', id: 'store-jcpenney', name: 'JCPenney', domain: 'jcpenney.com', logo: '', weeklyAdUrl: 'https://www.jcpenney.com/g/sale' },
+  { merchant: 'Hobby Lobby', id: 'store-hobbylobby', name: 'Hobby Lobby', domain: 'hobbylobby.com', logo: '', weeklyAdUrl: 'https://www.hobbylobby.com/Weekly-Ad' },
+  { merchant: 'Fareway', id: 'store-fareway', name: 'Fareway', domain: 'fareway.com', logo: '', weeklyAdUrl: 'https://www.fareway.com/weekly-ad' },
+  { merchant: 'Fresh Thyme Market', id: 'store-freshthyme', name: 'Fresh Thyme Market', domain: 'freshthyme.com', logo: '', weeklyAdUrl: 'https://www.freshthyme.com/weekly-ad' },
+  { merchant: 'Michaels USA', id: 'store-michaels', name: 'Michaels', domain: 'michaels.com', logo: '', weeklyAdUrl: 'https://www.michaels.com/coupons' },
+  { merchant: 'Ace Hardware', id: 'store-ace', name: 'Ace Hardware', domain: 'acehardware.com', logo: '', weeklyAdUrl: 'https://www.acehardware.com/deals' },
+  { merchant: 'Fleet Farm', id: 'store-fleetfarm', name: 'Fleet Farm', domain: 'fleetfarm.com', logo: '', weeklyAdUrl: 'https://www.fleetfarm.com/weekly-ad' },
+  { merchant: 'Bomgaars', id: 'store-bomgaars', name: 'Bomgaars', domain: 'bomgaars.com', logo: '', weeklyAdUrl: 'https://www.bomgaars.com/weekly-ad' },
+  { merchant: "Dunham's Sports", id: 'store-dunhams', name: "Dunham's Sports", domain: 'dunhamssports.com', logo: '', weeklyAdUrl: 'https://www.dunhamssports.com/weekly-ad' },
+  { merchant: 'Health Mart Pharmacy', id: 'store-healthmart', name: 'Health Mart Pharmacy', domain: 'healthmart.com', logo: '', weeklyAdUrl: 'https://www.healthmart.com/weekly-ad' }
 ];
 
 /**
@@ -243,12 +262,23 @@ export async function fetchFlippWeeklyAds(): Promise<CollectorResult> {
         if (added >= MAX_ITEMS_PER_MERCHANT) break;
         const price = item.price ? parseFloat(item.price) : NaN;
         if (!item.name || !isFinite(price) || price <= 0) continue;
+        // Flipp's price field sometimes carries the coupon/savings amount
+        // ($0.50/$0.75/$1.00) instead of the sale price — an 11 lb bag of
+        // cat food or 48-count pads at $0.50 is a parse error, not a deal
+        // (verified against the live DG flyer Dec 31, 2026). Drop
+        // implausibly-low prices on large-size/count items.
+        if (price <= 1 && /\b([0-9]{2,})\s*(ct|count|pk|pack|oz|lb|lbs|fl oz|rolls?|sheets?)\b/i.test(item.name)) {
+          const size = parseFloat((item.name.match(/\b([0-9]{2,})\s*(ct|count|pk|pack|oz|lb|lbs|fl oz|rolls?|sheets?)\b/i) || [])[1] || '0');
+          if (size >= 12) continue;
+        }
+        if (price <= 0.75 && /\b(cat food|dog food|detergent|tide|diapers?|paper towels?|toilet paper)\b/i.test(item.name)) continue;
 
         const name = item.name.trim();
         const expirationDate = item.valid_to || flyer.valid_to;
-        // Click lands on the retailer's own weekly-ad/deals page, never
-        // the backflipp JSON API (see TargetMerchant.weeklyAdUrl).
-        const itemUrl = merchant.weeklyAdUrl;
+        // Link rule: click lands on the retailer's product search for
+        // this item (actual product), falling back to the weekly-ad page.
+        // Never the backflipp JSON API.
+        const itemUrl = retailerSearchUrl(merchant.domain, name) || merchant.weeklyAdUrl;
         const discountText = item.discount ? ` ${item.discount}` : '';
 
         const deal: RawDiscoveredDeal = {

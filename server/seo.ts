@@ -81,11 +81,21 @@ export function money(n: number | undefined | null): string {
 
 /** Net cost after coupons, rewards and rebates. Negative = moneymaker. */
 export function netCost(d: Deal): number | null {
-  const r = (d as any).savingsRecipe;
-  if (r && typeof r.effectiveNetCost === 'number' && isFinite(r.effectiveNetCost)) return r.effectiveNetCost;
-  if (typeof d.estimatedFinalPrice === 'number' && isFinite(d.estimatedFinalPrice)) return d.estimatedFinalPrice;
-  if (typeof d.currentPrice === 'number' && isFinite(d.currentPrice)) return d.currentPrice;
-  return null;
+  return dealMoney(d).net;
+}
+
+/** Junk that must never rank as a "best deal": unverified $0 placeholders
+ * and cashback amounts stored as the pay price (Checkout 51 "$0.50 cash
+ * back" listed as Pay $0.50). */
+export function isJunkPriced(d: Deal): boolean {
+  const m = dealMoney(d);
+  if (m.checkoutToday === null) return true;
+  if (m.checkoutToday === 0 && d.freeClassification === 'NOT_FREE') return true;
+  const t = `${d.title} ${d.description || ''}`;
+  const cb = t.match(/\$([0-9]+(?:\.[0-9]{2})?)\s+cash ?back/i);
+  if (cb && Math.abs(parseFloat(cb[1]) - (m.checkoutToday ?? -1)) < 0.005 && !(m.earnBack ?? 0)) return true;
+  if (/\bcash ?back\b/i.test(d.title) && !(m.earnBack ?? 0)) return true;
+  return false;
 }
 
 /** Cash/card paid at the register today, before rewards come back. */
@@ -596,7 +606,7 @@ export function renderDealsHub(f: DealFilters): { status: number; html: string }
       `<a href="/deals/${s.slug}">${s.logo ? `<img class="hub-logo" src="${esc(s.logo)}" alt="${esc(s.name)} logo" />` : ''}<strong>${esc(s.name)}</strong><span>${esc(s.blurb)}</span></a>`
   ).join('');
   const hubs = `<div class="hubgrid">
-    <a href="/freebies"><strong>🎁 Freebies</strong><span>Only deals that are actually $0 at checkout — plus free game giveaways.</span></a>
+    <a href="/freebies"><strong>🎁 Freebies</strong><span>Actually free: $0 at checkout, free after rewards, samples & trials.</span></a>
     <a href="/free-food"><strong>🍔 Free Food</strong><span>Free and $1 food and drinks near you, pickup only.</span></a>
     <a href="/best-deals"><strong>🏆 Best Deals</strong><span>The 10 lowest net-cost deals this week, ranked.</span></a>
     <a href="/ankeny"><strong>📍 Ankeny, IA</strong><span>CVS #8553, 104 E 1st St — this week's verified deals.</span></a>
@@ -877,128 +887,57 @@ export function renderFreeMoney(): { status: number; html: string } {
   };
 }
 
-interface FreeGame {
-  title: string;
-  platform: string;
-  worth: string;
-  ends: string;
-  url: string;
-}
-
-async function fetchWithTimeout(url: string, ms: number): Promise<any> {
-  const ctrl = new AbortController();
-  const t = setTimeout(() => ctrl.abort(), ms);
-  try {
-    const res = await fetch(url, { headers: { Accept: 'application/json' }, signal: ctrl.signal });
-    if (!res.ok) return null;
-    return await res.json();
-  } catch {
-    return null;
-  } finally {
-    clearTimeout(t);
-  }
-}
-
-async function fetchFreeGames(): Promise<FreeGame[]> {
-  const now = Date.now();
-  const gp = await fetchWithTimeout('https://www.gamerpower.com/api/giveaways?type=game', 6000);
-  if (Array.isArray(gp)) {
-    const games: FreeGame[] = [];
-    for (const item of gp) {
-      if (!item || !item.title) continue;
-      if (item.status && String(item.status).toLowerCase() === 'expired') continue;
-      let ends = '';
-      if (item.end_date && item.end_date !== 'N/A') {
-        const t = new Date(item.end_date).getTime();
-        if (isNaN(t) || t < now) continue;
-        ends = new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
-      }
-      games.push({
-        title: String(item.title),
-        platform: String(item.platforms || 'PC').split(',')[0].trim(),
-        worth: String(item.worth || ''),
-        ends,
-        url: String(item.open_giveaway_url || 'https://www.gamerpower.com/'),
-      });
-      if (games.length >= 10) break;
-    }
-    if (games.length > 0) return games;
-  }
-  const cs = await fetchWithTimeout('https://www.cheapshark.com/api/1.0/deals?pageSize=30&sortBy=Savings', 6000);
-  if (Array.isArray(cs)) {
-    const names: Record<string, string> = { '1': 'Steam', '2': 'GamersGate', '3': 'GreenManGaming', '7': 'GOG', '11': 'Humble Store', '25': 'Epic Games Store' };
-    const games: FreeGame[] = [];
-    for (const item of cs) {
-      if (!item || parseFloat(item.salePrice) !== 0) continue;
-      games.push({
-        title: String(item.title),
-        platform: names[String(item.storeID)] || 'PC',
-        worth: item.normalPrice ? `$${Number(item.normalPrice).toFixed(2)}` : '',
-        ends: '',
-        url: `https://www.cheapshark.com/redirect?dealID=${encodeURIComponent(item.dealID || '')}`,
-      });
-      if (games.length >= 10) break;
-    }
-    if (games.length > 0) return games;
-  }
-  return [];
-}
-
 export async function renderFreebies(): Promise<{ status: number; html: string }> {
-  const eligible = getEligibleDeals();
-  // "Free" means checkout today is exactly $0.00 on a live dated offer —
-  // the same isVerifiedFree predicate behind the homepage Freebies
-  // count, so the store-freebie count here always matches the homepage.
-  // A moneymaker (negative net) is not a $0.00 deal, and neither is a
-  // $0.01 deal. Free-to-play games are counted separately below, never
-  // merged into the store-freebie count.
-  const freeDeals = eligible.filter((d) => isVerifiedFree(d));
+  const eligible = getEligibleDeals().filter((d) => !isJunkPriced(d) || d.freeClassification !== 'NOT_FREE');
+  // Honest sections. FREE = $0 at checkout. Free-after-rewards shows
+  // pay/earn/net and is never called FREE. PC game giveaways are OUT
+  // (user order Dec 6, 2026; reintroduced here once — removed Dec 31).
+  const zeroCheckout = eligible.filter(
+    (d) => d.freeClassification === '$0_FREE' && dealMoney(d).checkoutToday === 0
+  );
+  const afterRewards = eligible.filter((d) => d.freeClassification === 'FREE_AFTER_REWARDS');
+  const samplesTrials = eligible.filter((d) =>
+    ['FREE_SAMPLE', 'FREE_TRIAL', 'FREE_WITH_PURCHASE'].includes(d.freeClassification)
+  );
+  const seen = new Set([...zeroCheckout, ...afterRewards, ...samplesTrials].map((d) => d.id));
   const nearFree = eligible
     .filter((d) => {
+      if (seen.has(d.id)) return false;
       const n = netCost(d);
-      return n !== null && n > 0 && n < 1;
+      return n !== null && n > 0 && n < 1 && !isJunkPriced(d);
     })
     .sort((a, b) => (netCost(a) ?? 999) - (netCost(b) ?? 999))
-    .slice(0, 10);
-  const games = await fetchFreeGames();
-  const body = `<p class="sub">A deal is only called FREE when checkout today is actually $0.00. Net-zero after delayed rewards is shown as pay/earn/net — never FREE. Store freebies and free-to-play games are counted separately: ${freeDeals.length} store freebie(s), ${games.length} free game giveaway(s).</p>
-  <h2>Store freebies — $0 at checkout (${freeDeals.length})</h2>
-  ${
-    freeDeals.length
-      ? `<div class="grid">${freeDeals.map(dealCardHtml).join('')}</div>`
-      : '<p>No $0-at-checkout store deals are live right now.</p>'
-  }
-  ${
-    games.length
-      ? `<h2>Free game giveaways (${games.length})</h2>
-      <p class="meta">Free games from GamerPower / CheapShark — these are games, not groceries. Claim them on the giveaway page; no purchase needed.</p>
-      ${games.map((g) => `<article class="card"><h3>${esc(g.title)}</h3><p class="meta">${esc(g.platform)}${g.worth ? ` · usually ${esc(g.worth)}` : ''}${g.ends ? ` · ends ${esc(g.ends)}` : ''}</p><div class="btnrow"><a class="btn" href="${esc(g.url)}" target="_blank" rel="noopener">Claim free game →</a></div></article>`).join('')}`
-      : '<p>No free game giveaways were available when this page was built — check back, they change daily.</p>'
-  }
-  <h2>Closest to free (NOT free — listed so you can see the real price)</h2>
-  ${nearFree.length ? `<div class="grid">${nearFree.map(dealCardHtml).join('')}</div>` : '<p>No near-free deals under $1.00 right now.</p>'}
+    .slice(0, 15);
+  const section = (title: string, deals: Deal[], empty: string) => `
+  <h2>${title} (${deals.length})</h2>
+  ${deals.length ? `<div class="grid">${deals.map(dealCardHtml).join('')}</div>` : `<p>${empty}</p>`}`;
+  const body = `<p class="sub">Real free stuff, labeled honestly: ${zeroCheckout.length} truly $0 at checkout, ${afterRewards.length} free after rewards/rebates (pay today, earn it back — shown as pay/earn/net, never FREE), ${samplesTrials.length} samples/trials/free-with-purchase. Every deal links to the actual product or store offer, never back to a blog. Dead deals are pulled.</p>
+  ${section('FREE — $0 at checkout', zeroCheckout, 'No $0-at-checkout freebies are live right now — check the sections below.')}
+  ${section('Free after rewards / rebates (pay today, earn it back)', afterRewards, 'No free-after-rewards deals are live right now.')}
+  ${section('Free samples, trials & free-with-purchase', samplesTrials, 'No samples or trials are live right now.')}
+  ${section('Nearly free — under $1 (NOT free, real price shown)', nearFree, 'No near-free deals under $1.00 right now.')}
   ${shareBoxHtml(`${SITE_URL}/freebies`, 'Freebies that are actually free — Snagz')}
   ${emailCaptureHtml()}`;
   return {
     status: 200,
     html: pageShell({
-      title: 'Freebies — Deals That Are Actually $0.00 | Snagz',
+      title: 'Freebies — Actually Free, Free After Rewards & Samples | Snagz',
       description:
-        'Freebies that are actually free: $0.00 net deals only, plus free game giveaways. No $0.00 CVS deal this week — the closest CVS deals are shown with their real prices.',
+        'Real freebies: $0-at-checkout deals, free-after-ExtraBucks/Register Rewards/Ibotta deals with pay/earn/net math, free samples and trials. Links go to the product, dead deals pulled.',
       canonical: `${SITE_URL}/freebies`,
       jsonLd: {
         '@context': 'https://schema.org',
         '@type': 'ItemList',
-        name: 'Freebies — actually $0.00',
-        itemListElement: [...freeDeals, ...nearFree].slice(0, 20).map((d, i) => ({
+        name: 'Freebies — actually free',
+        itemListElement: [...zeroCheckout, ...afterRewards, ...samplesTrials, ...nearFree].slice(0, 20).map((d, i) => ({
           '@type': 'ListItem',
           position: i + 1,
           url: `${SITE_URL}${dealUrl(d)}`,
           name: d.title,
         })),
       },
-      h1: 'Freebies — actually $0.00',
-      sub: 'Only $0-at-checkout deals count as free. Everything else shows its real price.',
+      h1: 'Freebies — actually free',
+      sub: '$0 at checkout means free. Everything else shows pay/earn/net.',
       body,
     }),
   };
@@ -1006,7 +945,7 @@ export async function renderFreebies(): Promise<{ status: number; html: string }
 
 export function renderBestDeals(): { status: number; html: string } {
   const top = getEligibleDeals()
-    .filter((d) => netCost(d) !== null)
+    .filter((d) => netCost(d) !== null && !isJunkPriced(d))
     .sort((a, b) => (netCost(a) ?? 9999) - (netCost(b) ?? 9999))
     .slice(0, 10);
   const body = `<p class="sub">Ranked by net cost — what you actually end up paying after coupons, ExtraBucks and rebates. Lowest net first.</p>

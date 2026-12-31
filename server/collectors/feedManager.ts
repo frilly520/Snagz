@@ -5,6 +5,7 @@ import { fetchSouthernSaversDeals } from './southernSaversCollector';
 import { fetchHip2SaveDeals } from './hip2SaveCollector';
 import { fetchMoneySavingMomDeals } from './moneySavingMomCollector';
 import { fetchDealNewsDeals } from './dealNewsCollector';
+import { fetchFreebies } from './freebiesCollector';
 import { CollectorResult, IngestionRunSummary, RawDiscoveredDeal, RawDiscoveredCoupon } from './types';
 import { stripHtml } from './matchupParser';
 import { Deal, PromoCode } from '../../src/types';
@@ -40,9 +41,18 @@ export function buildDealFromRaw(raw: RawDiscoveredDeal, id: string): Deal {
     channel: 'ONLINE_AND_IN_STORE',
     geoAvailabilityText: 'Nationwide & Online',
     freeClassification: raw.freeClassification || (raw.currentPrice === 0 ? '$0_FREE' : 'NOT_FREE'),
+    freeRequirementNote: raw.freeRequirementNote,
     originalPrice: raw.originalPrice,
     currentPrice: raw.currentPrice,
-    estimatedFinalPrice: raw.currentPrice,
+    // Pay today vs earn back later vs net — delayed rewards never lower
+    // the checkout price. estimatedFinalPrice is the NET only when the
+    // source stated earn-back; otherwise it is the checkout price.
+    checkoutToday: raw.checkoutToday !== undefined ? raw.checkoutToday : raw.currentPrice,
+    earnBack: raw.earnBack !== undefined ? raw.earnBack : null,
+    netCost: raw.netCost !== undefined ? raw.netCost : raw.currentPrice,
+    estimatedFinalPrice: raw.netCost !== undefined ? raw.netCost : raw.currentPrice,
+    sourceName: raw.source,
+    sourceUrl: raw.sourceUrl,
     dealScore: null,
     dealScoreLabel: 'Insufficient data',
     dataConfidence: null,
@@ -240,7 +250,8 @@ export class FeedManager {
         fetchSouthernSaversDeals(),
         fetchHip2SaveDeals(),
         fetchMoneySavingMomDeals(),
-        fetchDealNewsDeals()
+        fetchDealNewsDeals(),
+        fetchFreebies()
       ]);
 
       // 3. Ingest and deduplicate items
@@ -347,6 +358,11 @@ export class FeedManager {
     // parentheses, no "Giveaway") so they collapse to one card instead
     // of duplicating. Only for $0 free_offers — never for paid deals.
     const isGiveaway = raw.dealType === 'free_offer' && raw.freeClassification === '$0_FREE';
+    // Same freebie from 5 blogs = 1 card: core-title match for any
+    // classified free offer, regardless of store guessing differences.
+    const isFreeOffer = raw.dealType === 'free_offer' && raw.freeClassification && raw.freeClassification !== 'NOT_FREE';
+    const freeCore = (t: string) => t.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2 && !['free','the','and','with','for','plus','more','score','get'].includes(w)).sort().join(' ');
+    const rawFreeCore = isFreeOffer ? freeCore(raw.title) : '';
     const giveawayCore = (t: string) =>
       t.toLowerCase().replace(/^\[100%\s*\$0\s*free\]\s*/, '').replace(/\([^)]*\)/g, ' ').replace(/\bgiveaway\b/g, ' ').replace(/[^a-z0-9]/g, '');
     const rawCore = isGiveaway ? giveawayCore(raw.title) : '';
@@ -360,6 +376,7 @@ export class FeedManager {
       const dNorm = d.title.toLowerCase().replace(/[^a-z0-9]/g, '');
       if (dNorm === normTitle && d.storeId === raw.storeId) return true;
       if (isGiveaway && rawCore && d.dealType === 'free_offer' && d.freeClassification === '$0_FREE' && giveawayCore(d.title) === rawCore) return true;
+      if (isFreeOffer && rawFreeCore && d.dealType === 'free_offer' && freeCore(d.title) === rawFreeCore) return true;
       return false;
     });
 
@@ -393,6 +410,24 @@ export class FeedManager {
         }
       }
 
+      // A newer/better-classified observation upgrades classification,
+      // money split and destination link (product, never source site).
+      if (raw.freeClassification && raw.freeClassification !== 'NOT_FREE' && existing.freeClassification === 'NOT_FREE') {
+        existing.freeClassification = raw.freeClassification;
+        (existing as any).freeRequirementNote = raw.freeRequirementNote;
+        modified = true;
+      }
+      if (raw.targetUrl && existing.targetUrl !== raw.targetUrl && /hip2save|southernsavers|moneysavingmom|freestufffinder|dealnews|slickdeals/i.test(existing.targetUrl || '')) {
+        existing.targetUrl = raw.targetUrl;
+        existing.directMerchantUrl = raw.targetUrl;
+        modified = true;
+      }
+      if (raw.earnBack !== undefined && (existing as any).earnBack !== raw.earnBack) {
+        (existing as any).earnBack = raw.earnBack;
+        (existing as any).checkoutToday = raw.checkoutToday;
+        (existing as any).netCost = raw.netCost;
+        modified = true;
+      }
       // Freshness moves only when the source actually re-observed newer
       // (newer pubDate/API fetch) — ingestion alone never re-stamps.
       const observed = rawObservedAt(raw);

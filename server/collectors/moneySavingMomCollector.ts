@@ -2,11 +2,14 @@ import { parseRssFeed, observedAtFromRssItem } from './xmlParser';
 import { CollectorResult } from './types';
 import {
   COLLECTOR_USER_AGENT,
+  classifyFreeOffer,
+  extractCentsPrice,
   extractExpiryDate,
   extractFirstPrice,
   extractRegPrice,
   fetchWithTimeout,
   guessStore,
+  resolveProductUrl,
   stripHtml
 } from './matchupParser';
 
@@ -42,10 +45,13 @@ export async function fetchMoneySavingMomDeals(): Promise<CollectorResult> {
       // the excerpt when a post has none.
       const fullText = stripHtml(item.contentEncoded || item.description || '');
       const titleText = stripHtml(item.title);
-      // Only posts with a price in the title are deals (filters out
-      // recipes / homemaking posts with no price).
-      const currentPrice = extractFirstPrice(titleText) ?? extractFirstPrice(fullText);
-      if (currentPrice === undefined || currentPrice <= 0) continue;
+      const verdict = classifyFreeOffer(titleText, fullText);
+      const currentPrice = verdict?.checkoutToday
+        ?? extractFirstPrice(titleText)
+        ?? extractCentsPrice(titleText)
+        ?? extractFirstPrice(fullText)
+        ?? 0;
+      if (!verdict && currentPrice <= 0) continue;
       const text = `${titleText} ${fullText}`;
       const store = guessStore(text);
       // Expiry only from a date the source itself prints — never invented.
@@ -57,19 +63,25 @@ export async function fetchMoneySavingMomDeals(): Promise<CollectorResult> {
         description: fullText.substring(0, 300) || titleText,
         storeName: store?.name || 'Online Retailer',
         storeId: store?.id || 'store-general',
-        storeDomain: store?.domain || 'moneysavingmom.com',
+        storeDomain: store?.domain || '',
         storeLogo: store?.logo || 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=120&h=120&q=80',
         currentPrice,
         originalPrice,
-        discountDisplay:
-          originalPrice && originalPrice > currentPrice
+        discountDisplay: verdict
+          ? verdict.note
+          : originalPrice && originalPrice > currentPrice
             ? `${Math.round(((originalPrice - currentPrice) / originalPrice) * 100)}% OFF ($${currentPrice.toFixed(2)})`
             : `$${currentPrice.toFixed(2)}`,
-        dealType: 'sale',
-        category: 'Weekly Ad Matchups',
-        targetUrl: item.link,
+        dealType: verdict ? 'free_offer' : 'sale',
+        category: verdict ? 'Freebies' : 'Weekly Ad Matchups',
+        targetUrl: resolveProductUrl({ contentHtml: item.contentEncoded || item.description, storeDomain: store?.domain, storeName: store?.name, title: titleText }),
         productImage: item.thumbnailUrl || store?.logo,
-        freeClassification: currentPrice === 0 ? '$0_FREE' : 'NOT_FREE',
+        freeClassification: verdict?.classification || (currentPrice === 0 ? '$0_FREE' : 'NOT_FREE'),
+        checkoutToday: verdict?.checkoutToday,
+        earnBack: verdict?.earnBack,
+        earnProvider: verdict?.earnProvider,
+        netCost: verdict?.netCost,
+        freeRequirementNote: verdict?.note,
         source: 'Money Saving Mom RSS',
         sourceUrl: item.link,
         dateCollected: observedAtFromRssItem(item), // RSS pubDate; '' = unknown, TTL-expires
