@@ -5,6 +5,8 @@ import {
   extractFirstPrice,
   extractRegPrice,
   fetchWithTimeout,
+  guessStore,
+  resolveProductUrl,
   stripHtml
 } from './matchupParser';
 
@@ -67,7 +69,7 @@ export async function fetchDealNewsDeals(): Promise<CollectorResult> {
         description: `via DealNews — ${descText.substring(0, 260)}` || title,
         storeName,
         storeId: `store-${storeSlug}`,
-        storeDomain: 'dealnews.com',
+        storeDomain: guessStore(`${title} ${descText}`)?.domain || '',
         storeLogo: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?auto=format&fit=crop&w=120&h=120&q=80',
         currentPrice,
         originalPrice,
@@ -77,7 +79,7 @@ export async function fetchDealNewsDeals(): Promise<CollectorResult> {
             : `$${currentPrice.toFixed(2)}`,
         dealType: 'sale',
         category: 'Retail & Electronics',
-        targetUrl: item.link,
+        targetUrl: resolveProductUrl({ contentHtml: item.contentEncoded || item.description, storeDomain: guessStore(`${title} ${descText}`)?.domain, storeName, title }),
         productImage: item.thumbnailUrl,
         freeClassification: currentPrice === 0 ? '$0_FREE' : 'NOT_FREE',
         source: "DealNews Editors' Choice RSS",

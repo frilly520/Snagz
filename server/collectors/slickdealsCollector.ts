@@ -1,6 +1,7 @@
 import { parseRssFeed, observedAtFromRssItem } from './xmlParser';
 import { CollectorResult, RawDiscoveredDeal, RawDiscoveredCoupon } from './types';
 import { titleStatedPrice } from '../../src/utils/dealHonesty';
+import { resolveProductUrl } from './matchupParser';
 
 /**
  * Sale price = the price the TITLE states; original price only from an
@@ -238,7 +239,7 @@ export async function fetchSlickdealsRss(): Promise<CollectorResult> {
           discountDisplay,
           dealType: couponCode ? 'coupon_code' : (isFree ? 'free_offer' : 'sale'),
           category: 'Retail & Electronics',
-          targetUrl: item.link,
+          targetUrl: resolveProductUrl({ contentHtml: item.contentEncoded || item.description, storeDomain: storeInfo.domain, storeName: storeInfo.name, title }),
           productImage: item.thumbnailUrl || storeInfo.logo,
           couponCode,
           freeClassification,
